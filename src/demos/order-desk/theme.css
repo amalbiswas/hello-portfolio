@@ -1,0 +1,51 @@
+/* A dispatch bay: yellow signs, cardboard cartons, a conveyor belt. */
+[data-trade="order-desk"] {
+  --body-font: var(--font-archivo);
+  --display-font: var(--font-stencil);
+  --canvas: #e3e7e8;
+  --ink: #1d2224;
+  --quiet: #50595d;
+  --line: #c6cdd0;
+  --edge: #879196;
+  --radius: 0.25rem;
+  --control-radius: 0.25rem;
+
+  .masthead {
+    background: #ffc61a;
+    padding-bottom: 0.75rem;
+    border-bottom: 0.75rem solid;
+    border-image: repeating-linear-gradient(-45deg, #1d2224 0 1rem, #ffc61a 1rem 2rem) 12;
+  }
+  .logo {
+    background: #1d2224;
+    color: #ffc61a;
+  }
+  .display {
+    letter-spacing: 0.01em;
+  }
+  .carton {
+    background: linear-gradient(90deg, transparent 44%, #e4c79b 44% 56%, transparent 56%) top / 100% 1.75rem no-repeat, #c8955a;
+    border: 2px solid #8f6233;
+    box-shadow: inset 0 -0.5rem 0 rgb(87 52 18 / 0.18);
+  }
+  a.carton {
+    transition: transform 150ms ease-out;
+  }
+  a.carton:hover {
+    transform: translateY(-0.25rem);
+  }
+  .belt {
+    height: 1.75rem;
+    background:
+      radial-gradient(circle at 50% 50%, #aab3b7 0 0.3rem, #5b6468 0.3rem 0.45rem, transparent 0.45rem) 0 0 / 2rem 100%,
+      linear-gradient(#3b4347 0 0.3rem, #262c2f 0.3rem);
+    /* The belt rolls once when the board opens, then stops. */
+    animation: roll 1.6s ease-out;
+  }
+}
+
+@keyframes roll {
+  from {
+    background-position: -16rem 0, 0 0;
+  }
+}

@@ -24,8 +24,8 @@ export default async function DemoPage({ params }: PageProps<"/demos/[slug]">) {
   if (!demo) notFound();
   return (
     <>
-      <nav aria-label="Portfolio" className="bg-ink px-4 text-white lg:px-6 print:hidden">
-        <Link href="/" className="mx-auto flex min-h-11 max-w-7xl items-center gap-2 text-sm font-semibold hover:underline">
+      <nav aria-label="Portfolio" className="bg-ink px-4 text-white lg:px-8 print:hidden">
+        <Link href="/" className="mx-auto flex min-h-11 max-w-[120rem] items-center gap-2 text-sm font-semibold hover:underline">
           <ArrowLeft aria-hidden className="size-4" />
           All demos
         </Link>

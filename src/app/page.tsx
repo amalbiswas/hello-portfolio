@@ -18,7 +18,7 @@ export default function Home() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-ink text-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 lg:px-6">
+        <div className="mx-auto flex h-16 max-w-[96rem] items-center gap-2 px-4 lg:px-10">
           <p className="mr-auto flex items-center gap-2.5 leading-tight font-extrabold tracking-tight">
             <svg aria-hidden viewBox="0 0 64 64" className="size-8 shrink-0"><rect width="64" height="64" rx="14" fill="#f97316" /><path d="M16 46V20l16 15 16-15v26" fill="none" stroke="#0f172a" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /></svg>
             MSME Automation Hub
@@ -33,8 +33,8 @@ export default function Home() {
 
       <main>
         <section className="bg-ink text-white">
-          <div className="mx-auto max-w-6xl px-4 pt-12 pb-10 lg:px-6 lg:pt-16">
-            <h1 className="max-w-3xl text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-6xl">Stop Losing Leads to Slow Replies.</h1>
+          <div className="mx-auto max-w-[96rem] px-4 pt-12 pb-10 lg:px-10 lg:pt-16">
+            <h1 className="max-w-4xl text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-6xl xl:text-7xl">Stop Losing Leads to Slow Replies.</h1>
             <p className="mt-5 max-w-2xl text-lg text-slate-300">
               Working apps for workshops, wholesalers, CA firms, clinics, gyms and garages. Step into a shop to try its app.
             </p>
@@ -42,14 +42,14 @@ export default function Home() {
           <Street />
         </section>
 
-        <section id="demos" aria-labelledby="demos-title" className="mx-auto max-w-6xl px-4 py-14 lg:px-6 lg:py-20">
+        <section id="demos" aria-labelledby="demos-title" className="mx-auto max-w-[96rem] px-4 py-14 lg:px-10 lg:py-20">
           <h2 id="demos-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl">Pick your trade. Try the app.</h2>
           <p className="mt-2 max-w-2xl text-lg text-quiet">Every demo opens with sample data, so you can see the full workflow straight away.</p>
           <DemoGrid />
         </section>
 
         <section id="how" aria-labelledby="how-title" className="bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-14 lg:px-6 lg:py-20">
+          <div className="mx-auto max-w-[96rem] px-4 py-14 lg:px-10 lg:py-20">
             <h2 id="how-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl">From demo to your own app</h2>
             <ol className="mt-8 grid gap-8 md:grid-cols-3">
               {STEPS.map(({ Art, title, text }, i) => (
@@ -64,7 +64,7 @@ export default function Home() {
         </section>
 
         <section id="talk" aria-labelledby="talk-title" className="bg-[#065f46] text-white">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 lg:grid-cols-[1fr_1.15fr] lg:gap-14 lg:px-6 lg:py-20">
+          <div className="mx-auto grid max-w-[96rem] gap-8 px-4 py-14 lg:grid-cols-[1fr_1.15fr] lg:gap-14 lg:px-10 lg:py-20">
             <div>
               <h2 id="talk-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl">Let&apos;s talk about your business</h2>
               <p className="mt-4 max-w-md text-lg text-emerald-50">
@@ -79,7 +79,7 @@ export default function Home() {
       </main>
 
       <footer className="bg-ink text-slate-300">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-4 py-8 text-sm lg:px-6">
+        <div className="mx-auto flex max-w-[96rem] flex-wrap justify-between gap-3 px-4 py-8 text-sm lg:px-10">
           <p className="font-bold text-white">MSME Automation Hub</p>
           <p>Developed by Amal Krishna Biswas</p>
         </div>

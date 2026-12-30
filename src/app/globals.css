@@ -3,22 +3,38 @@
 :root {
   --brand-primary: #2563eb;
   --brand-accent: #d97706;
+  /* Each demo's theme.css overrides these. */
+  --on-brand: #fff;
+  --ink: #0f172a;
+  --quiet: #475569;
+  --canvas: #f8fafc;
+  --surface: #fff;
+  --line: #e2e8f0;
+  --edge: #94a3b8;
+  --late: #be123c;
+  --radius: 0.75rem;
+  --control-radius: 0.5rem;
 }
 
 @theme inline {
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --color-brand: var(--brand-primary);
   --color-accent: var(--brand-accent);
-  --color-ink: #0f172a;
-  --color-quiet: #475569;
-  --color-canvas: #f8fafc;
-  --color-line: #e2e8f0;
-  --color-late: #be123c;
+  --color-on-brand: var(--on-brand);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-late: var(--late);
   --color-saffron: #f97316;
   --color-whatsapp: #25d366;
 }
 
 html {
+  /* Everything is sized in rem, so TVs and very wide monitors get a bigger page, not wider gaps. */
+  font-size: max(100%, 0.95vw);
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
 }
@@ -30,9 +46,9 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 3px solid #2563eb;
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px #fff;
+  box-shadow: 0 0 0 3px #fff;
 }
 
 button:not(:disabled) {
@@ -43,9 +59,18 @@ button:not(:disabled) {
   html {
     scroll-behavior: auto;
   }
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 @media print {
+  html {
+    font-size: 100%;
+  }
   @page {
     size: A4;
     margin: 12mm;
@@ -56,34 +81,42 @@ button:not(:disabled) {
 }
 
 @layer components {
+  .trade {
+    font-family: var(--body-font), system-ui, sans-serif;
+  }
+  .trade :is(h1, h2.title),
+  .display {
+    font-family: var(--display-font, var(--body-font)), system-ui, sans-serif;
+    font-weight: var(--display-weight, 800);
+  }
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent px-4 text-center text-sm font-semibold transition-colors disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-(--control-radius) border border-transparent px-4 text-center text-sm font-semibold transition active:translate-y-px disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-brand text-white hover:brightness-90;
+    @apply bg-brand text-on-brand hover:brightness-90;
   }
   .btn-outline {
-    @apply border-slate-300 bg-white text-ink hover:bg-slate-50;
+    @apply border-edge bg-surface text-ink hover:border-ink;
   }
   /* Dark text keeps both bright fills above the 4.5:1 contrast the spec asks for. */
   .btn-whatsapp {
-    @apply bg-whatsapp text-ink hover:brightness-95;
+    @apply bg-whatsapp text-[#0f172a] hover:brightness-95;
   }
   .btn-saffron {
-    @apply bg-saffron text-ink hover:bg-orange-400;
+    @apply bg-saffron text-[#0f172a] hover:bg-orange-400;
   }
   .pill {
     @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap;
   }
   .field {
-    @apply mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-slate-400 bg-white px-3 text-base font-normal text-ink;
+    @apply mt-1 block min-h-11 w-full min-w-0 rounded-(--control-radius) border border-edge bg-surface px-3 text-base font-normal text-ink;
   }
   .label {
-    @apply block text-sm font-semibold text-slate-700;
+    @apply block text-sm font-semibold text-ink;
   }
 }
 
 /* A utility, so that max-md:card works. */
 @utility card {
-  @apply rounded-xl border border-line bg-white shadow-sm;
+  @apply rounded-(--radius) border border-line bg-surface;
 }

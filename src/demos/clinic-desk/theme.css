@@ -1,0 +1,41 @@
+/* A calm dental clinic. */
+[data-trade="clinic-desk"] {
+  --body-font: var(--font-nunito);
+  --canvas: #d9f3ef;
+  --ink: #0c3b40;
+  --quiet: #43666a;
+  --line: #c4e4df;
+  --edge: #7fb0ae;
+  --late: #b42348;
+  --radius: 1.75rem;
+  --control-radius: 1.5rem;
+
+  .masthead {
+    background: #0b6e74;
+    color: #fff;
+    border-radius: 0 0 2.5rem 2.5rem;
+  }
+  .logo {
+    background: #fff;
+    color: #0b6e74;
+    border-radius: 45% 45% 50% 50% / 40% 40% 60% 60%;
+  }
+  /* A tooth seen from below: broad molars at the ends, narrow ones in front. */
+  .tooth {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    translate: -50% -50%;
+    border: 2px solid;
+    font-weight: 800;
+    transition: scale 200ms ease-out, background-color 300ms;
+  }
+  button.tooth:hover,
+  .tooth[aria-pressed="true"] {
+    scale: 1.14;
+  }
+  .tooth[aria-pressed="true"] {
+    outline: 3px solid #0c3b40;
+    outline-offset: 2px;
+  }
+}

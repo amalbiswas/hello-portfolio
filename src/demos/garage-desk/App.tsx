@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, BellRing, Camera, Check, Clock, Copy, ExternalLink, IndianRupee, MessageCircle, Plus, Send, Trash2 } from "lucide-react";
+import { Overpass } from "next/font/google";
 import { useEffect, useEffectEvent, useState, type ChangeEvent, type FormEvent } from "react";
 import { formatDate, inr, todayInIndia } from "@/shared/format";
 import { createLocalStore, parseAs, useHash } from "@/shared/localStore";
@@ -16,6 +17,9 @@ import {
 } from "./logic";
 import { BillTotal, CarMap, Plate } from "./parts";
 import { readEstimates, shareEstimate, type Estimate } from "./shared";
+import "./theme.css";
+
+const overpass = Overpass({ subsets: ["latin"], variable: "--font-overpass" });
 
 type Config = typeof defaultConfig;
 
@@ -98,7 +102,8 @@ export default function GarageDesk({ config = defaultConfig }: { config?: Config
   return (
     <DemoShell
       brand={config}
-      headerColor="#1f2937"
+      trade="garage-desk"
+      fonts={overpass.variable}
       tagline={forCustomer ? "Repair estimate" : "Job cards and repair approvals"}
       onSample={forCustomer ? undefined : () => {
         store.reset();
@@ -116,27 +121,27 @@ export default function GarageDesk({ config = defaultConfig }: { config?: Config
 function Floor({ jobs }: { jobs: Job[] }) {
   const [adding, setAdding] = useState(false);
   return (
-    <>
-      <div className="flex min-h-11 items-center justify-between gap-4">
-        <h1 className="text-2xl font-extrabold tracking-tight">Cars in the workshop</h1>
+    <div className="floor">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl leading-tight tracking-tight lg:text-4xl">Cars in the workshop</h1>
         <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><Plus aria-hidden className="size-4" />Check in a car</button>
       </div>
-      <div className="mt-4 grid items-start gap-x-4 gap-y-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid items-start gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
         {STAGES.slice(0, 4).map((stage) => {
           const cars = jobs.filter((j) => j.stage === stage);
           return (
             <section key={stage} aria-labelledby={stage}>
-              <h2 id={stage} className="flex justify-between border-b-4 border-ink pb-1.5 font-extrabold">{stage}<span>{cars.length}</span></h2>
-              {cars.length === 0 && <p className="py-4 text-sm text-quiet">No cars at this step.</p>}
-              <ul className="mt-3 grid gap-3">
+              <h2 id={stage} className="flex justify-between text-xl font-extrabold">{stage}<span>{cars.length}</span></h2>
+              {cars.length === 0 && <p className="mt-3 border-3 border-dashed border-white/50 p-6 text-center">This bay is empty.</p>}
+              <ul className="mt-3 grid gap-x-4 gap-y-5 max-xl:grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
                 {cars.map((job) => (
                   <li key={job.id}>
-                    <a href={`#job/${job.id}`} className="card flex items-center gap-4 p-4 hover:border-slate-500">
-                      <CarMap damage={job.corners.map((c) => c.damage)} className="h-24 shrink-0" />
+                    <a href={`#job/${job.id}`} className="bay flex items-center gap-4 px-4 pt-4 pb-2">
+                      <CarMap damage={job.corners.map((c) => c.damage)} paint={job.id} className="drive-in h-36 shrink-0 2xl:h-40" />
                       <span className="min-w-0">
-                        <strong className="block font-bold break-words">{job.car}</strong>
+                        <strong className="block text-lg leading-tight font-extrabold break-words">{job.car}</strong>
                         <span className="mt-1 block"><Plate>{job.plate}</Plate></span>
-                        <span className="mt-1.5 block text-sm text-quiet">{job.customer}</span>
+                        <span className="mt-1.5 block text-sm">{job.customer}</span>
                         <JobPill job={job} />
                       </span>
                     </a>
@@ -148,7 +153,7 @@ function Floor({ jobs }: { jobs: Job[] }) {
         })}
       </div>
       {adding && <CheckIn jobs={jobs} close={() => setAdding(false)} />}
-    </>
+    </div>
   );
 }
 
@@ -218,19 +223,19 @@ function JobPage({ job, config, update, showToast }: JobProps) {
 
   return (
     <>
-      <a href="#" className="btn -ml-3 px-3 text-quiet hover:bg-slate-200"><ArrowLeft aria-hidden className="size-4" />All cars</a>
+      <a href="#" className="btn -ml-3 px-3 text-quiet hover:bg-ink/10"><ArrowLeft aria-hidden className="size-4" />All cars</a>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="text-2xl font-extrabold tracking-tight break-words">{job.car}</h1>
+        <h1 className="text-3xl leading-tight tracking-tight break-words">{job.car}</h1>
         <Plate>{job.plate}</Plate>
         <p className="text-quiet">{job.customer}, {job.km.toLocaleString("en-IN")} km</p>
       </div>
       <ol className="mt-4 grid grid-cols-4 gap-1.5">
         {STAGES.slice(0, 4).map((stage, i) => (
-          <li key={stage} aria-current={i === step ? "step" : undefined} className={`border-t-6 pt-1.5 text-sm ${i <= step ? "border-brand font-bold" : "border-slate-300 text-quiet"}`}>{stage}</li>
+          <li key={stage} aria-current={i === step ? "step" : undefined} className={`border-t-6 pt-1.5 text-sm ${i <= step ? "border-brand font-bold" : "border-edge text-quiet"}`}>{stage}</li>
         ))}
       </ol>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-[1.2fr_1fr]">
         <Corners job={job} update={update} showToast={showToast} />
         <div className="grid gap-6">
           {job.stage === "Check-In" ? <EstimateBuilder job={job} update={update} showToast={showToast} /> : (
@@ -239,7 +244,7 @@ function JobPage({ job, config, update, showToast }: JobProps) {
               <ul className="my-3 grid gap-2">
                 {job.items.map((item, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    {item.approved ? <Check aria-hidden className="mt-1 size-4 shrink-0 text-emerald-700" /> : <Clock aria-hidden className="mt-1 size-4 shrink-0 text-slate-500" />}
+                    {item.approved ? <Check aria-hidden className="mt-1 size-4 shrink-0 text-emerald-700" /> : <Clock aria-hidden className="mt-1 size-4 shrink-0 text-quiet" />}
                     <span className="min-w-0 flex-1 break-words">{item.name}<span className="block text-sm text-quiet">{item.approved === null ? "Waiting" : item.approved ? "Approved" : "Deferred"}</span></span>
                     <span className={item.approved === false ? "text-quiet line-through" : "font-bold"}>{inr(item.price)}</span>
                   </li>
@@ -305,7 +310,7 @@ function Corners({ job, update, showToast }: Omit<JobProps, "config">) {
     <section aria-labelledby="corners" className="card p-4">
       <h2 id="corners" className="text-lg font-bold">Condition at check-in</h2>
       <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <CarMap damage={job.corners.map((c) => c.damage)} className="col-start-2 row-span-2 row-start-1 h-52 max-sm:h-40" />
+        <CarMap damage={job.corners.map((c) => c.damage)} paint={job.id} className="col-start-2 row-span-2 row-start-1 h-72 max-sm:h-40" />
         {job.corners.map((corner, i) => (
           <div key={i} className={`min-w-0 ${i % 2 ? "col-start-3" : "col-start-1"} ${i < 2 ? "row-start-1" : "row-start-2"}`}>
             {editable ? (
@@ -314,7 +319,7 @@ function Corners({ job, update, showToast }: Omit<JobProps, "config">) {
                   {CORNERS[i]}
                   <select className="field px-2" value={corner.damage} onChange={(e) => change(i, { damage: e.target.value as Damage })}>{DAMAGES.map((d) => <option key={d}>{d}</option>)}</select>
                 </label>
-                <label className="relative mt-2 grid aspect-4/3 cursor-pointer place-items-center overflow-hidden rounded-lg border-2 border-dashed border-slate-400 bg-slate-50 text-sm font-semibold hover:border-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+                <label className="relative mt-2 grid aspect-4/3 cursor-pointer place-items-center overflow-hidden rounded-(--control-radius) border-2 border-dashed border-edge bg-ink/5 text-sm font-semibold hover:border-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
                   <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label={`${corner.photo ? "Replace" : "Take"} ${CORNERS[i].toLowerCase()} photo`} onChange={(e) => addPhoto(i, e)} />
                   {corner.photo ? <Photo corner={corner} name={CORNERS[i]} /> : <span className="grid justify-items-center gap-1"><Camera aria-hidden className="size-6" />Photo</span>}
                 </label>
@@ -323,7 +328,7 @@ function Corners({ job, update, showToast }: Omit<JobProps, "config">) {
               <>
                 <p className="text-sm font-semibold">{CORNERS[i]}</p>
                 <p className="text-sm text-quiet">{corner.damage === "None" ? "No damage" : corner.damage}</p>
-                {corner.photo && <div className="relative mt-2 aspect-4/3 overflow-hidden rounded-lg"><Photo corner={corner} name={CORNERS[i]} /></div>}
+                {corner.photo && <div className="relative mt-2 aspect-4/3 overflow-hidden rounded-(--control-radius)"><Photo corner={corner} name={CORNERS[i]} /></div>}
               </>
             )}
           </div>
@@ -382,7 +387,7 @@ function EstimateBuilder({ job, update, showToast }: Omit<JobProps, "config">) {
               {job.items.map((item, i) => (
                 <li key={i} className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 py-2 break-words">{item.name}</span><span className="font-bold">{inr(item.price)}</span>
-                  <button type="button" aria-label={`Remove ${item.name}`} className="grid size-11 place-items-center rounded-lg text-late hover:bg-rose-50" onClick={() => update({ ...job, items: job.items.filter((_, n) => n !== i) })}><Trash2 aria-hidden className="size-4" /></button>
+                  <button type="button" aria-label={`Remove ${item.name}`} className="grid size-11 place-items-center rounded-(--control-radius) text-late hover:bg-late/10" onClick={() => update({ ...job, items: job.items.filter((_, n) => n !== i) })}><Trash2 aria-hidden className="size-4" /></button>
                 </li>
               ))}
             </ul>
@@ -434,15 +439,15 @@ function ServiceList({ jobs, garage }: { jobs: Job[]; garage: string }) {
   const today = todayInIndia();
   const cars = jobs.filter((j) => j.stage === "Handed over").toSorted((a, b) => a.handedOver.localeCompare(b.handedOver));
   return (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="text-2xl font-extrabold tracking-tight">Next service</h1>
+    <div>
+      <h1 className="text-3xl leading-tight tracking-tight lg:text-4xl">Next service</h1>
       <p className="mt-1 text-quiet">Six months or 5,000 km after each car was handed over.</p>
       {cars.length === 0 ? <div className="mt-4"><EmptyState text="Cars appear here after you hand them over." /></div> : (
-        <ul className="card mt-4 divide-y divide-line">
+        <ul className="mt-4 grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
           {cars.map((job) => {
             const status = serviceStatus(job, today);
             return (
-              <li key={job.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
+              <li key={job.id} className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
                 <div className="min-w-0 flex-1 basis-60">
                   <h2 className="font-bold break-words">{job.car} <span className={`pill ml-1 ${SERVICE_TONES[status]}`}>{status}</span></h2>
                   <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-quiet"><Plate>{job.plate}</Plate>{job.customer}</p>

@@ -1,10 +1,11 @@
 "use client";
 
 import { BellRing, CalendarCheck, IndianRupee, Minus, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { Archivo } from "next/font/google";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { formatDate, formatTime, inr, timeInIndia, todayInIndia } from "@/shared/format";
 import { createLocalStore, parseAs } from "@/shared/localStore";
-import { DayStrip, DemoShell, EmptyState, Kpi, Modal, Segmented, useToast } from "@/shared/ui/kit";
+import { DayStrip, DemoShell, EmptyState, Modal, Segmented, useToast } from "@/shared/ui/kit";
 import { UpiModal } from "@/shared/ui/UpiModal";
 import { indianMobile, whatsappLink } from "@/shared/whatsapp";
 import { defaultConfig, MAX_PLACES, PLANS, TIMES, type Plan } from "./config";
@@ -12,6 +13,10 @@ import {
   book, bookedAt, dues, feeReminder, freeTrainers, isPast, nextId, sampleGym, settle, slotProblem, standing, visitReminder,
   type Booking, type Gym, type Member, type Slot, type Standing, type Trainer,
 } from "./logic";
+import { Barbell } from "./parts";
+import "./theme.css";
+
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
 
 type Config = typeof defaultConfig;
 
@@ -55,7 +60,8 @@ export default function GymDesk({ config = defaultConfig }: { config?: Config })
   return (
     <DemoShell
       brand={config}
-      headerColor="#1c1917"
+      trade="gym-desk"
+      fonts={archivo.variable}
       tagline="Members, trainers and slots"
       onSample={() => {
         store.reset();
@@ -91,8 +97,8 @@ const TABS = ["Members", "Slots", "Trainers", "Payments"] as const;
 function Desk(props: Shared) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Members");
   return (
-    <div className="mx-auto max-w-4xl">
-      <div role="group" aria-label="Section" className="mb-5 grid grid-cols-4 border-b border-line">
+    <div>
+      <div role="group" aria-label="Section" className="mb-5 grid grid-cols-4 border-b border-line lg:max-w-3xl">
         {TABS.map((name) => (
           <button
             key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}
@@ -110,7 +116,7 @@ function Desk(props: Shared) {
 function Heading({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   return (
     <div className="flex min-h-11 items-center justify-between gap-4">
-      <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
+      <h1 className="text-3xl leading-none lg:text-4xl">{title}</h1>
       {action && <button type="button" className="btn btn-primary" onClick={onAction}><Plus aria-hidden className="size-4" />{action}</button>}
     </div>
   );
@@ -141,19 +147,19 @@ function Members({ gym, config, showToast, pay }: Shared) {
   return (
     <>
       <Heading title="Members" action="Add member" onAction={() => { setPhoneError(""); setAdding(true); }} />
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Kpi label="All members" tone="text-ink" value={gym.members.length} active={filter === "All"} onClick={() => setFilter("All")} />
-        <Kpi label="Fees overdue" tone="text-late" value={count("Overdue")} active={filter === "Overdue"} onClick={() => setFilter("Overdue")} />
-        <Kpi label="Due in 5 days" tone="text-amber-700" value={count("Due soon")} active={filter === "Due soon"} onClick={() => setFilter("Due soon")} />
-        <Kpi label="Paid up" tone="text-emerald-700" value={count("Paid")} active={filter === "Paid"} onClick={() => setFilter("Paid")} />
+      <div className="mt-5 grid grid-cols-4 gap-2 sm:gap-6 lg:max-w-3xl">
+        <PlateButton label="All members" plate="#2f6fd0" value={gym.members.length} active={filter === "All"} onClick={() => setFilter("All")} />
+        <PlateButton label="Overdue" plate="#d4343c" value={count("Overdue")} active={filter === "Overdue"} onClick={() => setFilter("Overdue")} />
+        <PlateButton label="Due in 5 days" plate="#ffcf1f" value={count("Due soon")} active={filter === "Due soon"} onClick={() => setFilter("Due soon")} />
+        <PlateButton label="Paid up" plate="#2f9e58" value={count("Paid")} active={filter === "Paid"} onClick={() => setFilter("Paid")} />
       </div>
       {shown.length === 0 ? <div className="mt-4"><EmptyState text="No members here." action="Show all members" onAction={() => setFilter("All")} /></div> : (
-        <ul className="card mt-4 divide-y divide-line">
+        <ul className="mt-6 grid gap-2 xl:grid-cols-2">
           {shown.map((member) => {
             const status = standing(member, today);
             const { total, purpose } = dues(gym, member, today);
             return (
-              <li key={member.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
+              <li key={member.id} className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
                 <div className="min-w-0 flex-1 basis-56">
                   <h2 className="font-bold break-words">{member.name} <span className={`pill ml-1 ${TONES[status]}`}>{status}</span></h2>
                   <p className="text-sm text-quiet">{member.plan}, {status === "Overdue" ? "ran out" : "runs until"} {formatDate(member.paidUntil)}</p>
@@ -207,14 +213,15 @@ function Text({ name, label, value }: { name: string; label: string; value?: str
   );
 }
 
-/** One mark for each place: solid is taken, outlined is free. */
-function Places({ taken, places }: { taken: number; places: number }) {
+/** A weight plate that filters the list. */
+function PlateButton({ label, plate, value, active, onClick }: { label: string; plate: string; value: number; active: boolean; onClick: () => void }) {
   return (
-    <span aria-hidden className="flex flex-wrap gap-1">
-      {Array.from({ length: Math.max(taken, places) }, (_, i) => (
-        <span key={i} className={`h-4 w-2 rounded-full border ${i < taken ? "border-brand bg-brand" : "border-stone-400 bg-white"}`} />
-      ))}
-    </span>
+    <button type="button" aria-pressed={active} onClick={onClick} className="relative grid justify-items-center gap-3 text-center">
+      <span aria-hidden style={{ "--plate": plate } as CSSProperties} className="plate aspect-square w-full max-w-36" />
+      {/* Sits on the hub, outside the plate, so it stays upright when the plate turns. */}
+      <span className="absolute inset-x-0 top-0 mx-auto grid aspect-square w-full max-w-36 place-items-center"><span className="display text-xl leading-none sm:text-4xl">{value}</span></span>
+      <span className="text-sm leading-tight font-semibold">{label}</span>
+    </button>
   );
 }
 
@@ -228,15 +235,15 @@ function Slots({ gym, config, showToast }: Shared) {
       <Heading title="Slots" />
       <p className="text-quiet">Open the hours you want and set how many people can come. Changes apply to every day.</p>
       <DayStrip today={today} value={date} onChange={setDate} />
-      <ul className="card mt-4 divide-y divide-line">
+      <ul className="mt-4 grid items-start gap-2 xl:grid-cols-2">
         {gym.slots.map((slot) => {
           const booked = bookedAt(gym, date, slot.time);
           return (
-            <li key={slot.time} className="p-4">
+            <li key={slot.time} className="card p-4">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                 <h2 className={`w-20 font-bold ${slot.open ? "" : "text-quiet line-through"}`}>{formatTime(slot.time)}</h2>
-                <div className="min-w-32 flex-1">
-                  {(slot.open || booked.length > 0) && <Places taken={booked.length} places={slot.open ? slot.places : 0} />}
+                <div className="min-w-40 flex-1 basis-40">
+                  {(slot.open || booked.length > 0) && <Barbell taken={booked.length} places={slot.open ? slot.places : 0} />}
                   <p className="mt-1 text-sm text-quiet">{slot.open ? `${booked.length} of ${slot.places} booked` : booked.length ? `Closed, ${booked.length} already booked` : "Closed"}</p>
                 </div>
                 <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
@@ -255,7 +262,7 @@ function Slots({ gym, config, showToast }: Shared) {
                       showToast(slot.open ? `${formatTime(slot.time)} closed to new bookings` : `${formatTime(slot.time)} is open`);
                     }}
                   >
-                    <span className="flex h-7 w-12 rounded-full bg-stone-400 p-1 group-aria-checked:justify-end group-aria-checked:bg-emerald-700"><span className="size-5 rounded-full bg-white" /></span>
+                    <span className="flex h-7 w-12 rounded-full bg-stone-400 p-1 group-aria-checked:justify-end group-aria-checked:bg-emerald-700"><span className="size-5 rounded-full bg-surface" /></span>
                     <span className="w-12 text-left">{slot.open ? "Open" : "Closed"}</span>
                   </button>
                 </div>
@@ -286,7 +293,7 @@ function Visitor({ booking, gym, gymName, showToast }: { booking: Booking; gym: 
       <span className="min-w-0 break-words"><strong className="font-semibold">{member.name}</strong>{trainer && ` with ${trainer}`}</span>
       {!isPast(booking.date, booking.time, todayInIndia(), timeInIndia()) && (
         <a
-          className="btn px-3 text-emerald-800 hover:bg-emerald-50" target="_blank" rel="noreferrer" aria-label={`Send visit reminder to ${member.name}`}
+          className="btn px-3 text-emerald-300 hover:bg-white/10" target="_blank" rel="noreferrer" aria-label={`Send visit reminder to ${member.name}`}
           href={whatsappLink(visitReminder(member, booking, trainer, gymName), member.phone)} onClick={() => showToast("WhatsApp message ready")}
         >
           <BellRing aria-hidden className="size-4" />Remind
@@ -344,7 +351,7 @@ function Trainers({ gym, showToast }: Shared) {
     <>
       <Heading title="Trainers" action="Add trainer" onAction={() => open("new")} />
       {gym.trainers.length === 0 ? <div className="mt-4"><EmptyState text="No trainers yet." action="Add trainer" onAction={() => open("new")} /></div> : (
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+        <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {gym.trainers.map((trainer) => (
             <li key={trainer.id} className="card flex flex-col overflow-hidden">
               <div className="flex">
@@ -358,7 +365,7 @@ function Trainers({ gym, showToast }: Shared) {
               <p className="border-t border-line px-4 py-3 text-sm text-quiet">{trainer.times.map(formatTime).join(", ")}</p>
               <div className="mt-auto flex gap-2 px-4 pb-4">
                 <button type="button" aria-label={`Edit ${trainer.name}`} className="btn btn-outline flex-1" onClick={() => open(trainer)}><Pencil aria-hidden className="size-4" />Edit profile</button>
-                <button type="button" aria-label={`Remove ${trainer.name}`} className="btn px-3 text-late hover:bg-rose-50" onClick={() => remove(trainer)}><Trash2 aria-hidden className="size-4" /></button>
+                <button type="button" aria-label={`Remove ${trainer.name}`} className="btn px-3 text-late hover:bg-late/10" onClick={() => remove(trainer)}><Trash2 aria-hidden className="size-4" /></button>
               </div>
             </li>
           ))}
@@ -377,7 +384,7 @@ function Trainers({ gym, showToast }: Shared) {
               <legend className="label">Available at</legend>
               <div className="mt-1 grid grid-cols-3 gap-2">
                 {TIMES.map((time) => (
-                  <label key={time} className="grid min-h-11 cursor-pointer place-items-center rounded-lg border border-slate-300 text-sm font-semibold has-checked:border-brand has-checked:bg-brand has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+                  <label key={time} className="grid min-h-11 cursor-pointer place-items-center rounded-(--control-radius) border border-edge text-sm font-semibold has-checked:border-brand has-checked:bg-brand has-checked:text-on-brand has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
                     <input type="checkbox" className="sr-only" name="times" value={time} defaultChecked={current?.times.includes(time)} onChange={() => setTimesError("")} />
                     {formatTime(time)}
                   </label>
@@ -404,7 +411,7 @@ function Payments({ gym }: Shared) {
         {[["Received today", sum(today)], ["This month", sum(`${today.slice(0, 7)}-01`)], ["Still to collect", owed]].map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse justify-end px-3 first:pl-0">
             <dt className="text-sm text-quiet">{label}</dt>
-            <dd className="text-lg font-extrabold sm:text-3xl">{inr(Number(value))}</dd>
+            <dd className="display text-lg sm:text-3xl lg:text-4xl">{inr(Number(value))}</dd>
           </div>
         ))}
       </dl>
@@ -450,7 +457,8 @@ function MemberScreen({ gym, member, choose, pay, showToast }: Shared & { member
   }
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="mx-auto grid max-w-xl grid-cols-1 items-start gap-x-10 lg:max-w-none lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div>
       <label className="label">
         See the app as
         <select className="field" value={member.id} onChange={(e) => { choose(Number(e.target.value)); pick(""); }}>
@@ -458,16 +466,16 @@ function MemberScreen({ gym, member, choose, pay, showToast }: Shared & { member
         </select>
       </label>
 
-      <section aria-label="Membership" className="mt-4 rounded-xl bg-[#1c1917] p-5 text-white">
+      <section aria-label="Membership" className="mt-4 rounded-(--radius) bg-[#ffcf1f] p-5 text-[#17181b]">
         <div className="flex items-start justify-between gap-4">
-          <h1 className="text-xl font-extrabold break-words">{member.name}</h1>
+          <h1 className="text-2xl leading-tight break-words">{member.name}</h1>
           <span className={`pill ${TONES[status]}`}>{status}</span>
         </div>
-        <p className="mt-1 text-stone-300">{member.plan} plan, {status === "Overdue" ? "ran out" : "runs until"} {formatDate(member.paidUntil)}</p>
+        <p className="mt-1 text-[#3b3520]">{member.plan} plan, {status === "Overdue" ? "ran out" : "runs until"} {formatDate(member.paidUntil)}</p>
         {total > 0 && (
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-dashed border-stone-500 pt-4">
-            <p><strong className="block text-3xl font-extrabold">{inr(total)}</strong><span className="text-sm text-stone-300">for {purpose}</span></p>
-            <button type="button" className="btn btn-saffron" onClick={() => pay(member.id)}>Pay by UPI</button>
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-dashed border-[#17181b] pt-4">
+            <p><strong className="block text-3xl font-extrabold">{inr(total)}</strong><span className="text-sm text-[#3b3520]">for {purpose}</span></p>
+            <button type="button" className="btn bg-[#17181b] text-white hover:bg-black" onClick={() => pay(member.id)}>Pay by UPI</button>
           </div>
         )}
       </section>
@@ -482,7 +490,7 @@ function MemberScreen({ gym, member, choose, pay, showToast }: Shared & { member
                 <p className="min-w-0 flex-1"><strong className="block font-bold">{formatDate(b.date)}, {formatTime(b.time)}</strong>{b.trainerId !== null && <span className="text-sm text-quiet">With {trainerName(gym, b)}, {b.fee === 0 ? "free" : `${inr(b.fee)} ${b.paid ? "paid" : "due"}`}</span>}</p>
                 {b.paid && b.fee > 0 ? <span className="max-w-28 text-right text-sm text-quiet">Ask the gym to cancel</span> : (
                   <button
-                    type="button" className="btn px-3 text-late hover:bg-rose-50" aria-label={`Cancel ${formatDate(b.date)}, ${formatTime(b.time)}`}
+                    type="button" className="btn px-3 text-late hover:bg-late/10" aria-label={`Cancel ${formatDate(b.date)}, ${formatTime(b.time)}`}
                     onClick={() => { store.set({ ...gym, bookings: gym.bookings.filter((other) => other.id !== b.id) }); showToast("Booking cancelled"); }}
                   >
                     Cancel
@@ -494,17 +502,18 @@ function MemberScreen({ gym, member, choose, pay, showToast }: Shared & { member
         </section>
       )}
 
-      <section aria-labelledby="book" className="mt-6">
-        <h2 id="book" className="text-lg font-bold">Book a slot</h2>
+      </div>
+      <section aria-labelledby="book" className="max-lg:mt-6">
+        <h2 id="book" className="text-xl font-bold">Book a slot</h2>
         <DayStrip today={today} value={date} onChange={(d) => { setDate(d); pick(""); }} />
-        <div role="group" aria-label="Time" className="mt-3 grid grid-cols-2 gap-2">
+        <div role="group" aria-label="Time" className="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-5">
           {gym.slots.map((slot) => {
             const problem = slotProblem(gym, member.id, date, slot.time, today, now);
             const left = slot.places - bookedAt(gym, date, slot.time).length;
             return (
               <button
                 key={slot.time} type="button" disabled={!!problem} aria-pressed={time === slot.time} onClick={() => pick(slot.time)}
-                className="min-h-14 rounded-lg border border-slate-300 bg-white px-3 py-2 text-left hover:border-brand disabled:border-line disabled:bg-slate-100 disabled:text-slate-600 aria-pressed:border-brand aria-pressed:ring-2 aria-pressed:ring-brand"
+                className="min-h-14 rounded-(--control-radius) border border-edge bg-surface px-3 py-2 text-left hover:border-brand disabled:border-line disabled:bg-ink/5 disabled:text-quiet aria-pressed:border-brand aria-pressed:ring-2 aria-pressed:ring-brand"
               >
                 <strong className="block font-bold">{formatTime(slot.time)}</strong>
                 <span className="text-sm">{problem || `${left} ${left === 1 ? "place" : "places"} left`}</span>
@@ -520,7 +529,7 @@ function MemberScreen({ gym, member, choose, pay, showToast }: Shared & { member
               {[null, ...trainers].map((trainer) => (
                 <button
                   key={trainer?.id ?? 0} type="button" aria-pressed={trainerId === (trainer?.id ?? null)} onClick={() => setTrainerId(trainer?.id ?? null)}
-                  className="flex min-h-14 items-center gap-3 overflow-hidden rounded-lg border border-slate-300 pr-3 text-left hover:border-brand aria-pressed:border-brand aria-pressed:ring-2 aria-pressed:ring-brand"
+                  className="flex min-h-14 items-center gap-3 overflow-hidden rounded-(--control-radius) border border-edge pr-3 text-left hover:border-brand aria-pressed:border-brand aria-pressed:ring-2 aria-pressed:ring-brand"
                 >
                   {trainer ? <Portrait id={trainer.id} className="size-16 shrink-0" /> : null}
                   <span className={`min-w-0 flex-1 ${trainer ? "" : "pl-3"}`}>

@@ -3,8 +3,8 @@ import type { Brand } from "../../shared/brand.ts";
 export const defaultConfig: Brand = {
   companyName: "Sample & Associates",
   logoMark: "S&A",
-  primaryColor: "#047857",
-  accentColor: "#065f46",
+  primaryColor: "#a3161f",
+  accentColor: "#ffd76a",
   gstin: "19AAAAA0000A1Z5",
   whatsappNumber: "",
 };

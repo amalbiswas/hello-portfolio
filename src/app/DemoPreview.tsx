@@ -1,104 +1,79 @@
-import { CarMap } from "@/demos/garage-desk/parts";
+import { Stamp } from "@/demos/ca-doc-bot/parts";
+import { Arch } from "@/demos/clinic-desk/parts";
+import type { Status } from "@/demos/clinic-desk/logic";
+import { CarMap, Plate } from "@/demos/garage-desk/parts";
+import { Barbell } from "@/demos/gym-desk/parts";
+import { CartonLabel } from "@/demos/order-desk/parts";
+import { PartDrawing } from "@/demos/quote-engine/parts";
+import "@/demos/ca-doc-bot/theme.css";
+import "@/demos/clinic-desk/theme.css";
+import "@/demos/garage-desk/theme.css";
+import "@/demos/gym-desk/theme.css";
+import "@/demos/order-desk/theme.css";
+import "@/demos/quote-engine/theme.css";
 
-/** Small drawings of each demo's real layout, for the cards on the home page. */
-const line = "block h-1.5 rounded-full";
-
+/** The home page shows each demo's own drawings, so a preview always matches its app. */
 function Quote() {
   return (
-    <div className="flex h-full gap-3 bg-slate-800 p-4">
-      <div className="flex-1 space-y-2 rounded-lg bg-slate-700 p-3">
-        {["w-3/4", "w-full", "w-2/3"].map((w) => <span key={w} className={`${line} ${w} bg-slate-500`} />)}
-        <span className="mt-3 block rounded bg-blue-600 py-1.5 text-center text-[10px] font-bold text-white">Add item</span>
-      </div>
-      <div className="w-[42%] rounded-sm bg-white p-3 shadow-lg">
-        <span className={`${line} w-1/2 bg-slate-800`} />
-        <span className={`${line} mt-3 w-full bg-slate-200`} />
-        <span className={`${line} mt-1.5 w-full bg-slate-200`} />
-        <span className="mt-4 block border-t border-slate-300 pt-1.5 text-right text-xs font-extrabold text-slate-900">₹47,200</span>
-      </div>
+    <div className="grid h-full grid-cols-2 place-items-center gap-4 p-6 text-white">
+      {["Flange", "Shaft", "Bracket", "Laser"].map((part) => <PartDrawing key={part} name={part} className="h-full max-h-28 w-full" />)}
     </div>
   );
 }
 
 function Orders() {
   return (
-    <div className="flex h-full flex-col justify-center gap-2 bg-blue-950 p-4">
-      {[["SS 304 flanges", "bg-rose-400", 2], ["Brackets", "bg-amber-400", 3], ["Base plates", "bg-emerald-400", 5]].map(([name, tone, ready]) => (
-        <div key={name} className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-[11px] font-bold text-slate-900">
-          <span className={`size-2 rounded-full ${tone}`} />
-          {name}
-          <span className="ml-auto flex gap-0.5">
-            {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`h-3.5 w-2.5 rounded-[2px] ${n <= Number(ready) ? "bg-blue-600" : "border border-dashed border-rose-500"}`} />)}
-          </span>
-        </div>
-      ))}
+    <div className="flex h-full flex-col justify-end">
+      <div className="flex items-end gap-3 px-4">
+        <div className="carton min-w-0 flex-1 p-2"><CartonLabel item="Steel brackets" detail="500 pcs" ready={3} missing={2} /></div>
+        <div className="carton min-w-0 flex-1 p-2"><CartonLabel item="Roller housings" detail="120 pcs" ready={5} missing={0} /></div>
+      </div>
+      <div className="belt" />
     </div>
   );
 }
 
 function Documents() {
   return (
-    <div className="h-full bg-emerald-800 p-4">
-      <div className="grid grid-cols-3 gap-2">
-        {[["6", "bg-amber-100 text-amber-800"], ["4", "bg-blue-100 text-blue-800"], ["9", "bg-emerald-100 text-emerald-800"]].map(([n, tone]) => (
-          <span key={n} className={`rounded-lg px-2 py-1.5 text-base font-extrabold ${tone}`}>{n}</span>
-        ))}
-      </div>
-      <div className="mt-2 space-y-2 rounded-lg bg-white p-3">
-        {["bg-amber-400", "bg-blue-500", "bg-emerald-500"].map((tone) => (
-          <span key={tone} className="flex items-center gap-2"><span className={`${line} flex-1 bg-slate-200`} /><span className={`h-3 w-9 rounded-full ${tone}`} /></span>
+    <div className="h-full px-6 pt-8">
+      <div className="ledger h-full pt-2 pr-4 pl-8">
+        {([["Demo Textiles", "Pending"], ["Sample Foods", "Received"], ["Example Traders", "Filed"], ["Sample Pharma", "Filed"]] as const).map(([name, status]) => (
+          <p key={name} className="flex items-center justify-between gap-3 border-b border-line py-3 font-semibold">{name}<Stamp status={status} /></p>
         ))}
       </div>
     </div>
   );
 }
 
+const DAY: (Status | "Free")[] = ["Completed", "Completed", "Completed", "No-show", "Arrived", "Arrived", "Booked", "Booked", "Free", "Booked", "Booked", "Free", "Free", "Booked", "Free", "Free"];
+
 function Clinic() {
   return (
-    <div className="flex h-full flex-col justify-center gap-2 bg-sky-700 p-4">
-      {[["10:30 AM", "Arrived", "bg-sky-100 text-sky-800"], ["11:00 AM", "Paid", "bg-emerald-100 text-emerald-800"], ["11:30 AM", "₹500 due", "bg-amber-100 text-amber-800"]].map(([time, state, tone]) => (
-        <div key={time} className="flex items-center gap-3 rounded-lg bg-white px-3 py-2 text-[11px] font-bold text-slate-900">
-          {time}
-          <span className={`${line} flex-1 bg-slate-200`} />
-          <span className={`rounded-full px-2 py-0.5 ${tone}`}>{state}</span>
-        </div>
-      ))}
+    <div className="mx-auto h-full w-72 pt-5">
+      <Arch status={(i) => DAY[i]}><span className="text-2xl leading-none font-extrabold">11:30 AM</span><span className="font-bold">Next patient</span></Arch>
     </div>
   );
 }
 
 function Gym() {
   return (
-    <div className="grid h-full grid-cols-[1fr_1.3fr] gap-3 bg-[#c2410c] p-4 text-[11px] font-bold text-slate-900">
-      <div className="flex flex-col justify-between rounded-lg bg-stone-900 p-3 text-white">
-        <span className={`${line} w-2/3 bg-stone-500`} />
-        <span className="text-xl font-extrabold">₹1,200</span>
-        <span className="rounded bg-orange-400 py-1.5 text-center text-stone-900">Pay by UPI</span>
-      </div>
-      <div className="flex flex-col justify-center gap-2">
-        {[["6 AM", 3], ["7 AM", 8], ["6 PM", 6], ["7 PM", 5]].map(([time, taken]) => (
-          <div key={time} className="flex items-center gap-2 rounded-lg bg-white px-3 py-2">
-            <span className="w-8 whitespace-nowrap">{time}</span>
-            <span className="flex gap-1">{[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <span key={n} className={`h-3.5 w-1.5 rounded-full border ${n <= Number(taken) ? "border-orange-700 bg-orange-700" : "border-stone-400"}`} />)}</span>
-          </div>
-        ))}
-      </div>
+    <div className="flex h-full flex-col justify-center gap-3 px-6">
+      {[["6 AM", 5], ["7 AM", 12], ["6 PM", 9]].map(([time, taken]) => (
+        <div key={time} className="grid grid-cols-[3.5rem_1fr] items-center gap-2 text-lg font-extrabold">{time}<Barbell taken={Number(taken)} places={12} /></div>
+      ))}
     </div>
   );
 }
 
 function Garage() {
   return (
-    <div className="flex h-full items-center gap-4 bg-gray-800 p-4 text-[11px] font-bold text-slate-900">
-      <CarMap damage={["Scratch", "None", "None", "Dent"]} className="h-full shrink-0" />
-      <div className="flex-1 space-y-2">
-        {[["Brake pads", true], ["Battery", true], ["Wiper blades", false]].map(([name, yes]) => (
-          <div key={String(name)} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2">
-            {name}<span className={`rounded px-2 py-1 text-white ${yes ? "bg-emerald-700" : "bg-slate-500"}`}>{yes ? "Approve" : "Defer"}</span>
-          </div>
-        ))}
-        <span className="block rounded-lg bg-red-600 py-2 text-center text-white">Send my answer</span>
-      </div>
+    <div className="floor grid h-full grid-cols-3 gap-3 px-5 pt-6">
+      {[["WB 1234", 1], ["WB 7731", 3], ["WB 0456", 5]].map(([plate, paint], i) => (
+        <div key={plate} className="bay grid content-center justify-items-center gap-3 py-3">
+          <CarMap damage={["None", i ? "None" : "Scratch", "None", i === 1 ? "Dent" : "None"]} paint={Number(paint)} className="h-36" />
+          <span className="max-sm:hidden"><Plate>{String(plate)}</Plate></span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -114,5 +89,5 @@ const previews: Record<string, () => React.JSX.Element> = {
 
 export function DemoPreview({ slug }: { slug: string }) {
   const Preview = previews[slug];
-  return <div aria-hidden className="h-56 overflow-hidden rounded-lg"><Preview /></div>;
+  return <div aria-hidden data-trade={slug} className="h-72 overflow-hidden bg-canvas text-ink"><Preview /></div>;
 }

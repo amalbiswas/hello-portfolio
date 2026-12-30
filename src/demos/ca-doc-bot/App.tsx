@@ -1,17 +1,24 @@
 "use client";
 
-import { CalendarClock, Camera, CircleCheck, FileCheck2, MessageCircle, Search, ShieldCheck, Undo2 } from "lucide-react";
+import { Camera, CircleCheck, FileCheck2, MessageCircle, Search, ShieldCheck, Undo2 } from "lucide-react";
+import { Mukta, Rozha_One } from "next/font/google";
 import { useState } from "react";
 import type { Brand } from "@/shared/brand";
 import { formatDate, todayInIndia } from "@/shared/format";
 import { createLocalStore, parseAs, useHash } from "@/shared/localStore";
-import { DemoShell, EmptyState, Kpi, Segmented, useToast } from "@/shared/ui/kit";
+import { DemoShell, EmptyState, Segmented, useToast } from "@/shared/ui/kit";
 import { whatsappLink } from "@/shared/whatsapp";
 import { defaultConfig, FILINGS } from "./config";
 import {
   chaseMessage, dueDate, fileSize, missingDocs, nextGstDue, periodLabel, sampleClients, statusOf, workingPeriod,
-  type Client, type Status,
+  type Client,
 } from "./logic";
+
+import { Stamp } from "./parts";
+import "./theme.css";
+
+const mukta = Mukta({ subsets: ["latin"], weight: ["400", "600", "800"], variable: "--font-mukta" });
+const rozha = Rozha_One({ subsets: ["latin"], weight: "400", variable: "--font-rozha" });
 
 const store = createLocalStore<Client[]>(
   "ca-doc-bot-demo",
@@ -22,13 +29,6 @@ const store = createLocalStore<Client[]>(
   }]),
   () => sampleClients(todayInIndia()),
 );
-
-const TONES: Record<Status, string> = {
-  Pending: "bg-[#fef3c7] text-[#92400e]",
-  Overdue: "bg-[#ffe4e6] text-[#be123c]",
-  Received: "bg-[#dbeafe] text-[#1d4ed8]",
-  Filed: "bg-[#d1fae5] text-[#065f46]",
-};
 
 export default function CaDocBot({ config = defaultConfig }: { config?: Brand }) {
   const clients = store.use();
@@ -45,7 +45,8 @@ export default function CaDocBot({ config = defaultConfig }: { config?: Brand })
   return (
     <DemoShell
       brand={config}
-      headerColor="#065f46"
+      trade="ca-doc-bot"
+      fonts={`${mukta.variable} ${rozha.variable}`}
       tagline="Chartered Accountants"
       onSample={() => {
         store.reset();
@@ -90,31 +91,38 @@ function Dashboard({ clients, firm, update, showToast }: {
     received: inPeriod.filter((c) => statusOf(c, today) === "Received"),
     filed: inPeriod.filter((c) => c.filed),
   };
-  const kpis: { key: Filter; label: string; tone: string }[] = [
-    { key: "all", label: "Total clients", tone: "text-ink" },
-    { key: "pending", label: "Pending docs", tone: "text-amber-700" },
-    { key: "received", label: "Docs received", tone: "text-blue-700" },
-    { key: "filed", label: "Filed", tone: "text-emerald-700" },
+  const tabs: { key: Filter; label: string; tone: string }[] = [
+    { key: "all", label: "Total clients", tone: "bg-[#fbfcf6]" },
+    { key: "pending", label: "Pending docs", tone: "bg-[#ffd76a]" },
+    { key: "received", label: "Docs received", tone: "bg-[#a9cdf5]" },
+    { key: "filed", label: "Filed", tone: "bg-[#a5dcb5]" },
   ];
   const wanted = query.trim().toLowerCase();
   const shown = lists[filter].filter((c) => `${c.name} ${c.gstin}`.toLowerCase().includes(wanted));
 
   return (
     <>
-      <h1 className="sr-only">Client compliance</h1>
-      <p className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
-        <CalendarClock aria-hidden className="size-6 shrink-0" />
-        <span>
-          <strong className="font-bold">{due.days === 0 ? `${due.filing} is due today` : `${due.days} ${due.days === 1 ? "day" : "days"} to ${due.filing}`}</strong>
-          <span className="block text-sm">Next GST due date: {formatDate(due.date)}. Extensions aren&apos;t tracked in this demo.</span>
-        </span>
-      </p>
-
-      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {kpis.map(({ key, label, tone }) => (
-          <Kpi key={key} label={label} tone={tone} value={lists[key].length} active={filter === key} onClick={() => setFilter(key)} />
+      {/* Paper index tabs stick out of the top of the book. */}
+      <div role="group" aria-label="Show clients" className="mt-1 grid grid-cols-4 gap-1 px-2 sm:gap-2 lg:w-3/4 lg:px-6">
+        {tabs.map(({ key, label, tone }) => (
+          <button
+            key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
+            className={`${tone} mt-3 rounded-t-md px-2 pt-2 pb-3 text-left leading-tight aria-pressed:mt-0 aria-pressed:pb-6 sm:px-4`}
+          >
+            <span className="display block text-3xl leading-none lg:text-4xl">{lists[key].length}</span>
+            <span className="text-sm font-semibold">{label}</span>
+          </button>
         ))}
       </div>
+      <div className="ledger relative -mt-px px-4 pt-6 pb-8 pl-7 shadow-[0_0.75rem_0_-0.25rem_#7d0d15] sm:pl-10 lg:px-10 lg:pt-8 lg:pl-12">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+        <h1 className="text-3xl leading-none lg:text-5xl">Client register</h1>
+        <p className="stamp text-center text-late">
+          <span className="display block text-2xl">{due.days === 0 ? `${due.filing} is due today` : `${due.days} ${due.days === 1 ? "day" : "days"} to ${due.filing}`}</span>
+          Due {formatDate(due.date)}
+        </p>
+      </div>
+      <p className="mt-3 text-sm text-quiet">Next GST due date. Extensions aren&apos;t tracked in this demo.</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-[14rem_1fr]">
         <label className="label">
@@ -126,7 +134,7 @@ function Dashboard({ clients, firm, update, showToast }: {
         <label className="label">
           Search by client name or GSTIN
           <span className="relative block">
-            <Search aria-hidden className="absolute top-3.5 left-3 size-4 text-slate-500" />
+            <Search aria-hidden className="absolute top-3.5 left-3 size-4 text-quiet" />
             <input type="search" className="field pl-9" value={query} onChange={(e) => setQuery(e.target.value)} />
           </span>
         </label>
@@ -137,7 +145,7 @@ function Dashboard({ clients, firm, update, showToast }: {
           <EmptyState text="No clients match." action="Show all clients" onAction={() => { setFilter("all"); setQuery(""); }} />
         </div>
       ) : (
-        <ul className="mt-4 grid gap-3 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-line md:bg-white md:shadow-sm">
+        <ul className="mt-5 border-y-2 border-[#e08a8f]">
           {shown.map((client) => {
             const status = statusOf(client, today);
             const missing = missingDocs(client);
@@ -145,22 +153,22 @@ function Dashboard({ clients, firm, update, showToast }: {
             return (
               <li
                 key={client.id}
-                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 p-4 max-md:card md:grid-cols-[minmax(0,1fr)_8rem_minmax(0,11rem)_6rem_19rem] md:items-center md:border-t md:border-line md:first:border-0"
+                className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 border-t border-line py-4 first:border-0 lg:grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)_7rem_20rem] lg:items-center"
               >
                 <div className="min-w-0">
-                  <h2 className="font-bold break-words">{client.name}</h2>
+                  <h2 className="title text-xl leading-tight break-words">{client.name}</h2>
                   <p className="text-sm text-quiet">{client.gstin}</p>
                 </div>
-                <p className="text-sm max-md:col-start-1"><strong className="block font-semibold">{client.filing}</strong><span className="text-quiet">Due {formatDate(dueDate(client.filing, client.period))}</span></p>
-                <p className="text-sm max-md:col-span-2">
+                <p className="text-sm max-lg:col-start-1"><strong className="block font-semibold">{client.filing}</strong><span className="text-quiet">Due {formatDate(dueDate(client.filing, client.period))}</span></p>
+                <p className="text-sm max-lg:col-span-2">
                   {missing.length === 0 ? <span className="text-quiet">All papers in</span>
                     : <><strong className="font-semibold">{missing.length} missing</strong><span className="block text-quiet">{missing.join(", ")}</span></>}
                 </p>
-                <p className="max-md:col-start-2 max-md:row-start-1"><span className={`pill ${TONES[status]}`}>{status}</span></p>
-                <div className="flex gap-2 max-md:col-span-2 md:justify-end">
+                <p className="max-lg:col-start-2 max-lg:row-start-1"><Stamp status={status} /></p>
+                <div className="flex gap-2 max-lg:col-span-2 lg:justify-end">
                   {!client.filed && missing.length > 0 && (
                     <a
-                      className="btn btn-whatsapp px-3 max-md:flex-1" target="_blank" rel="noreferrer"
+                      className="btn btn-whatsapp px-3 max-lg:flex-1" target="_blank" rel="noreferrer"
                       aria-label={`WhatsApp chase ${client.name}`}
                       href={whatsappLink(chaseMessage(client, firm, link))}
                       onClick={() => showToast("WhatsApp message ready")}
@@ -169,7 +177,7 @@ function Dashboard({ clients, firm, update, showToast }: {
                     </a>
                   )}
                   <button
-                    type="button" className="btn btn-outline px-3 max-md:flex-1" aria-label={`${client.filed ? "Undo filed" : "Mark filed"}: ${client.name}`}
+                    type="button" className="btn btn-outline px-3 max-lg:flex-1" aria-label={`${client.filed ? "Undo filed" : "Mark filed"}: ${client.name}`}
                     onClick={() => {
                       update({ ...client, filed: !client.filed });
                       showToast(client.filed ? `${client.name} reopened` : `${client.name} marked as filed`);
@@ -183,6 +191,7 @@ function Dashboard({ clients, firm, update, showToast }: {
           })}
         </ul>
       )}
+      </div>
     </>
   );
 }
@@ -207,11 +216,11 @@ function Portal({ client, firm, update, showToast }: {
   }
 
   return (
-    <div className="card mx-auto max-w-md p-5 sm:p-6">
+    <div className="card stitch mx-auto my-3 max-w-xl p-5 sm:p-8">
       <p className="flex items-center gap-2 border-b border-line pb-4 text-sm font-semibold text-brand">
         <ShieldCheck aria-hidden className="size-5" />{firm.companyName}, Chartered Accountants
       </p>
-      <h1 className="mt-4 text-xl leading-snug font-extrabold tracking-tight">
+      <h1 className="mt-4 text-3xl leading-tight">
         Hi {client.name}, please upload your {periodLabel(client.period)} {client.filing === "ITR" ? "tax papers" : "GST bills"}.
       </h1>
       <p className="mt-1 text-quiet">
@@ -222,14 +231,14 @@ function Portal({ client, firm, update, showToast }: {
         {docs.map((doc) => (
           <button
             key={doc} type="button" aria-pressed={picked === doc} onClick={() => setPicked(doc)}
-            className="btn rounded-full border-slate-300 bg-white px-3 aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+            className="btn rounded-full border-edge bg-surface px-3 aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand"
           >
             {!missing.includes(doc) && <CircleCheck aria-label="Received" className="size-4" />}{doc}
           </button>
         ))}
       </div>
 
-      <label className="mt-4 grid min-h-40 cursor-pointer place-content-center justify-items-center gap-2 rounded-xl border-2 border-dashed border-brand bg-emerald-50 p-4 text-center font-bold text-brand hover:bg-emerald-100 has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+      <label className="mt-4 grid min-h-40 cursor-pointer place-content-center justify-items-center gap-2 rounded-(--radius) border-2 border-dashed border-brand bg-brand/5 p-4 text-center font-bold text-brand hover:bg-brand/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
         <Camera aria-hidden className="size-8" />
         Tap to Snap Photo or Choose PDF
         <span className="text-sm font-medium text-quiet">For {picked}</span>
@@ -249,7 +258,7 @@ function Portal({ client, firm, update, showToast }: {
       {client.uploads.length > 0 && (
         <ul aria-label="Uploaded files" className="mt-5 space-y-2">
           {client.uploads.map((upload, i) => (
-            <li key={i} className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 py-1 pl-3">
+            <li key={i} className="flex items-center gap-3 rounded-(--control-radius) border border-emerald-200 bg-emerald-50 py-1 pl-3">
               <CircleCheck aria-hidden className="size-5 shrink-0 text-emerald-700" />
               <span className="min-w-0 flex-1 py-1.5 text-sm">
                 <strong className="block truncate font-semibold">{upload.file}</strong>
@@ -258,7 +267,7 @@ function Portal({ client, firm, update, showToast }: {
                 </span>
               </span>
               <button
-                type="button" aria-label={`Remove ${upload.file}`} className="btn px-3 text-late hover:bg-rose-50"
+                type="button" aria-label={`Remove ${upload.file}`} className="btn px-3 text-late hover:bg-late/10"
                 onClick={() => update({ ...client, uploads: client.uploads.filter((_, n) => n !== i) })}
               >
                 Remove

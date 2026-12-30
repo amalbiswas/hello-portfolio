@@ -27,8 +27,8 @@ export function startingPapers(mode: Mode): { name: string; state: PaperState }[
 export const defaultConfig: Brand = {
   companyName: "Order Desk",
   logoMark: "OD",
-  primaryColor: "#1d4ed8",
-  accentColor: "#d97706",
+  primaryColor: "#1d2224",
+  accentColor: "#ffc61a",
   gstin: "19AAAAA0000A1Z5",
   whatsappNumber: "",
 };

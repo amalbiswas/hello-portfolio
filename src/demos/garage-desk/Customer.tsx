@@ -83,7 +83,7 @@ export function EstimateAnswer({ car, plate, damage, items, approved, garage, se
   return (
     <div className="mx-auto max-w-lg">
       {approved && (
-        <div role="status" className="mb-4 flex items-center gap-3 rounded-xl bg-emerald-800 p-4 text-white">
+        <div role="status" className="mb-4 flex items-center gap-3 rounded-(--radius) bg-emerald-800 p-4 text-white">
           <CircleCheck aria-hidden className="size-8 shrink-0" />
           <p><strong className="block text-lg font-extrabold">Your answer is with the garage</strong>{chosen.length ? `${garage} will do the work you approved.` : "No work will be done without your approval."}</p>
         </div>
@@ -91,7 +91,7 @@ export function EstimateAnswer({ car, plate, damage, items, approved, garage, se
       <div className="card flex items-center gap-5 p-5">
         <CarMap damage={damage} className="h-36 shrink-0" />
         <div className="min-w-0">
-          <h1 className="mb-2 text-2xl font-extrabold tracking-tight break-words">{car}</h1>
+          <h1 className="mb-2 text-3xl leading-tight tracking-tight break-words">{car}</h1>
           <Plate>{plate}</Plate>
           <p className="mt-3 text-sm text-quiet">{marks.length ? `Marked at check-in. ${marks.join(", ")}.` : "No damage was marked at check-in."}</p>
         </div>
@@ -112,7 +112,7 @@ export function EstimateAnswer({ car, plate, damage, items, approved, garage, se
                   <button
                     key={String(yes)} type="button" aria-pressed={choices[i] === yes} disabled={state === "sending"}
                     onClick={() => setChoices(choices.map((c, n) => (n === i ? yes : c)))}
-                    className={`btn min-h-12 border-slate-300 bg-white text-base hover:border-slate-500 ${yes ? "aria-pressed:border-emerald-800 aria-pressed:bg-emerald-800" : "aria-pressed:border-slate-700 aria-pressed:bg-slate-700"} aria-pressed:text-white`}
+                    className={`btn min-h-12 border-edge bg-surface text-base hover:border-ink ${yes ? "aria-pressed:border-emerald-800 aria-pressed:bg-emerald-800" : "aria-pressed:border-slate-700 aria-pressed:bg-slate-700"} aria-pressed:text-white`}
                   >
                     {yes ? <Check aria-hidden className="size-4" /> : <Clock aria-hidden className="size-4" />}{yes ? "Approve" : "Defer"}
                   </button>
