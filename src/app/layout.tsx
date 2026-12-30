@@ -1,0 +1,21 @@
+import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
+import { standaloneDemo } from "@/demos/registry";
+import "./globals.css";
+
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
+
+export const metadata: Metadata = {
+  title: standaloneDemo?.title ?? "MSME Automation Hub",
+  description: standaloneDemo?.pain ?? "Working demo apps for small manufacturers, wholesalers and local businesses.",
+};
+
+export const viewport: Viewport = { themeColor: "#0f172a" };
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en-IN" className={jakarta.variable}>
+      <body className="font-sans text-base antialiased">{children}</body>
+    </html>
+  );
+}
