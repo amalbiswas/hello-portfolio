@@ -1,8 +1,7 @@
-import { MessageCircle } from "lucide-react";
 import { DemoApp } from "@/demos/DemoApp";
 import { standaloneDemo } from "@/demos/registry";
-import { OWNER_WHATSAPP, whatsappLink } from "@/shared/whatsapp";
 import { DemoGrid } from "./DemoGrid";
+import { EmailLink } from "./EmailLink";
 import { CounterArt, PaintArt, TryArt } from "./StepArt";
 import { Street } from "./Street";
 import { TalkForm } from "./TalkForm";
@@ -72,12 +71,7 @@ export default function Home() {
                 Which job takes up too much of your day? Tell us how you handle it now, and we can work through some ideas together. Questions about the demos are welcome too.
               </p>
               <p className="mt-6 text-emerald-50">Prefer to write directly?</p>
-              <a
-                href={whatsappLink("Hello, I saw your demo apps and would like to learn more.", OWNER_WHATSAPP)} target="_blank" rel="noreferrer"
-                className="mt-1 inline-flex min-h-11 items-center gap-2.5 text-2xl font-extrabold underline decoration-2 underline-offset-4 hover:decoration-4"
-              >
-                <MessageCircle aria-hidden className="size-6" />+91 90517 37503
-              </a>
+              <EmailLink />
             </div>
             <TalkForm />
           </div>
