@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatTime, isFree, nextStatus, previousStatus, sampleVisits, timeInIndia, upiLink } from "./logic.ts";
+import { formatTime, timeInIndia } from "../../shared/format.ts";
+import { upiLink } from "../../shared/upi.ts";
+import { isFree, nextStatus, previousStatus, sampleVisits } from "./logic.ts";
 
 const today = "2026-12-31";
 const visits = sampleVisits(today);

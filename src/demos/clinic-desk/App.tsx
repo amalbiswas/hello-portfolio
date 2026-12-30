@@ -1,16 +1,14 @@
 "use client";
 
-import { BellRing, ChevronLeft, ChevronRight, CircleCheck, Copy, IndianRupee, MessageCircle } from "lucide-react";
+import { BellRing, ChevronLeft, ChevronRight, CircleCheck, IndianRupee } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { encode } from "uqr";
-import { addDays, formatDate, inr, todayInIndia } from "@/shared/format";
+import { addDays, formatDate, formatTime, inr, timeInIndia, todayInIndia } from "@/shared/format";
 import { createLocalStore, parseAs } from "@/shared/localStore";
-import { DemoShell, EmptyState, Modal, Segmented, useToast } from "@/shared/ui/kit";
+import { DayStrip, DemoShell, EmptyState, Segmented, useToast } from "@/shared/ui/kit";
+import { UpiModal } from "@/shared/ui/UpiModal";
 import { indianMobile, whatsappLink } from "@/shared/whatsapp";
 import { defaultConfig, SERVICES, SLOTS } from "./config";
-import {
-  formatTime, isFree, nextStatus, previousStatus, reminder, sampleVisits, STATUSES, timeInIndia, upiLink, type Status, type Visit,
-} from "./logic";
+import { isFree, nextStatus, previousStatus, reminder, sampleVisits, STATUSES, type Status, type Visit } from "./logic";
 
 type Config = typeof defaultConfig;
 
@@ -62,7 +60,8 @@ export default function ClinicDesk({ config = defaultConfig }: { config?: Config
         : <Booking visits={visits} pay={setPayingId} showToast={showToast} />}
       {paying && (
         <UpiModal
-          visit={paying} config={config} close={() => setPayingId(null)}
+          name={paying.name} phone={paying.phone} purpose={paying.service} amount={paying.fee}
+          payee={config.companyName} upiId={config.upiId} close={() => setPayingId(null)}
           paid={() => {
             update({ ...paying, paid: true });
             setPayingId(null);
@@ -220,17 +219,7 @@ function Booking({ visits, pay, showToast }: { visits: Visit[]; pay: (id: number
       {step === 2 && (
         <>
           <h1 className="text-2xl font-extrabold tracking-tight">Pick a day and time</h1>
-          <div role="group" aria-label="Day" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1">
-            {Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((d) => (
-              <button
-                key={d} type="button" aria-pressed={date === d} aria-label={formatDate(d)} onClick={() => { setDate(d); setTime(""); }}
-                className="card grid min-w-16 shrink-0 justify-items-center px-3 py-2 aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
-              >
-                <span className="text-sm">{new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</span>
-                <span className="font-extrabold">{formatDate(d).slice(0, 5)}</span>
-              </button>
-            ))}
-          </div>
+          <DayStrip today={today} value={date} onChange={(d) => { setDate(d); setTime(""); }} />
           {Object.entries(SLOTS).map(([part, slots]) => (
             <section key={part} aria-label={part} className="mt-5">
               <h2 className="text-sm font-bold text-quiet">{part}</h2>
@@ -266,41 +255,5 @@ function Booking({ visits, pay, showToast }: { visits: Visit[]; pay: (id: number
         </form>
       )}
     </div>
-  );
-}
-
-function QrCode({ text }: { text: string }) {
-  const { data, size } = encode(text, { border: 2 });
-  const path = data.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ""))).join("");
-  return <svg role="img" aria-label="UPI QR code" viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" className="mx-auto w-52 rounded-lg border border-line bg-white"><path d={path} fill="#0f172a" /></svg>;
-}
-
-function UpiModal({ visit, config, close, paid }: {
-  visit: Visit;
-  config: Config;
-  close: () => void;
-  paid: () => void;
-}) {
-  const [copied, setCopied] = useState(false);
-  const link = upiLink(config.upiId, config.companyName, visit.fee);
-  const message = `Hello ${visit.name}, please pay ${inr(visit.fee)} to ${config.companyName} for your ${visit.service}.\nUPI ID: ${config.upiId}\n${link}`;
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(config.upiId);
-      setCopied(true);
-    } catch {
-      // The button shows the UPI ID, so it can still be read out or typed.
-    }
-  }
-
-  return (
-    <Modal title={`Collect ${inr(visit.fee)}`} onClose={close}>
-      <QrCode text={link} />
-      <p className="mt-2 text-center text-sm text-quiet">Demo code only. It can&apos;t take a real payment.</p>
-      <button type="button" className="btn btn-outline mt-3 w-full" onClick={copy}><Copy aria-hidden className="size-4" /><span aria-live="polite">{copied ? "UPI ID copied" : config.upiId}</span></button>
-      <a className="btn btn-whatsapp mt-2 w-full" target="_blank" rel="noreferrer" href={whatsappLink(message, indianMobile(visit.phone))}><MessageCircle aria-hidden className="size-4" />Share UPI Link on WhatsApp</a>
-      <button type="button" className="btn btn-primary mt-2 w-full" onClick={paid}>Mark as paid</button>
-    </Modal>
   );
 }

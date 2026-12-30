@@ -5,8 +5,7 @@ import { useState } from "react";
 import { demos, planned } from "@/demos/registry";
 import { DemoPreview } from "./DemoPreview";
 
-const SOON = "Coming Soon";
-const FILTERS = ["All", ...new Set(demos.map((d) => d.sector)), SOON];
+const FILTERS = ["All", ...new Set(demos.map((d) => d.sector))];
 
 export function DemoGrid() {
   const [filter, setFilter] = useState("All");
@@ -20,38 +19,38 @@ export function DemoGrid() {
             type="button"
             aria-pressed={filter === name}
             onClick={() => setFilter(name)}
-            className="btn shrink-0 rounded-full border-slate-300 bg-white text-slate-700 hover:border-slate-500 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+            className="btn shrink-0 border-slate-300 bg-white text-slate-700 hover:border-slate-500 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
           >
             {name}
           </button>
         ))}
       </div>
-      <ul className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-8 grid gap-12">
         {shown.map((demo) => (
-          <li key={demo.slug} className="card flex flex-col">
-            <DemoPreview slug={demo.slug} />
-            <div className="flex flex-1 flex-col p-5">
-              <p><span className="pill bg-slate-100 text-slate-700">{demo.badge}</span></p>
-              <h3 className="mt-3 text-xl font-extrabold tracking-tight">{demo.title}</h3>
-              <p className="mt-1.5 text-quiet">{demo.pain}</p>
-              <ul className="mt-4 mb-5 flex flex-wrap gap-1.5">
-                {demo.chips.map((chip) => <li key={chip} className="rounded-md border border-line px-2 py-1 text-xs font-semibold text-slate-600">{chip}</li>)}
+          <li key={demo.slug} className="group grid items-center gap-5 md:grid-cols-2 md:gap-12">
+            <div className="md:group-even:order-2"><DemoPreview slug={demo.slug} /></div>
+            <div>
+              <h3 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{demo.title}</h3>
+              <p className="mt-1 font-semibold text-quiet">For {demo.audience.toLowerCase().replace("ca firms", "CA firms")}</p>
+              <p className="mt-3 max-w-md text-lg">{demo.pain}</p>
+              <ul className="mt-3 list-disc pl-5 text-quiet">
+                {demo.chips.map((chip) => <li key={chip}>{chip}</li>)}
               </ul>
-              <Link href={`/demos/${demo.slug}`} aria-label={`Launch live demo: ${demo.title}`} className="btn mt-auto w-full bg-ink text-white hover:bg-slate-700">
-                Launch Live Demo →
-              </Link>
+              <Link href={`/demos/${demo.slug}`} className="btn mt-5 bg-ink text-white hover:bg-slate-700">Open {demo.title}</Link>
             </div>
           </li>
         ))}
-        {(filter === SOON || filter === "All") && planned.map((demo) => (
-          <li key={demo.title} className="flex flex-col rounded-xl border border-dashed border-slate-300 p-5">
-            <p><span className="pill bg-amber-100 text-amber-900">Coming soon</span></p>
-            <h3 className="mt-3 text-lg font-bold">{demo.title}</h3>
-            <p className="text-sm font-semibold text-quiet">{demo.audience}</p>
-            <p className="mt-1.5 text-quiet">{demo.pain}</p>
-          </li>
-        ))}
       </ul>
+      {filter === "All" && (
+        <div className="mt-16 border-t-2 border-ink pt-6">
+          <h3 className="text-xl font-extrabold">Coming soon</h3>
+          <ul className="mt-4 grid gap-x-10 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            {planned.map((demo) => (
+              <li key={demo.title}><strong className="font-bold">{demo.title}</strong> for {demo.audience.toLowerCase()}<span className="block text-quiet">{demo.pain}</span></li>
+            ))}
+          </ul>
+        </div>
+      )}
     </>
   );
 }

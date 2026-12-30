@@ -3,6 +3,7 @@
 import { Inbox, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Brand } from "../brand";
+import { addDays, formatDate } from "../format";
 
 export function DemoShell({ brand, tagline, controls, onSample, headerColor, children }: {
   brand: Brand;
@@ -63,6 +64,23 @@ export function Segmented<T extends string>({ label, options, value, onChange, o
           }`}
         >
           {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The next seven days as buttons. */
+export function DayStrip({ today, value, onChange }: { today: string; value: string; onChange: (day: string) => void }) {
+  return (
+    <div role="group" aria-label="Day" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1">
+      {Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((d) => (
+        <button
+          key={d} type="button" aria-pressed={value === d} aria-label={formatDate(d)} onClick={() => onChange(d)}
+          className="card grid min-w-16 shrink-0 justify-items-center px-3 py-2 aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+        >
+          <span className="text-sm">{new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</span>
+          <span className="font-extrabold">{formatDate(d).slice(0, 5)}</span>
         </button>
       ))}
     </div>

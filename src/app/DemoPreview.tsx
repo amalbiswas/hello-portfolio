@@ -65,14 +65,35 @@ function Clinic() {
   );
 }
 
+function Gym() {
+  return (
+    <div className="grid h-full grid-cols-[1fr_1.3fr] gap-3 bg-[#c2410c] p-4 text-[11px] font-bold text-slate-900">
+      <div className="flex flex-col justify-between rounded-lg bg-stone-900 p-3 text-white">
+        <span className={`${line} w-2/3 bg-stone-500`} />
+        <span className="text-xl font-extrabold">₹1,200</span>
+        <span className="rounded bg-orange-400 py-1.5 text-center text-stone-900">Pay by UPI</span>
+      </div>
+      <div className="flex flex-col justify-center gap-2">
+        {[["6 AM", 3], ["7 AM", 8], ["6 PM", 6], ["7 PM", 5]].map(([time, taken]) => (
+          <div key={time} className="flex items-center gap-2 rounded-lg bg-white px-3 py-2">
+            <span className="w-8 whitespace-nowrap">{time}</span>
+            <span className="flex gap-1">{[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <span key={n} className={`h-3.5 w-1.5 rounded-full border ${n <= Number(taken) ? "border-orange-700 bg-orange-700" : "border-stone-400"}`} />)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const previews: Record<string, () => React.JSX.Element> = {
   "quote-engine": Quote,
   "order-desk": Orders,
   "ca-doc-bot": Documents,
   "clinic-desk": Clinic,
+  "gym-desk": Gym,
 };
 
 export function DemoPreview({ slug }: { slug: string }) {
   const Preview = previews[slug];
-  return <div aria-hidden className="h-44 overflow-hidden rounded-t-xl"><Preview /></div>;
+  return <div aria-hidden className="h-56 overflow-hidden rounded-lg"><Preview /></div>;
 }

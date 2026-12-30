@@ -1,4 +1,4 @@
-import { addDays, formatDate } from "../../shared/format.ts";
+import { addDays, formatDate, formatTime } from "../../shared/format.ts";
 import { SERVICES } from "./config.ts";
 
 export const STATUSES = ["Booked", "Arrived", "Completed", "No-show"] as const;
@@ -16,23 +16,10 @@ export function previousStatus(status: Status): Status | null {
   return status === "Booked" ? null : status === "Completed" ? "Arrived" : "Booked";
 }
 
-export function formatTime(time: string): string {
-  const [hour, minute] = time.split(":");
-  return `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? "AM" : "PM"}`;
-}
-
-export function timeInIndia(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
-}
-
 /** A no-show frees its slot. */
 export function isFree(visits: Visit[], date: string, time: string, today: string, now: string): boolean {
   if (date < today || (date === today && time <= now)) return false;
   return !visits.some((v) => v.date === date && v.time === time && v.status !== "No-show");
-}
-
-export function upiLink(upiId: string, payee: string, amount: number): string {
-  return `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payee)}&am=${amount.toFixed(2)}&cu=INR`;
 }
 
 export function reminder(visit: Visit, clinic: string): string {

@@ -1,3 +1,6 @@
+/** The number behind the contact form on the home page. */
+export const OWNER_WHATSAPP = "919051737503";
+
 /** Without a phone number, WhatsApp asks the sender to pick the recipient. */
 export function whatsappLink(text: string, phone = ""): string {
   return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;

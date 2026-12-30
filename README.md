@@ -5,6 +5,10 @@ Working demo apps for small manufacturers, wholesalers and local businesses, by 
 | Demo | Who it is for | What it does |
 |---|---|---|
 | Order Desk | Manufacturers and wholesalers | Shows where each order stands and checks its papers before dispatch |
+| Quote Engine | Workshops | Turns an enquiry into a GST quotation |
+| CA Document Desk | CA firms | Shows which clients still owe papers and reminds them |
+| Clinic Desk | Clinics and salons | Runs the day's queue, booking and advance payments |
+| Gym Desk | Local gyms | Tracks fees and reminders, trainer profiles, slots and bookings |
 
 The demos use made-up data that stays in your browser. Please don't enter real customer details.
 
@@ -14,7 +18,7 @@ The demos use made-up data that stays in your browser. Please don't enter real c
 2. Run `npm run dev`.
 3. Open http://localhost:3000.
 
-Run `npm test` to check the order rules. Optional settings are listed in `.env.example`.
+Run `npm test` to check the rules behind each demo. Optional settings are listed in `.env.example`. The contact number is in `src/shared/whatsapp.ts`.
 
 ## Add a demo
 

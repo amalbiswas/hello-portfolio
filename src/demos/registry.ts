@@ -2,7 +2,7 @@ export type Demo = {
   slug: string;
   title: string;
   sector: string;
-  badge: string;
+  audience: string;
   pain: string;
   chips: string[];
 };
@@ -12,33 +12,41 @@ export const demos: Demo[] = [
     slug: "quote-engine",
     title: "Quote Engine",
     sector: "Manufacturing",
-    badge: "Manufacturing & CNC",
+    audience: "Workshops",
     pain: "Turn a raw enquiry into a branded GST quotation in about two minutes.",
-    chips: ["GST PDF", "WhatsApp Share", "HSN Presets"],
+    chips: ["GST quotation as a PDF", "Sharing on WhatsApp", "Saved items with HSN codes"],
   },
   {
     slug: "order-desk",
     title: "Order Desk",
     sector: "Manufacturing",
-    badge: "Factories & Wholesalers",
+    audience: "Factories and wholesalers",
     pain: "Know where every order stands, and stop trucks leaving without their papers.",
-    chips: ["Order Tracking", "Dispatch Check", "Buyer Link"],
+    chips: ["Progress of every order", "Paper check before dispatch", "Status page for the buyer"],
   },
   {
     slug: "ca-doc-bot",
     title: "CA Document Desk",
     sector: "CA & Finance",
-    badge: "CA Firms & Tax",
+    audience: "CA firms",
     pain: "See which clients still owe GST papers, and chase each one with a tap.",
-    chips: ["Status Board", "WhatsApp Chase", "Client Upload"],
+    chips: ["Filing status of every client", "Reminders on WhatsApp", "Upload page for clients"],
   },
   {
     slug: "clinic-desk",
     title: "Clinic Desk",
     sector: "Clinics & Salons",
-    badge: "Clinics & Salons",
+    audience: "Clinics and salons",
     pain: "Run the day's queue, cut no-shows and collect advances by UPI.",
-    chips: ["Live Queue", "UPI Advance", "Self-Booking"],
+    chips: ["The day's queue", "Advance payment by UPI", "Booking by patients"],
+  },
+  {
+    slug: "gym-desk",
+    title: "Gym Desk",
+    sector: "Gyms",
+    audience: "Local gyms",
+    pain: "Collect fees on time, and let members book their own slots and trainers.",
+    chips: ["Fee tracking and reminders", "Trainer profiles and booking", "Slots you open and close"],
   },
 ];
 
