@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addMonths, book, dues, feeReminder, freeTrainers, sampleGym, settle, slotProblem, standing } from "./logic.ts";
+import { addMonths } from "../../shared/format.ts";
+import { book, dues, feeReminder, freeTrainers, sampleGym, settle, slotProblem, standing } from "./logic.ts";
 
 const today = "2026-12-31";
 const now = "09:30";

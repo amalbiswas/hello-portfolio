@@ -36,7 +36,7 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-4 pt-12 pb-10 lg:px-6 lg:pt-16">
             <h1 className="max-w-3xl text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-6xl">Stop Losing Leads to Slow Replies.</h1>
             <p className="mt-5 max-w-2xl text-lg text-slate-300">
-              Working apps for workshops, wholesalers, CA firms, clinics and gyms. Step into a shop to try its app.
+              Working apps for workshops, wholesalers, CA firms, clinics, gyms and garages. Step into a shop to try its app.
             </p>
           </div>
           <Street />

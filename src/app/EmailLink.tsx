@@ -7,12 +7,11 @@ import { useState } from "react";
 const HIDDEN = "YW1hbC5iaXN3YXNAZ21haWwuY29t";
 
 export function EmailLink() {
-  const [address, setAddress] = useState("");
+  const [clicked, setClicked] = useState(false);
 
   function open() {
-    const email = atob(HIDDEN);
-    setAddress(email);
-    window.location.href = `mailto:${email}?subject=${encodeURIComponent("Question from your demo website")}`;
+    setClicked(true);
+    window.location.href = `mailto:${atob(HIDDEN)}?subject=${encodeURIComponent("Question from your demo website")}`;
   }
 
   return (
@@ -23,7 +22,7 @@ export function EmailLink() {
       >
         <Mail aria-hidden className="size-6" />Click here to send an email
       </button>
-      <p role="status" className="text-emerald-50">{address && <>If your email app didn&apos;t open, write to <span className="block font-bold">{address}</span></>}</p>
+      <p role="status" className="text-emerald-50">{clicked && "If your email app didn't open, please use the form on this page."}</p>
     </>
   );
 }
