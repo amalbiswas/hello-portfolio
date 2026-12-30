@@ -1,3 +1,5 @@
+import type { Brand } from "../../shared/brand.ts";
+
 export type Mode = "manufacturer" | "wholesaler";
 export type PaperState = "Needed" | "Ready" | "Not required";
 
@@ -22,9 +24,11 @@ export function startingPapers(mode: Mode): { name: string; state: PaperState }[
   ];
 }
 
-export const defaultConfig = {
+export const defaultConfig: Brand = {
   companyName: "Order Desk",
-  primaryColor: "#1b5e4b",
+  logoMark: "OD",
+  primaryColor: "#1d4ed8",
+  accentColor: "#d97706",
+  gstin: "19AAAAA0000A1Z5",
+  whatsappNumber: "",
 };
-
-export type OrderDeskConfig = typeof defaultConfig;

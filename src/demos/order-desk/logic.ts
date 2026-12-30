@@ -17,19 +17,7 @@ export type Order = {
 
 export type Orders = Record<Mode, Order[]>;
 
-export function todayInIndia(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
-}
-
-export function addDays(iso: string, days: number): string {
-  const date = new Date(`${iso}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
-export function formatDate(iso: string): string {
-  return iso.split("-").reverse().join("/");
-}
+export { addDays, formatDate, todayInIndia } from "../../shared/format.ts";
 
 export function hasLeft(order: Order): boolean {
   return order.stage === "Dispatched" || order.stage === "Delivered";

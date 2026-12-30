@@ -5,8 +5,8 @@ export function PaperStack({ ready, missing }: { ready: number; missing: number 
       {Array.from({ length: ready + missing }, (_, i) => (
         <span
           key={i}
-          className={`h-7 w-5 rounded-[2px] border ${
-            i < ready ? "border-brand bg-brand/20" : "border-dashed border-late bg-white"
+          className={`h-6 w-4 rounded-[3px] border ${
+            i < ready ? "border-emerald-700 bg-emerald-600" : "border-dashed border-rose-500 bg-white"
           }`}
         />
       ))}

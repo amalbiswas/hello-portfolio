@@ -1,25 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { ArrowLeft, Check, ChevronRight, Copy, Eye, MessageCircle, Plus, TriangleAlert } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { Brand } from "@/shared/brand";
+import { useHash } from "@/shared/localStore";
+import { DemoShell, EmptyState, Kpi, Segmented, useToast } from "@/shared/ui/kit";
 import { PaperStack } from "@/shared/ui/PaperStack";
 import { whatsappLink } from "@/shared/whatsapp";
-import { defaultConfig, PAPER_STATES, STAGES, startingPapers, type Mode, type OrderDeskConfig } from "./config";
+import { defaultConfig, PAPER_STATES, STAGES, startingPapers, type Mode } from "./config";
 import {
   addDays, buyerView, formatDate, hasLeft, isLate, missingPapers, moveTo, nextId, todayInIndia, type Order,
 } from "./logic";
-import { loadSamples, save, useHash, useOrders } from "./store";
+import { store } from "./store";
 
-const MODES: { mode: Mode; label: string }[] = [
-  { mode: "manufacturer", label: "Manufacturer" },
-  { mode: "wholesaler", label: "Wholesaler" },
+const MODES: { value: Mode; label: string }[] = [
+  { value: "manufacturer", label: "Manufacturer" },
+  { value: "wholesaler", label: "Wholesaler" },
 ];
-const FILTERS = ["All", "Late", "Papers missing"] as const;
+type Filter = "all" | "late" | "soon" | "papers";
 
-export default function OrderDesk({ config = defaultConfig }: { config?: OrderDeskConfig }) {
-  const orders = useOrders();
+export default function OrderDesk({ config = defaultConfig }: { config?: Brand }) {
+  const orders = store.use();
   const hash = useHash();
   const [view, id] = hash.slice(1).split("/");
   const [mode, setMode] = useState<Mode>("manufacturer");
+  const [toast, showToast] = useToast();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -29,39 +34,48 @@ export default function OrderDesk({ config = defaultConfig }: { config?: OrderDe
 
   const order = [...orders.manufacturer, ...orders.wholesaler].find((o) => o.id === id);
   const update = (changed: Order) =>
-    save({ ...orders, [changed.mode]: orders[changed.mode].map((o) => (o.id === changed.id ? changed : o)) });
+    store.set({ ...orders, [changed.mode]: orders[changed.mode].map((o) => (o.id === changed.id ? changed : o)) });
 
   let screen;
   if (view === "buyer") screen = <BuyerPage order={order} />;
-  else if (view === "order") screen = order ? <OrderPage key={id} order={order} update={update} /> : <NotFound />;
+  else if (view === "order")
+    screen = order ? <OrderPage key={id} order={order} update={update} showToast={showToast} /> : <NotFound />;
   else
     screen = (
       <Board
         key={mode}
         mode={mode}
-        setMode={setMode}
         orders={orders[mode]}
-        add={(added) => save({ ...orders, [mode]: [...orders[mode], added] })}
+        add={(added) => {
+          store.set({ ...orders, [mode]: [...orders[mode], added] });
+          showToast(`${added.id} added`);
+        }}
       />
     );
 
   return (
-    <div style={{ "--brand": config.primaryColor } as CSSProperties} className="mx-auto max-w-5xl px-4 pb-16">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-5">
-        <p className="text-2xl font-bold text-brand">{config.companyName}</p>
-        <p className="text-base text-quiet">Demo only. Please don&apos;t enter real customer details.</p>
-      </header>
-      <main>{screen}</main>
-    </div>
+    <DemoShell
+      brand={config}
+      headerColor="#1e293b"
+      tagline="Orders and dispatch papers"
+      onSample={() => {
+        store.reset();
+        showToast("Sample data loaded");
+      }}
+      controls={!view && <Segmented label="Type of business" options={MODES} value={mode} onChange={setMode} onDark />}
+    >
+      {screen}
+      {toast}
+    </DemoShell>
   );
 }
 
 function NotFound() {
   return (
     <>
-      <h1 className="text-3xl font-bold">This order isn&apos;t in the demo</h1>
+      <h1 className="text-2xl font-extrabold">This order isn&apos;t in the demo</h1>
       <p className="my-4">It may have been cleared when the sample data was loaded again.</p>
-      <a href="#" className="btn-main">Back to all orders</a>
+      <a href="#" className="btn btn-primary">Back to all orders</a>
     </>
   );
 }
@@ -74,22 +88,30 @@ function DueDate({ order, today }: { order: Order; today: string }) {
   );
 }
 
-function Board({ mode, setMode, orders, add }: {
-  mode: Mode;
-  setMode: (mode: Mode) => void;
-  orders: Order[];
-  add: (order: Order) => void;
-}) {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+function StagePill({ order, today }: { order: Order; today: string }) {
+  const tone = isLate(order, today) ? "bg-rose-100 text-rose-800" : hasLeft(order) ? "bg-emerald-100 text-emerald-800" : "bg-blue-100 text-blue-800";
+  return <span className={`pill ${tone}`}>{order.stage}</span>;
+}
+
+function Board({ mode, orders, add }: { mode: Mode; orders: Order[]; add: (order: Order) => void }) {
+  const [filter, setFilter] = useState<Filter>("all");
   const [adding, setAdding] = useState(false);
   const today = todayInIndia();
-  const late = orders.filter((o) => isLate(o, today));
-  const unpapered = orders.filter((o) => o.stage !== "Delivered" && missingPapers(o).length > 0);
-  const dueSoon = orders.filter((o) => !hasLeft(o) && o.due >= today && o.due < addDays(today, 7));
-
-  const shown = { All: orders, Late: late, "Papers missing": unpapered }[filter].toSorted(
+  const lists: Record<Filter, Order[]> = {
+    all: orders,
+    late: orders.filter((o) => isLate(o, today)),
+    soon: orders.filter((o) => !hasLeft(o) && o.due >= today && o.due < addDays(today, 7)),
+    papers: orders.filter((o) => o.stage !== "Delivered" && missingPapers(o).length > 0),
+  };
+  const shown = lists[filter].toSorted(
     (a, b) => Number(hasLeft(a)) - Number(hasLeft(b)) || a.due.localeCompare(b.due),
   );
+  const kpis: { key: Filter; label: string; tone: string }[] = [
+    { key: "all", label: "All orders", tone: "text-ink" },
+    { key: "late", label: "Late", tone: "text-late" },
+    { key: "soon", label: "Due in 7 days", tone: "text-brand" },
+    { key: "papers", label: "Papers missing", tone: "text-amber-700" },
+  ];
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -100,109 +122,76 @@ function Board({ mode, setMode, orders, add }: {
       buyer: text("buyer"), item: text("item"), quantity: text("quantity"), poNumber: text("po"), due: text("due"),
     });
     setAdding(false);
-    setFilter("All");
+    setFilter("all");
   }
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-4xl font-bold tracking-tight">Orders</h1>
-        <div role="group" aria-label="Type of business" className="flex rounded-md border border-brand bg-white p-1">
-          {MODES.map((option) => (
-            <button
-              key={option.mode}
-              type="button"
-              aria-pressed={mode === option.mode}
-              onClick={() => setMode(option.mode)}
-              className="min-h-11 rounded px-3 font-semibold text-brand aria-pressed:bg-brand aria-pressed:text-white"
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <p className="mt-3 text-xl">
-        {late.length} late, {dueSoon.length} due in the next 7 days, {unpapered.length} with papers missing.
-      </p>
-
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
-          {FILTERS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={filter === name}
-              onClick={() => setFilter(name)}
-              className="btn-plain aria-pressed:bg-ink aria-pressed:text-white"
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="btn-main sm:ml-auto" aria-expanded={adding} onClick={() => setAdding(!adding)}>
-          {adding ? "Cancel" : "Add order"}
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-extrabold tracking-tight">Orders</h1>
+        <button type="button" className={`btn ${adding ? "btn-outline" : "btn-primary"}`} aria-expanded={adding} onClick={() => setAdding(!adding)}>
+          {adding ? "Cancel" : <><Plus aria-hidden className="size-4" />Add order</>}
         </button>
       </div>
 
       {adding && (
-        <form onSubmit={submit} className="mt-4 grid gap-4 rounded-md border border-line bg-white p-4 sm:grid-cols-2">
+        <form onSubmit={submit} className="card mt-4 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
           <TextField name="buyer" label="Buyer (use a made-up name)" autoFocus />
           <TextField name="item" label="Item" />
           <TextField name="quantity" label="Quantity, such as 200 pcs" />
-          <label>
+          <label className="label">
             Due date
             <input className="field" type="date" name="due" required defaultValue={addDays(today, 7)} max="2099-12-31" />
           </label>
           <TextField name="po" label="PO number (optional)" required={false} />
-          <button className="btn-main self-end">Save order</button>
+          <button className="btn btn-primary self-end">Save order</button>
         </form>
       )}
 
-      <ul className="mt-6 grid gap-3">
-        {shown.map((order) => {
-          const missing = missingPapers(order);
-          const ready = order.papers.filter((p) => p.state === "Ready").length;
-          return (
-            <li key={order.id}>
-              <a
-                href={`#order/${order.id}`}
-                className={`grid gap-x-6 gap-y-3 rounded-md border-l-8 bg-white p-4 hover:bg-white/60 sm:grid-cols-[1fr_12rem_13rem] sm:items-center ${
-                  isLate(order, today) ? "border-late" : hasLeft(order) ? "border-line" : "border-brand"
-                }`}
-              >
-                <span className="min-w-0 break-words">
-                  <strong className="block text-xl">{order.item}, {order.quantity}</strong>
-                  <span className="text-quiet">{order.buyer}, {order.id}</span>
-                </span>
-                <span>
-                  <strong className="block">{order.stage}</strong>
-                  {!hasLeft(order) && <DueDate order={order} today={today} />}
-                </span>
-                <span className="flex items-center gap-3">
-                  <PaperStack ready={ready} missing={missing.length} />
-                  {missing.length ? `${missing.length} missing` : "Papers ready"}
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-      {shown.length === 0 && (
-        <p className="rounded-md bg-white p-6">
-          {filter === "All" ? "No orders yet. Add one, or load the sample data." : "Nothing here. That's good news."}
-        </p>
-      )}
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {kpis.map(({ key, label, tone }) => (
+          <Kpi key={key} label={label} tone={tone} value={lists[key].length} active={filter === key} onClick={() => setFilter(key)} />
+        ))}
+      </div>
 
-      <button
-        type="button"
-        className="btn-plain mt-6"
-        onClick={() => {
-          if (window.confirm("Load the sample data again? This clears any changes you made in this demo.")) loadSamples();
-        }}
-      >
-        Load sample data
-      </button>
+      {shown.length === 0 ? (
+        <div className="mt-4">
+          <EmptyState
+            text={orders.length ? "No orders match this filter." : "No orders yet."}
+            action={orders.length ? "Show all orders" : "Load Sample Data"}
+            onAction={() => (orders.length ? setFilter("all") : store.reset())}
+          />
+        </div>
+      ) : (
+        <ul className="mt-4 grid gap-3 md:gap-0 md:overflow-hidden md:rounded-xl md:border md:border-line md:bg-white md:shadow-sm">
+          {shown.map((order) => {
+            const missing = missingPapers(order);
+            const ready = order.papers.filter((p) => p.state === "Ready").length;
+            return (
+              <li key={order.id} className="max-md:card md:border-t md:border-line md:first:border-0">
+                <a
+                  href={`#order/${order.id}`}
+                  className="grid gap-x-6 gap-y-3 rounded-xl p-4 hover:bg-slate-50 md:grid-cols-[minmax(0,1fr)_9rem_11rem_13rem_1rem] md:items-center md:rounded-none"
+                >
+                  <span className="min-w-0 break-words">
+                    <strong className="block font-bold">{order.item}, {order.quantity}</strong>
+                    <span className="text-sm text-quiet">{order.id} for {order.buyer}</span>
+                  </span>
+                  <span><StagePill order={order} today={today} /></span>
+                  <span className="text-sm">
+                    {hasLeft(order) ? <span className="text-quiet">Was due {formatDate(order.due)}</span> : <DueDate order={order} today={today} />}
+                  </span>
+                  <span className="flex items-center gap-3 text-sm font-medium">
+                    <PaperStack ready={ready} missing={missing.length} />
+                    {missing.length ? `${missing.length} missing` : "Complete"}
+                  </span>
+                  <ChevronRight aria-hidden className="size-4 text-slate-400 max-md:hidden" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 }
@@ -214,7 +203,7 @@ function TextField({ name, label, required = true, autoFocus = false }: {
   autoFocus?: boolean;
 }) {
   return (
-    <label>
+    <label className="label">
       {label}
       {/* The pattern stops a required field being filled with only spaces. */}
       <input
@@ -229,26 +218,33 @@ function StageList({ mode, stage }: { mode: Mode; stage: string }) {
   const stages = STAGES[mode];
   const now = stages.indexOf(stage);
   return (
-    <ol className="border-l-4 border-line">
+    <ol>
       {stages.map((name, i) => (
-        <li
-          key={name}
-          aria-current={i === now ? "step" : undefined}
-          className={`-ml-1 border-l-4 py-1.5 pl-4 ${
-            i < now ? "border-brand" : i === now ? "border-tag text-2xl font-bold" : "border-line text-quiet"
-          }`}
-        >
-          {name}
-          {i < now && <span className="sr-only"> (done)</span>}
+        <li key={name} aria-current={i === now ? "step" : undefined} className="relative flex items-center gap-3 pb-4 last:pb-0">
+          {i < stages.length - 1 && <span aria-hidden className={`absolute top-7 left-[13px] h-full w-0.5 ${i < now ? "bg-brand" : "bg-line"}`} />}
+          <span
+            aria-hidden
+            className={`relative grid size-7 shrink-0 place-items-center rounded-full border-2 ${
+              i < now ? "border-brand bg-brand text-white" : i === now ? "border-brand bg-white" : "border-slate-300 bg-white"
+            }`}
+          >
+            {i < now ? <Check className="size-4" /> : i === now && <span className="size-2.5 rounded-full bg-brand" />}
+          </span>
+          <span className={i === now ? "font-bold" : i > now ? "text-quiet" : ""}>
+            {name}{i < now && <span className="sr-only"> (done)</span>}
+          </span>
         </li>
       ))}
     </ol>
   );
 }
 
-function OrderPage({ order, update }: { order: Order; update: (order: Order) => void }) {
+function OrderPage({ order, update, showToast }: {
+  order: Order;
+  update: (order: Order) => void;
+  showToast: (text: string) => void;
+}) {
   const [checking, setChecking] = useState(false);
-  const [notice, setNotice] = useState("");
   const today = todayInIndia();
   const stages = STAGES[order.mode];
   const at = stages.indexOf(order.stage);
@@ -264,37 +260,36 @@ function OrderPage({ order, update }: { order: Order; update: (order: Order) => 
     setChecking(!moved);
     if (moved) {
       update(moved);
-      setNotice(`Moved to ${stage}.`);
+      showToast(`Moved to ${stage}.`);
     }
   }
 
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(buyerLink);
-      setNotice("Buyer link copied.");
+      showToast("Buyer link copied.");
     } catch {
-      setNotice(`Couldn't copy. The buyer link is ${buyerLink}`);
+      showToast(`Couldn't copy. The buyer link is ${buyerLink}`);
     }
   }
 
   return (
     <>
-      <a href="#" className="inline-flex min-h-11 items-center underline underline-offset-4">Back to all orders</a>
-      <h1 className="mt-2 text-4xl leading-tight font-bold tracking-tight break-words">{order.item}, {order.quantity}</h1>
-      <p className="mt-2 text-xl break-words text-quiet">
+      <a href="#" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand hover:underline"><ArrowLeft aria-hidden className="size-4" />Back to all orders</a>
+      <h1 className="mt-2 text-2xl leading-tight font-extrabold tracking-tight break-words">{order.item}, {order.quantity}</h1>
+      <p className="mt-1 break-words text-quiet">
         {order.buyer}, {order.id}{order.poNumber && `, PO number ${order.poNumber}`}
       </p>
-      <p className="mt-1 text-xl"><DueDate order={order} today={today} /></p>
-      <p role="status" className="min-h-8 py-1 font-semibold break-words text-brand">{notice}</p>
+      <p className="mt-1 mb-5"><DueDate order={order} today={today} /></p>
 
       <div className="grid gap-4 md:grid-cols-[1fr_1.6fr] md:items-start">
-        <section aria-labelledby="progress" className="rounded-md bg-white p-5">
-          <h2 id="progress" className="mb-4 text-2xl font-bold">Progress</h2>
+        <section aria-labelledby="progress" className="card p-5">
+          <h2 id="progress" className="mb-4 text-lg font-bold">Progress</h2>
           <StageList mode={order.mode} stage={order.stage} />
           <div className="mt-5 grid gap-2">
-            {next && <button type="button" className="btn-main" onClick={() => move(next)}>Move to {next}</button>}
+            {next && <button type="button" className="btn btn-primary" onClick={() => move(next)}>Move to {next}</button>}
             {at > 0 && (
-              <button type="button" className="btn-plain" onClick={() => move(stages[at - 1])}>
+              <button type="button" className="btn btn-outline" onClick={() => move(stages[at - 1])}>
                 Step back to {stages[at - 1]}
               </button>
             )}
@@ -303,14 +298,14 @@ function OrderPage({ order, update }: { order: Order; update: (order: Order) => 
             <DispatchCheck missing={missing} cancel={() => setChecking(false)} send={(reason) => move("Dispatched", reason)} />
           )}
           {order.dispatchReason && (
-            <p className="mt-5 rounded-md bg-tag/40 p-3 break-words">
+            <p className="mt-5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm break-words text-amber-900">
               Sent with papers missing. Reason, not shown to the buyer: {order.dispatchReason}
             </p>
           )}
         </section>
 
-        <section aria-labelledby="papers" className="rounded-md bg-white p-5">
-          <h2 id="papers" className="text-2xl font-bold">Papers for this dispatch</h2>
+        <section aria-labelledby="papers" className="card p-5">
+          <h2 id="papers" className="text-lg font-bold">Papers for this dispatch</h2>
           <p className="text-quiet">
             {missing.length ? `${missing.length} still needed.` : "Nothing missing."} Files aren&apos;t uploaded in this demo.
           </p>
@@ -319,13 +314,13 @@ function OrderPage({ order, update }: { order: Order; update: (order: Order) => 
               <li key={paper.name} className="py-3">
                 <fieldset className="grid gap-2 lg:grid-cols-[1fr_auto] lg:items-center">
                   <legend className="float-left font-semibold">{paper.name}</legend>
-                  <div className="clear-both flex rounded-md border border-line p-1 lg:clear-none">
+                  <div className="clear-both flex rounded-lg bg-slate-100 p-1 lg:clear-none">
                     {PAPER_STATES.map((state) => (
                       <label
                         key={state}
-                        className={`flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded px-2 text-center text-base whitespace-nowrap has-focus-visible:outline-3 has-focus-visible:outline-ink ${
-                          paper.state !== state ? "" : state === "Ready" ? "bg-brand font-semibold text-white"
-                            : state === "Needed" ? "bg-late font-semibold text-white" : "bg-line font-semibold"
+                        className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md px-3 text-center text-sm whitespace-nowrap has-focus-visible:outline-2 has-focus-visible:outline-brand ${
+                          paper.state !== state ? "text-quiet" : state === "Ready" ? "bg-emerald-700 font-semibold text-white"
+                            : state === "Needed" ? "bg-late font-semibold text-white" : "bg-white font-semibold shadow-sm"
                         }`}
                       >
                         <input
@@ -348,15 +343,15 @@ function OrderPage({ order, update }: { order: Order; update: (order: Order) => 
         </section>
       </div>
 
-      <section aria-labelledby="tell" className="mt-4 rounded-md bg-white p-5">
-        <h2 id="tell" className="text-2xl font-bold">Tell the buyer</h2>
+      <section aria-labelledby="tell" className="mt-4 card p-5">
+        <h2 id="tell" className="text-lg font-bold">Tell the buyer</h2>
         <p className="mt-1 max-w-2xl text-quiet">
           WhatsApp opens with the message written. You choose who gets it and press send.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <a className="btn-main" href={whatsappLink(message)} target="_blank" rel="noreferrer">Send update on WhatsApp</a>
-          <button type="button" className="btn-plain" onClick={copyLink}>Copy buyer link</button>
-          <a className="btn-plain" href={`#buyer/${order.id}`}>See what the buyer sees</a>
+          <a className="btn btn-whatsapp" href={whatsappLink(message)} target="_blank" rel="noreferrer"><MessageCircle aria-hidden className="size-4" />Send update on WhatsApp</a>
+          <button type="button" className="btn btn-outline" onClick={copyLink}><Copy aria-hidden className="size-4" />Copy buyer link</button>
+          <a className="btn btn-outline" href={`#buyer/${order.id}`}><Eye aria-hidden className="size-4" />See what the buyer sees</a>
         </div>
       </section>
     </>
@@ -374,20 +369,21 @@ function DispatchCheck({ missing, cancel, send }: {
   }, []);
   return (
     <form
-      className="mt-5 rounded-md border-2 border-late p-4"
+      className="mt-5 rounded-xl border border-rose-300 bg-rose-50 p-4"
       onSubmit={(event) => {
         event.preventDefault();
         send(String(new FormData(event.currentTarget).get("reason")));
       }}
     >
-      <h3 ref={heading} tabIndex={-1} className="text-xl font-bold text-late">
+      <h3 ref={heading} tabIndex={-1} className="flex items-center gap-2 font-bold text-late">
+        <TriangleAlert aria-hidden className="size-5" />
         {missing.length === 1 ? "1 paper is missing" : `${missing.length} papers are missing`}
       </h3>
       <ul className="my-2 list-disc pl-5">{missing.map((name) => <li key={name}>{name}</li>)}</ul>
       <TextField name="reason" label="Reason for sending without them" />
       <div className="mt-3 grid gap-2">
-        <button type="button" className="btn-main" onClick={cancel}>Hold the dispatch</button>
-        <button className="btn-plain">Dispatch anyway</button>
+        <button type="button" className="btn btn-primary" onClick={cancel}>Hold the dispatch</button>
+        <button className="btn btn-outline">Dispatch anyway</button>
       </div>
     </form>
   );
@@ -397,27 +393,27 @@ function BuyerPage({ order }: { order?: Order }) {
   if (!order)
     return (
       <>
-        <h1 className="text-3xl font-bold">We can&apos;t show this order here</h1>
+        <h1 className="text-2xl font-extrabold">We can&apos;t show this order here</h1>
         <p className="mt-4 max-w-xl">This demo order is only available on the device that created it.</p>
       </>
     );
   const seen = buyerView(order);
   return (
     <div className="mx-auto max-w-lg">
-      <h1 className="text-4xl leading-tight font-bold tracking-tight break-words">{seen.item}, {seen.quantity}</h1>
-      <p className="mt-2 text-xl text-quiet">Order {seen.id}, due {formatDate(seen.due)}</p>
-      <section aria-label="Progress" className="mt-6 rounded-md bg-white p-5">
+      <h1 className="text-2xl leading-tight font-extrabold tracking-tight break-words">{seen.item}, {seen.quantity}</h1>
+      <p className="mt-1 text-quiet">Order {seen.id}, due {formatDate(seen.due)}</p>
+      <section aria-label="Progress" className="mt-6 card p-5">
         <StageList mode={seen.mode} stage={seen.stage} />
       </section>
-      <section aria-labelledby="ready" className="mt-4 rounded-md bg-white p-5">
-        <h2 id="ready" className="text-2xl font-bold">Papers ready</h2>
+      <section aria-labelledby="ready" className="mt-4 card p-5">
+        <h2 id="ready" className="text-lg font-bold">Papers ready</h2>
         {seen.readyPapers.length ? (
           <ul className="mt-2 list-disc pl-5">{seen.readyPapers.map((name) => <li key={name}>{name}</li>)}</ul>
         ) : (
           <p className="mt-2">None yet.</p>
         )}
       </section>
-      <p className="mt-4 text-base text-quiet">
+      <p className="mt-4 text-sm text-quiet">
         Sample order. Changes made in the demo show only on the device where they were made.
       </p>
     </div>

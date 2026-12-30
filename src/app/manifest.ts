@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: standaloneDemo?.title ?? "MSME Hub",
     start_url: "/",
     display: "standalone",
-    background_color: "#e6eeeb",
-    theme_color: "#1b5e4b",
+    background_color: "#f8fafc",
+    theme_color: "#0f172a",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

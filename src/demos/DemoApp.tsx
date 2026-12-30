@@ -1,0 +1,14 @@
+import dynamic from "next/dynamic";
+import type { ComponentType } from "react";
+
+const apps: Record<string, ComponentType> = {
+  "quote-engine": dynamic(() => import("./quote-engine/App")),
+  "order-desk": dynamic(() => import("./order-desk/App")),
+  "ca-doc-bot": dynamic(() => import("./ca-doc-bot/App")),
+  "clinic-desk": dynamic(() => import("./clinic-desk/App")),
+};
+
+export function DemoApp({ slug }: { slug: string }) {
+  const App = apps[slug];
+  return <App />;
+}

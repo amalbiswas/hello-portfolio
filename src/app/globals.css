@@ -1,46 +1,89 @@
 @import "tailwindcss";
 
 :root {
-  --brand: #1b5e4b;
+  --brand-primary: #2563eb;
+  --brand-accent: #d97706;
 }
 
 @theme inline {
-  --font-sans: var(--font-anek), system-ui, sans-serif;
-  --color-brand: var(--brand);
-  --color-ink: #15302a;
-  --color-quiet: #4b625c;
-  --color-floor: #e6eeeb;
-  --color-line: #b9cbc5;
-  --color-late: #a82a1e;
-  --color-tag: #f3bd3c;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --color-brand: var(--brand-primary);
+  --color-accent: var(--brand-accent);
+  --color-ink: #0f172a;
+  --color-quiet: #475569;
+  --color-canvas: #f8fafc;
+  --color-line: #e2e8f0;
+  --color-late: #be123c;
+  --color-saffron: #f97316;
+  --color-whatsapp: #25d366;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
-  background: #e6eeeb;
-  color: #15302a;
+  background: #f8fafc;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
-  outline: 3px solid #15302a;
+  outline: 2px solid #2563eb;
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
 }
 
 button:not(:disabled) {
   cursor: pointer;
 }
 
-@layer components {
-  .btn-main,
-  .btn-plain {
-    @apply inline-flex min-h-11 items-center justify-center rounded-md px-4 py-2 text-center font-semibold;
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
-  .btn-main {
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body {
+    background: #fff;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent px-4 text-center text-sm font-semibold transition-colors disabled:opacity-50;
+  }
+  .btn-primary {
     @apply bg-brand text-white hover:brightness-90;
   }
-  .btn-plain {
-    @apply border border-brand bg-white text-brand hover:bg-floor;
+  .btn-outline {
+    @apply border-slate-300 bg-white text-ink hover:bg-slate-50;
+  }
+  /* Dark text keeps both bright fills above the 4.5:1 contrast the spec asks for. */
+  .btn-whatsapp {
+    @apply bg-whatsapp text-ink hover:brightness-95;
+  }
+  .btn-saffron {
+    @apply bg-saffron text-ink hover:bg-orange-400;
+  }
+  .pill {
+    @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap;
   }
   .field {
-    @apply mt-1 block min-h-11 w-full min-w-0 rounded-md border border-quiet bg-white px-3 py-2;
+    @apply mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-slate-400 bg-white px-3 text-base font-normal text-ink;
   }
+  .label {
+    @apply block text-sm font-semibold text-slate-700;
+  }
+}
+
+/* A utility, so that max-md:card works. */
+@utility card {
+  @apply rounded-xl border border-line bg-white shadow-sm;
 }
