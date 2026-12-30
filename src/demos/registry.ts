@@ -48,6 +48,14 @@ export const demos: Demo[] = [
     pain: "Collect fees on time, and let members book their own slots and trainers.",
     chips: ["Fee tracking and reminders", "Trainer profiles and booking", "Slots you open and close"],
   },
+  {
+    slug: "garage-desk",
+    title: "Garage Desk",
+    sector: "Garages",
+    audience: "Car garages",
+    pain: "Get repairs approved item by item on the customer's own phone, before work starts.",
+    chips: ["Damage photos at check-in", "Repair approval by link", "Six-month service reminders"],
+  },
 ];
 
 export const planned = [

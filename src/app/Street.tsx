@@ -107,6 +107,20 @@ const shops: Record<string, ReactNode> = {
       <path d="M0 274h240v26H0z" fill="#44403c" />
     </>
   ),
+  "garage-desk": (
+    <>
+      <path d="M0 88h240v212H0z" fill="#b91c1c" /><path d="M0 88h240v10H0z" fill="#7f1d1d" />
+      <circle cx="44" cy="66" r="22" fill={DARK} /><circle cx="44" cy="66" r="10" fill="#d6d3d1" />
+      <circle cx="84" cy="72" r="16" fill={DARK} /><circle cx="84" cy="72" r="7" fill="#d6d3d1" />
+      <Sign x={34} y={108} w={172} text="Auto Garage" fill="#f59e0b" ink={DARK} />
+      <rect x="16" y="160" width="208" height="140" fill={GLOW} /><path d="M16 160h208v14H16z" fill="#94a3b8" />
+      <path d="M36 252h118v7H36zM52 259h8v41h-8zM130 259h8v41h-8z" fill="#475569" />
+      <path d="M34 240v-14c0-7 8-9 20-10l16-18h38l18 18c18 1 28 4 28 12v12z" fill="#1d4ed8" /><path d="M66 216l10-12h12v12zM93 204h11l12 12H93z" fill="#e0f2fe" />
+      <circle cx="62" cy="241" r="11" fill={DARK} /><circle cx="128" cy="241" r="11" fill={DARK} /><circle cx="62" cy="241" r="4" fill="#d6d3d1" /><circle cx="128" cy="241" r="4" fill="#d6d3d1" />
+      <Person x={188} y={228} shirt="#ea580c" skin="#8d5a3a" />
+      <path d="M180 254l-22-6" stroke="#ea580c" strokeWidth="8" strokeLinecap="round" /><path d="M158 249l-12-14" stroke="#475569" strokeWidth="5" strokeLinecap="round" />
+    </>
+  ),
 };
 
 export function Street() {
@@ -115,7 +129,7 @@ export function Street() {
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-22 border-t-8 border-stone-500 bg-stone-700 max-lg:hidden" />
       <ul className="relative mx-auto flex w-max max-w-6xl lg:w-full">
         {demos.map((demo) => (
-          <li key={demo.slug} className="w-52 shrink-0 lg:w-1/5">
+          <li key={demo.slug} className="w-52 shrink-0 lg:w-1/6">
             <Link href={`/demos/${demo.slug}`} className="group block -outline-offset-4">
               <svg aria-hidden viewBox="0 0 240 300" className="block w-full transition-[filter] group-hover:brightness-115">{shops[demo.slug]}</svg>
               <span className="block border-t-8 border-stone-500 bg-stone-700 px-3 pt-3 pb-5 text-center">

@@ -1,3 +1,5 @@
+import { CarMap } from "@/demos/garage-desk/parts";
+
 /** Small drawings of each demo's real layout, for the cards on the home page. */
 const line = "block h-1.5 rounded-full";
 
@@ -85,12 +87,29 @@ function Gym() {
   );
 }
 
+function Garage() {
+  return (
+    <div className="flex h-full items-center gap-4 bg-gray-800 p-4 text-[11px] font-bold text-slate-900">
+      <CarMap damage={["Scratch", "None", "None", "Dent"]} className="h-full shrink-0" />
+      <div className="flex-1 space-y-2">
+        {[["Brake pads", true], ["Battery", true], ["Wiper blades", false]].map(([name, yes]) => (
+          <div key={String(name)} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2">
+            {name}<span className={`rounded px-2 py-1 text-white ${yes ? "bg-emerald-700" : "bg-slate-500"}`}>{yes ? "Approve" : "Defer"}</span>
+          </div>
+        ))}
+        <span className="block rounded-lg bg-red-600 py-2 text-center text-white">Send my answer</span>
+      </div>
+    </div>
+  );
+}
+
 const previews: Record<string, () => React.JSX.Element> = {
   "quote-engine": Quote,
   "order-desk": Orders,
   "ca-doc-bot": Documents,
   "clinic-desk": Clinic,
   "gym-desk": Gym,
+  "garage-desk": Garage,
 };
 
 export function DemoPreview({ slug }: { slug: string }) {

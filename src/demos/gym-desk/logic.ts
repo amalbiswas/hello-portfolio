@@ -1,4 +1,4 @@
-import { addDays, formatDate, formatTime, inr } from "../../shared/format.ts";
+import { addDays, addMonths, formatDate, formatTime, inr } from "../../shared/format.ts";
 import { PLANS, REMIND_DAYS, TIMES, type Plan } from "./config.ts";
 
 export type Member = { id: number; name: string; phone: string; plan: Plan; paidUntil: string };
@@ -13,13 +13,6 @@ export type Standing = "Overdue" | "Due soon" | "Paid";
 
 export function nextId(list: { id: number }[]): number {
   return Math.max(0, ...list.map((item) => item.id)) + 1;
-}
-
-/** Keeps to the end of a shorter month: 31 January plus one month is 28 or 29 February. */
-export function addMonths(iso: string, months: number): string {
-  const [year, month, day] = iso.split("-").map(Number);
-  const last = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
-  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, last))).toISOString().slice(0, 10);
 }
 
 export function standing(member: Member, today: string): Standing {

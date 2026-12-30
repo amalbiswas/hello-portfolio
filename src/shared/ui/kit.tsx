@@ -9,7 +9,8 @@ export function DemoShell({ brand, tagline, controls, onSample, headerColor, chi
   brand: Brand;
   tagline: string;
   controls?: ReactNode;
-  onSample: () => void;
+  /** Left out on pages a customer opens. */
+  onSample?: () => void;
   headerColor: string;
   children: ReactNode;
 }) {
@@ -33,10 +34,10 @@ export function DemoShell({ brand, tagline, controls, onSample, headerColor, chi
       <div className="border-b border-line bg-white print:hidden">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5 text-sm text-quiet lg:px-6">
           <p>Demo with made-up data. Please don&apos;t enter real customer details.</p>
-          <button type="button" onClick={onSample} className="btn shrink-0 rounded-full border-amber-300 bg-amber-50 px-3 text-sm text-amber-900 hover:bg-amber-100">
+          {onSample && <button type="button" onClick={onSample} className="btn shrink-0 rounded-full border-amber-300 bg-amber-50 px-3 text-sm text-amber-900 hover:bg-amber-100">
             <RotateCcw aria-hidden className="size-4" />
             <span><span className="max-sm:sr-only">Load </span>Sample <span className="max-sm:sr-only">Data</span></span>
-          </button>
+          </button>}
         </div>
       </div>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 lg:px-6 print:max-w-none print:p-0">{children}</main>
