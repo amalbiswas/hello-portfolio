@@ -16,7 +16,7 @@ import { Notice, Route, Signature, TONES } from "./parts";
 import { PROOF, readProofs, shareTrip } from "./shared";
 import "./theme.css";
 
-const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-barlow" });
+const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-barlow", preload: false });
 
 type Config = typeof defaultConfig;
 type Toast = (text: string, undo?: () => void) => void;

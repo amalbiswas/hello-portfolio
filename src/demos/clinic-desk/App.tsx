@@ -14,7 +14,7 @@ import { sampleVisits, STATUSES, type Status, type Visit } from "./logic";
 import { Reception } from "./Reception";
 import "./theme.css";
 
-const nunito = Nunito({ subsets: ["latin"], variable: "--font-nunito" });
+const nunito = Nunito({ subsets: ["latin"], variable: "--font-nunito", preload: false });
 
 type Config = typeof defaultConfig;
 

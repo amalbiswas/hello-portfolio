@@ -16,7 +16,7 @@ import { blankQuote, quoteMessage, sampleQuote, totals, type Item, type Quote } 
 import { Paper, type Part } from "./Paper";
 import "./theme.css";
 
-const saira = Saira_Semi_Condensed({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-saira" });
+const saira = Saira_Semi_Condensed({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-saira", preload: false });
 
 const store = createLocalStore<Quote>(
   "quote-engine-demo",

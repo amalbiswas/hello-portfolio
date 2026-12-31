@@ -18,7 +18,7 @@ import { ParentPage } from "./Parent";
 import { Reasons, Register, Results } from "./parts";
 import "./theme.css";
 
-const lexend = Lexend({ subsets: ["latin"], variable: "--font-lexend" });
+const lexend = Lexend({ subsets: ["latin"], variable: "--font-lexend", preload: false });
 
 type Config = typeof defaultConfig;
 

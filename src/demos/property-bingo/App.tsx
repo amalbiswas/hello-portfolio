@@ -22,7 +22,7 @@ import { edit, store, type Toast } from "./store";
 import "./theme.css";
 import { WhatsApp } from "./WhatsApp";
 
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", preload: false });
 
 type Config = typeof defaultConfig;
 

@@ -20,7 +20,7 @@ import { BillTotal, CarMap, DamageList, Plate, StageBar } from "./parts";
 import { readEstimates, shareEstimate, type Estimate } from "./shared";
 import "./theme.css";
 
-const overpass = Overpass({ subsets: ["latin"], variable: "--font-overpass" });
+const overpass = Overpass({ subsets: ["latin"], variable: "--font-overpass", preload: false });
 
 type Config = typeof defaultConfig;
 type Toast = (text: string, undo?: () => void) => void;

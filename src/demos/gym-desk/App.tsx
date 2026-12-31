@@ -17,7 +17,7 @@ import {
 import { Ring } from "./parts";
 import "./theme.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", preload: false });
 
 type Config = typeof defaultConfig;
 

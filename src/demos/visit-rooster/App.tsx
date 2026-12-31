@@ -15,7 +15,7 @@ import { balance, book, callMessage, clock, dayPlan, finish, freeHours, inOrder,
 import { HourPicker, StatusPill, TradeIcon } from "./parts";
 import "./theme.css";
 
-const rubik = Rubik({ subsets: ["latin"], variable: "--font-rubik" });
+const rubik = Rubik({ subsets: ["latin"], variable: "--font-rubik", preload: false });
 
 type Config = typeof defaultConfig;
 /** Every trade keeps its own diary, so choosing another one loses nothing. */
