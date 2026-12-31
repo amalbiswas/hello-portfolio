@@ -204,6 +204,29 @@ export const demos: Demo[] = [
     ],
     customerSees: "The page your customer books on",
   },
+  {
+    slug: "my-tuition-batches",
+    title: "MyTuitionBatches",
+    sector: "Coaching and tuition",
+    audience: "Coaching centres and home tutors",
+    pain: "Mark a whole batch in seconds, and see which students need you before they leave.",
+    banner: "Spot the student who is about to leave",
+    needs: ["Late payments", "Chasing people every month"],
+    keywords: "coaching tuition tutor teacher class batch student attendance test marks progress report fee reminder parent dance music school academy",
+    features: [
+      { title: "Tap only who is absent", text: "Everyone is present until you tap a name. A message for each absent student's parent is ready when you save." },
+      { title: "Students who need attention", text: "Missed classes, falling marks and late fees are put together, with the reason in plain words." },
+      { title: "Fees without the awkward talk", text: "See who owes what, send a polite reminder and collect by UPI." },
+      { title: "Progress parents can see", text: "Send a monthly note with attendance and test marks. Parents have nothing to install." },
+    ],
+    steps: ["Paste your list of students.", "Tap who is absent in each class.", "Enter test marks for the batch.", "Message the parents on the attention list."],
+    change: [
+      { now: "Attendance is called out and written in a register", then: "You tap two names and save" },
+      { now: "You learn a student has left when the fee stops", then: "You see the warning signs weeks earlier" },
+      { now: "Parents ask how their child is doing", then: "They get a note every month" },
+    ],
+    customerSees: "The progress page a parent opens",
+  },
 ];
 
 /** Set NEXT_PUBLIC_STANDALONE_DEMO to a demo's slug to show only that demo. */

@@ -10,6 +10,7 @@ const apps: Record<string, ComponentType> = {
   "garage-desk": dynamic(() => import("./garage-desk/App")),
   "fleet-pod": dynamic(() => import("./fleet-pod/App")),
   "visit-rooster": dynamic(() => import("./visit-rooster/App")),
+  "my-tuition-batches": dynamic(() => import("./my-tuition-batches/App")),
 };
 
 export function DemoApp({ slug }: { slug: string }) {

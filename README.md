@@ -12,6 +12,7 @@ Working demo apps for small manufacturers, wholesalers and local businesses, by 
 | RepairNudge | Car garages | Records damage at check-in and gets repairs approved on the customer's phone |
 | ProofHonk | Transporters | Collects the signed delivery slip from the driver's phone and shows which freight can be billed |
 | VisitRooster | Home service workers | Plans visits for 16 trades, and lists repeat services, yearly plans and payments before they are forgotten |
+| MyTuitionBatches | Coaching centres and tutors | Marks attendance, tests and fees, and shows which students may be about to leave |
 
 The demos use made-up data that stays in your browser. RepairNudge also saves each shared estimate (car, plate, damage and prices) in a Supabase database for 14 days, so the customer can open it on another phone. Its tables are in `src/demos/garage-desk/schema.sql`. ProofHonk saves each shared trip in the same database, with the driver's photo, the receiver's name and the signature, and deletes them within about 24 hours. The office's own browser keeps its copy. Its rules are in `src/demos/fleet-pod/schema.sql`. When you paste an enquiry in QuotePounce, the text goes to Cloudflare's AI to be read. The database counts how many messages each visitor sends in a day (`src/demos/quote-engine/schema.sql`), under a scrambled code instead of their internet address. Please don't enter real customer details.
 

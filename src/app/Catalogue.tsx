@@ -29,7 +29,7 @@ export function Catalogue() {
         <div className={`${WIDE} pt-8 pb-10 lg:pt-14 lg:pb-14`}>
           <h1 className="max-w-3xl text-4xl leading-[1.1] font-bold tracking-tight text-balance sm:text-5xl">Find an app for your business, and try it now.</h1>
           <p className="mt-4 max-w-2xl text-lg text-slate-300">
-            Working apps for Indian factories, CA firms, clinics, gyms, garages, transporters and home services. Open any demo without signing up. Customize to automate your business.
+            Working apps for Indian factories, CA firms, clinics, gyms, garages, transporters, home services and coaching centres. Open any demo without signing up. Customize to automate your business.
           </p>
           <label className="relative mt-7 block max-w-3xl">
             <span className="sr-only">Search apps by business or problem</span>
