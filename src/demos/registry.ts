@@ -227,6 +227,31 @@ export const demos: Demo[] = [
     ],
     customerSees: "The progress page a parent opens",
   },
+  {
+    slug: "property-bingo",
+    title: "PropertyBingo",
+    sector: "Real estate",
+    audience: "Small property brokers and agents",
+    pain: "Paste a customer's message, and see which of your properties suit them and why.",
+    banner: "Every need ticked, best match first",
+    needs: ["Customers asking for updates", "Late payments"],
+    keywords: "real estate property broker agent dealer flat house rent sale buy bhk plot office shop brokerage commission site visit listing AI",
+    features: [
+      { title: "From message to matches", text: "AI reads the budget, area, size and must-haves from a pasted message. You check them, then see the matches." },
+      { title: "A reason for every match", text: "Each need gets a tick or a cross, so you can explain why one place comes before another." },
+      { title: "Answers from their phone", text: "Share up to three places. The customer taps what they like or why not, and you see it at once." },
+      { title: "Your owners stay yours", text: "Customers see the area and the photos, never the owner's name, number or exact address." },
+      { title: "Works the other way too", text: "Add a property and see which saved customers it suits." },
+      { title: "Nothing slips", text: "Visits, brokerage due and properties to confirm again are on one list for the day." },
+    ],
+    steps: ["Paste a customer's message.", "Check the needs and compare the best matches.", "Share a shortlist on WhatsApp.", "Plan the visit, close the deal and collect the brokerage."],
+    change: [
+      { now: "Needs are lost in a long chat", then: "They are saved and matched to every new property" },
+      { now: "You send the same photos to everyone", then: "Each customer gets a short list that fits" },
+      { now: "You visit, then learn the place is gone", then: "You are told to ask the owner every 14 days" },
+    ],
+    customerSees: "The shortlist your customer opens",
+  },
 ];
 
 /** Set NEXT_PUBLIC_STANDALONE_DEMO to a demo's slug to show only that demo. */

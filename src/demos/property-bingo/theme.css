@@ -1,0 +1,19 @@
+/* A site board by the road: olive green, white and a stamp of orange. */
+[data-trade="property-bingo"] {
+  --body-font: var(--font-figtree);
+  --display-weight: 700;
+  --masthead: #2f4a0f;
+  --ink: #1c2412;
+  --quiet: #55604a;
+  --canvas: #f5f7f1;
+  --line: #dbe2d0;
+  --edge: #84917a;
+  --late: #b42318;
+  --radius: 0.625rem;
+  --control-radius: 0.5rem;
+
+  .logo {
+    background: #fff;
+    color: #2f4a0f;
+  }
+}

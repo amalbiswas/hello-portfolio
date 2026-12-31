@@ -11,6 +11,7 @@ const apps: Record<string, ComponentType> = {
   "fleet-pod": dynamic(() => import("./fleet-pod/App")),
   "visit-rooster": dynamic(() => import("./visit-rooster/App")),
   "my-tuition-batches": dynamic(() => import("./my-tuition-batches/App")),
+  "property-bingo": dynamic(() => import("./property-bingo/App")),
 };
 
 export function DemoApp({ slug }: { slug: string }) {

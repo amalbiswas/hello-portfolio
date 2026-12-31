@@ -3,6 +3,7 @@
 import { Camera, CircleCheck, Eraser, RotateCcw, Send, TriangleAlert } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type ChangeEvent, type PointerEvent } from "react";
 import { createLocalStore, matches, parseAs } from "@/shared/localStore";
+import { shrink } from "@/shared/photo";
 import { MAX_PHOTO, MAX_SIGNATURE } from "./config";
 import { deliveredAt, sampleSlip, type Load, type Proof } from "./logic";
 import { Notice, Route } from "./parts";
@@ -99,7 +100,7 @@ export function Delivery({ load, delivered, draftKey, send, children }: {
 
   async function keepPhoto(source: string) {
     try {
-      const photo = await shrink(source);
+      const photo = await shrink(source, MAX_PHOTO);
       setPhotoError("");
       save({ ...(draft ?? { fine: null, received: String(load.packages), note: "", receiver: "", signature: "" }), photo });
     } catch {
@@ -245,21 +246,4 @@ function SignaturePad({ path, onChange }: { path: string; onChange: (path: strin
       </svg>
     </div>
   );
-}
-
-/** Small enough to send on a weak signal, and still readable. */
-async function shrink(source: string): Promise<string> {
-  const image = new Image();
-  image.src = source;
-  await image.decode();
-  for (const [size, quality] of [[1000, 0.7], [1000, 0.45], [800, 0.4], [600, 0.35]]) {
-    const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const photo = canvas.toDataURL("image/jpeg", quality);
-    if (photo.length <= MAX_PHOTO) return photo;
-  }
-  throw new Error("The photo stayed too large");
 }

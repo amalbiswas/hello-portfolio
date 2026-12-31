@@ -17,6 +17,3 @@ export const PRESETS = [
   { description: "MS Mounting Bracket", hsn: "7326", qty: "250", unit: "Nos", rate: "65" },
   { description: "Machined Shaft, EN8", hsn: "8483", qty: "40", unit: "Nos", rate: "720" },
 ];
-
-/** The longest enquiry, in characters, that the AI is asked to read. */
-export const MAX_MESSAGE = 1500;

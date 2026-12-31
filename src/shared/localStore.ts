@@ -44,6 +44,8 @@ export function createLocalStore<T>(key: string, parse: (raw: string | null) => 
     /** Null until the browser takes over from the prerendered page. */
     use: (): T | null => useSyncExternalStore(subscribe, read, () => null),
     set,
+    /** Changes the latest data, even after waiting for an answer from the internet. */
+    update: (change: (value: T) => T) => set(change(read())),
     reset: () => set(sample()),
   };
 }
