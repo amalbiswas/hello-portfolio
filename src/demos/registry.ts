@@ -160,7 +160,7 @@ export const demos: Demo[] = [
   },
   {
     slug: "fleet-pod",
-    title: "Fleet POD",
+    title: "ProofHonk",
     sector: "Transporters",
     audience: "Transporters and fleet owners",
     pain: "Get the signed slip from the driver's phone, and bill the freight the same day.",

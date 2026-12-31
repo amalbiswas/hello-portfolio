@@ -1,6 +1,6 @@
-# Fleet POD: design
+# ProofHonk: design
 
-Approved on 31 December 2026. "Fleet POD" is a working name.
+Approved on 31 December 2026. Planned as "Fleet POD", and renamed because a UK company called FleetPod does the same job. The folder and web address keep `fleet-pod`.
 
 **Why:** transporters bill late because signed delivery slips come back days later. The demo shows the slip reaching the office from the driver's phone within seconds.
 
