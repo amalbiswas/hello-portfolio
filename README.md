@@ -4,14 +4,14 @@ Working demo apps for small manufacturers, wholesalers and local businesses, by 
 
 | Demo | Who it is for | What it does |
 |---|---|---|
-| Order Desk | Manufacturers and wholesalers | Shows where each order stands and checks its papers before dispatch |
-| Quote Engine | Workshops | Turns an enquiry into a GST quotation |
-| CA Document Desk | CA firms | Shows which clients still owe papers and reminds them |
-| Clinic Desk | Clinics and salons | Runs the day's queue, booking and advance payments |
-| Gym Desk | Local gyms | Tracks fees and reminders, trainer profiles, slots and bookings |
-| Garage Desk | Car garages | Records damage at check-in and gets repairs approved on the customer's phone |
+| DispatchShout | Manufacturers and wholesalers | Shows where each order stands and checks its papers before dispatch |
+| QuotePounce | Workshops | Turns an enquiry into a GST quotation |
+| FilingNudge | CA firms | Shows which clients still owe papers and reminds them |
+| ClinicFullHouse | Clinics and salons | Runs the day's queue, booking and advance payments |
+| MemberEncore | Local gyms | Tracks fees and reminders, trainer profiles, slots and bookings |
+| RepairNudge | Car garages | Records damage at check-in and gets repairs approved on the customer's phone |
 
-The demos use made-up data that stays in your browser. Garage Desk also saves each shared estimate (car, plate, damage and prices) in a Supabase database for 14 days, so the customer can open it on another phone. Its tables are in `src/demos/garage-desk/schema.sql`. Please don't enter real customer details.
+The demos use made-up data that stays in your browser. RepairNudge also saves each shared estimate (car, plate, damage and prices) in a Supabase database for 14 days, so the customer can open it on another phone. Its tables are in `src/demos/garage-desk/schema.sql`. Please don't enter real customer details.
 
 ## Run it on your computer
 
