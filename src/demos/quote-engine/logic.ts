@@ -1,8 +1,8 @@
 import { addDays, formatDate, inr } from "../../shared/format.ts";
 import { PRESETS } from "./config.ts";
 
-/** Quantity and rate stay as typed, so half-typed numbers survive. */
-export type Item = { id: number; description: string; hsn: string; qty: string; unit: string; rate: string };
+/** Quantity and rate stay as typed, so half-typed numbers survive. `check` says what a person must confirm on an item the AI read. */
+export type Item = { id: number; description: string; hsn: string; qty: string; unit: string; rate: string; check?: string };
 
 export type Quote = {
   number: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePlus2, FileDown, MessageCircle, Plus, Trash2 } from "lucide-react";
+import { Check, ClipboardPaste, FilePlus2, FileDown, MessageCircle, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { Saira_Semi_Condensed } from "next/font/google";
 import { useState, type InputHTMLAttributes } from "react";
 import type { Brand } from "@/shared/brand";
@@ -8,7 +8,8 @@ import { formatDate, inr, todayInIndia } from "@/shared/format";
 import { createLocalStore, parseAs } from "@/shared/localStore";
 import { DemoShell, EmptyState, Segmented, useToast } from "@/shared/ui/kit";
 import { indianMobile, whatsappLink } from "@/shared/whatsapp";
-import { defaultConfig, PRESETS, UNITS } from "./config";
+import { defaultConfig, MAX_MESSAGE, PRESETS, UNITS } from "./config";
+import { quoteFromEnquiry, SAMPLE_ENQUIRY } from "./enquiry";
 import { amount, blankQuote, isGstin, quoteMessage, sampleQuote, totals, validUntil, type Item, type Quote } from "./logic";
 import { PartDrawing } from "./parts";
 import "./theme.css";
@@ -21,7 +22,7 @@ const store = createLocalStore<Quote>(
     number: "string", date: (v) => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)),
     client: "string", company: "string", phone: "string", gstin: "string", interState: "boolean",
     validDays: "string", delivery: "string",
-    items: [{ id: "number", description: "string", hsn: "string", qty: "string", unit: "string", rate: "string" }],
+    items: [{ id: "number", description: "string", hsn: "string", qty: "string", unit: "string", rate: "string", check: (v) => v === undefined || typeof v === "string" }],
   }),
   () => sampleQuote(todayInIndia()),
 );
@@ -39,6 +40,10 @@ export default function QuoteEngine({ config = defaultConfig }: { config?: Brand
   const change = (part: Partial<Quote>) => store.set({ ...quote, ...part });
 
   function ready(): boolean {
+    if (quote!.items.some((item) => item.check)) {
+      showToast("Check the marked items first.");
+      return false;
+    }
     if (total > 0) return true;
     showToast("Add an item with a quantity and rate first.");
     return false;
@@ -83,6 +88,7 @@ export default function QuoteEngine({ config = defaultConfig }: { config?: Brand
       <h1 className="sr-only">Quotation {quote.number}</h1>
       <div className="grid gap-6 pb-36 sm:pb-24 lg:grid-cols-2 lg:items-start 2xl:grid-cols-[1.9fr_1fr] print:block print:p-0">
         <div className={`grid items-start gap-4 2xl:grid-cols-[1fr_1.4fr] print:hidden ${tab === "build" ? "" : "max-lg:hidden"}`}>
+          <Enquiry sellerGstin={config.gstin} />
           <Builder quote={quote} change={change} clear={() => store.set(blankQuote(todayInIndia()))} />
         </div>
         <div className={`lg:sticky lg:top-4 print:static print:block ${tab === "preview" ? "" : "max-lg:hidden"}`}>
@@ -117,6 +123,52 @@ function Field({ label, error, wide, ...input }: { label: string; error?: string
   );
 }
 
+function Enquiry({ sellerGstin }: { sellerGstin: string }) {
+  const [message, setMessage] = useState("");
+  const [reading, setReading] = useState(false);
+  const [note, setNote] = useState("");
+
+  async function read() {
+    setReading(true);
+    setNote("");
+    try {
+      const response = await fetch("/api/enquiry", { method: "POST", body: JSON.stringify({ message }) });
+      const answer = await response.json();
+      if (!response.ok) return setNote(answer.error);
+      const quote = quoteFromEnquiry(answer, message, todayInIndia(), sellerGstin);
+      if (!quote) return setNote("No items were found in this message. You can fill in the form below.");
+      store.set(quote);
+      const marked = quote.items.filter((item) => item.check).length;
+      setNote(`${quote.items.length} ${quote.items.length === 1 ? "item" : "items"} filled in${marked ? `, ${marked} to check` : ""}. Compare them with the message before you send.`);
+    } catch {
+      setNote("The message couldn't be read just now. Try again in a minute, or fill in the form below.");
+    } finally {
+      setReading(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="enquiry" className="card p-4 sm:p-5 2xl:col-span-2 2xl:row-start-1">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 id="enquiry" className="text-xl font-bold">Start from a message</h2>
+        <button type="button" className="btn btn-outline" disabled={reading} onClick={() => setMessage(SAMPLE_ENQUIRY)}>Use a sample</button>
+      </div>
+      <label className="label">
+        Paste the customer&apos;s enquiry
+        <textarea
+          className="field min-h-32" rows={5} maxLength={MAX_MESSAGE} value={message} readOnly={reading}
+          aria-describedby="enquiry-privacy" onChange={(e) => setMessage(e.target.value)}
+        />
+      </label>
+      <p id="enquiry-privacy" className="mt-2 text-sm text-quiet">The message is sent to Cloudflare&apos;s AI to be read, so use made-up details. It replaces the quotation below.</p>
+      <button type="button" className="btn btn-primary mt-3 max-sm:w-full" disabled={reading || !message.trim()} onClick={read}>
+        <ClipboardPaste aria-hidden className="size-4" />{reading ? "Reading the message…" : "Fill in the quotation"}
+      </button>
+      <p role="status" className={note ? "mt-3 font-semibold" : ""}>{note}</p>
+    </section>
+  );
+}
+
 function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partial<Quote>) => void; clear: () => void }) {
   const add = (item: Omit<Item, "id">) =>
     change({ items: [...quote.items, { ...item, id: Math.max(0, ...quote.items.map((i) => i.id)) + 1 }] });
@@ -147,7 +199,7 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
         </div>
       </section>
 
-      <section aria-labelledby="items" className="card min-w-0 p-4 sm:p-5 2xl:col-start-2 2xl:row-span-2 2xl:row-start-1">
+      <section aria-labelledby="items" className="card min-w-0 p-4 sm:p-5 2xl:col-start-2 2xl:row-span-2 2xl:row-start-2">
         <h2 id="items" className="text-xl font-bold">Items</h2>
         <div role="group" aria-label="Quick add preset part" className="mt-2 mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {PRESETS.map((preset) => (
@@ -181,6 +233,14 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
                   </label>
                   <Field label="Rate (₹)" type="number" min="0" step="any" inputMode="decimal" value={item.rate} onChange={(e) => edit(item.id, { rate: e.target.value })} />
                 </fieldset>
+                {item.check && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-(--control-radius) border border-amber-600 bg-amber-50 p-3">
+                    <p className="flex min-w-0 flex-1 basis-48 gap-2 text-sm"><TriangleAlert aria-hidden className="size-5 shrink-0 text-amber-700" /><span><strong>Please check.</strong> {item.check}</span></p>
+                    <button type="button" aria-label={`Item ${i + 1} is checked`} className="btn btn-outline" disabled={!amount(item)} onClick={() => edit(item.id, { check: "" })}>
+                      <Check aria-hidden className="size-4" />Checked
+                    </button>
+                  </div>
+                )}
                 <div className="mt-2 flex items-center justify-between">
                   <button
                     type="button" aria-label={`Remove item ${i + 1}`} className="btn px-3 text-late hover:bg-late/10"
