@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answer, bill, isAnswered, nextStage, readyMessage, sampleJobs, serviceDue, serviceMessage, serviceStatus } from "./logic.ts";
+import { answer, bill, isAnswered, needsYou, nextStage, readyMessage, sampleJobs, serviceDue, serviceMessage, serviceStatus } from "./logic.ts";
 
 const today = "2026-12-31";
 const jobs = sampleJobs(today);
@@ -29,6 +29,11 @@ test("a car moves on only when its step is finished", () => {
   assert.equal(nextStage(ready), null);
   assert.equal(nextStage({ ...ready, paid: true }), "Handed over");
   assert.equal(nextStage(overdue), null);
+});
+
+test("a car waits for the garage until its estimate is sent, and again once it is answered", () => {
+  assert.deepEqual(jobs.filter(needsYou), [checkIn]);
+  assert.equal(needsYou(answer(sent, [false, false, false, false])), true);
 });
 
 test("service falls due six months after handover", () => {

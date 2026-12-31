@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { addDays } from "../../shared/format.ts";
 import { closeDeal, customersFor, forCustomer, linkOpen, matchesFor, matchPlace, money, priceOf, sameArea, sampleDesk, shortlistMessage, sizeOf, staleMessage, suggestions, takeAnswers, todos, visitMessage, type Customer, type Needs } from "./logic.ts";
@@ -78,7 +79,7 @@ test("answers from the customer's phone are added once, and the later link wins"
   const linked = { ...tara, links: [{ token: "a", sharedAt: "" }, { token: "b", sharedAt: "" }] };
   const came = [{ token: "b", answers: { 7: "Liked" as const } }, { token: "a", answers: { 7: "Too costly" as const } }];
   const first = takeAnswers([linked, imran], came);
-  assert.deepEqual(first.news, [{ name: "Tara (sample)", placeId: 7, answer: "Liked" }]);
+  assert.deepEqual(first.news, [{ name: "Tara", placeId: 7, answer: "Liked" }]);
   assert.equal(first.customers[1], imran);
   assert.equal(takeAnswers(first.customers, came).news.length, 0);
   assert.ok(linkOpen({ sharedAt: new Date(Date.now() - 23 * 3_600_000).toISOString() }) && !linkOpen({ sharedAt: new Date(Date.now() - 24 * 3_600_000).toISOString() }));
@@ -117,4 +118,8 @@ test("the AI's answer is checked against the message", () => {
   assert.equal(draftFrom({ ...read, phone: "9876543210" }, `${message} 98765 43210`)?.phone, "9876543210");
   assert.equal(draftFrom({ ...read, kind: "Unclear", bhk: [], areas: [], amount: "" }, "Happy new year"), null);
   assert.throws(() => draftFrom({ ...read, unit: "dollars" }, message));
+});
+
+test("every sample place has its picture", () => {
+  for (const { photo } of desk.places) assert.ok(existsSync(`public${photo}`), photo);
 });

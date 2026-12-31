@@ -2,15 +2,34 @@ import { matches } from "@/shared/localStore";
 import { shrink } from "@/shared/photo";
 import { callDatabase } from "@/shared/supabase";
 import { MAX_PHOTO } from "./config";
-import { forCustomer, type Answer, type Match, type SharedPlace } from "./logic";
+import { forCustomer, type Answer, type Match, type Place, type SharedPlace } from "./logic";
 import { drawing } from "./parts";
-import { isAnswers, isPhoto } from "./store";
+import { isAnswers, isPhoto, isSamplePicture, SAMPLE_LABEL } from "./store";
 
 export type Shared = { customer: string; places: SharedPlace[]; answers: Record<string, Answer> };
 
+/** A sample picture leaves with its label drawn in, so the customer's phone shows it too. */
+async function photoToSend(place: Place): Promise<string> {
+  if (!isSamplePicture(place.photo)) return place.photo || shrink(drawing(place), MAX_PHOTO);
+  const image = new Image();
+  image.src = place.photo;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const pen = canvas.getContext("2d")!;
+  pen.drawImage(image, 0, 0);
+  pen.font = "600 30px sans-serif";
+  pen.fillStyle = "#1c2412";
+  pen.fillRect(18, 18, pen.measureText(SAMPLE_LABEL).width + 32, 50);
+  pen.fillStyle = "#fff";
+  pen.fillText(SAMPLE_LABEL, 34, 53);
+  return shrink(canvas.toDataURL("image/jpeg", 0.9), MAX_PHOTO);
+}
+
 /** Sends the chosen places without anything about their owners. */
 export async function shareShortlist(customer: string, chosen: Match[]): Promise<string> {
-  const places = await Promise.all(chosen.map(async (match) => ({ ...forCustomer(match), photo: match.place.photo || (await shrink(drawing(match.place), MAX_PHOTO)) })));
+  const places = await Promise.all(chosen.map(async (match) => ({ ...forCustomer(match), photo: await photoToSend(match.place) })));
   const token = await callDatabase("property_share", { p_customer: customer, p_places: places }, 30_000);
   if (typeof token !== "string") throw new Error("The database sent no token");
   return token;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CLOSE, OPEN, TRADES } from "./config.ts";
-import { balance, book, callMessage, dayPlan, finish, freeHours, isFree, sampleVisits, wakeUpCalls, type Request, type Visit } from "./logic.ts";
+import { balance, book, callMessage, dayPlan, finish, freeHours, isFree, sampleVisits, startsIn, wakeUpCalls, type Request, type Visit } from "./logic.ts";
 
 const TODAY = "2027-01-31";
 const ac = TRADES[0];
@@ -24,6 +24,21 @@ test("every trade has a usable set of services and samples that don't overlap", 
       assert.equal(found.includes("Advance not paid"), trade.advance > 0, trade.id);
     }
   }
+});
+
+test("the sample day always has a visit still to come, or one to finish", () => {
+  for (const trade of TRADES) for (let now = 0; now < 24; now++) {
+    const visits = sampleVisits(trade, TODAY, now);
+    for (const v of visits) assert.ok(isFree(visits, v.date, v.hour, v.hours, v.id), `${trade.id} at ${now}: ${v.customer}`);
+    const next = visits.find((v) => v.date === TODAY && !v.done)!;
+    assert.ok(next.hour > now || now >= CLOSE - trade.services[0].hours, `${trade.id} at ${now}`);
+  }
+});
+
+test("the next visit says how soon it is", () => {
+  const visit = { ...sampleVisits(ac, TODAY)[0], hour: 11, hours: 2 };
+  const at = (hour: number, minute = 0) => startsIn(visit, hour * 60 + minute);
+  assert.deepEqual([at(8, 40), at(9, 50), at(10, 20), at(10, 59), at(11), at(12, 59), at(13)], ["in about 2 hours", "in about 1 hour", "in 40 minutes", "in 1 minute", "now", "now", "was at 11:00 AM"]);
 });
 
 test("two visits can't overlap, and passed hours can't be booked", () => {

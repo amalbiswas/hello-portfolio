@@ -10,6 +10,8 @@ export type Visit = { id: number; placeId: number; date: string; time: string; o
 export type Customer = {
   id: number; name: string; phone: string; note: string; needs: Needs; answers: Record<string, Answer>; ignored: string[];
   links: { token: string; sharedAt: string }[]; visits: Visit[]; done: boolean;
+  /** The message they sent, when it was pasted in. */
+  words?: string;
 };
 export type Place = {
   id: number; title: string; deal: Deal; kind: Kind; bhk: number; sqft: number; area: string; price: number; features: string[]; photo: string;
@@ -173,10 +175,10 @@ export const staleMessage = (place: Place, firm: string) =>
 /** Made-up customers and places. */
 export function sampleDesk(today: string): Desk {
   const place = (id: number, title: string, deal: Deal, kind: Kind, bhk: number, sqft: number, area: string, price: number, features: string, ago: number, owner: string): Place => ({
-    id, title, deal, kind, bhk, sqft, area, price, features: features.split(", ").filter(Boolean), photo: "", owner: `${owner} (sample)`, ownerPhone: "", address: `Made-up address ${id}, ${area}`, confirmedOn: addDays(today, -ago), open: true,
+    id, title, deal, kind, bhk, sqft, area, price, features: features.split(", ").filter(Boolean), photo: `/homes/${id}.webp`, owner, ownerPhone: "", address: `Made-up address ${id}, ${area}`, confirmedOn: addDays(today, -ago), open: true,
   });
   const customer = (id: number, name: string, needs: Partial<Needs>, more: Partial<Customer> = {}): Customer => ({
-    id, name: `${name} (sample)`, phone: "", note: "", needs: { deal: "Rent", kind: "Flat", bhk: [], sqft: 0, areas: [], budget: 0, must: [], ...needs }, answers: {}, ignored: [], links: [], visits: [], done: false, ...more,
+    id, name, phone: "", note: "", needs: { deal: "Rent", kind: "Flat", bhk: [], sqft: 0, areas: [], budget: 0, must: [], ...needs }, answers: {}, ignored: [], links: [], visits: [], done: false, ...more,
   });
   return {
     places: [
@@ -191,16 +193,16 @@ export function sampleDesk(today: string): Desk {
       place(9, "Canal Bank flat", "Sale", "Flat", 3, 1280, "New Town", 7400000, "Lift, Parking, Security guard", 7, "Mr Jain"),
     ],
     customers: [
-      customer(1, "Nisha", { bhk: [2], areas: ["Salt Lake"], budget: 25000, must: ["Lift", "Parking"] }, { note: "Moving in February" }),
-      customer(2, "Rohan", { deal: "Sale", bhk: [3], areas: ["New Town"], budget: 7500000, must: ["Parking"] }, { answers: { 9: "Liked", 6: "Too costly" }, visits: [{ id: 1, placeId: 9, date: today, time: "16:00", outcome: "" }] }),
-      customer(3, "Imran", { bhk: [1, 2], areas: ["New Town", "Salt Lake"], budget: 15000, must: ["Bachelors allowed"] }, { answers: { 4: "Liked" } }),
+      customer(1, "Nisha", { bhk: [2], areas: ["Salt Lake"], budget: 25000, must: ["Lift", "Parking"] }, { note: "Moving in February", words: "2 BHK on rent near Salt Lake, max 25k, need lift and parking" }),
+      customer(2, "Rohan", { deal: "Sale", bhk: [3], areas: ["New Town"], budget: 7500000, must: ["Parking"] }, { words: "Looking to buy 3 bhk in New Town, 75 lakh, parking is a must", answers: { 9: "Liked", 6: "Too costly" }, visits: [{ id: 1, placeId: 9, date: today, time: "16:00", outcome: "" }] }),
+      customer(3, "Imran", { bhk: [1, 2], areas: ["New Town", "Salt Lake"], budget: 15000, must: ["Bachelors allowed"] }, { words: "1 or 2 bhk for two bachelors, New Town or Salt Lake, 15k", answers: { 4: "Liked" } }),
       customer(4, "Farah", { kind: "Shop", sqft: 250, areas: ["Garia"], budget: 20000, must: ["Ground floor"] }),
       customer(5, "Tara", { deal: "Sale", bhk: [2], areas: ["Garia"], budget: 4000000, must: ["Lift", "Near metro"] }),
     ],
     dues: [
-      { id: 1, from: "Customer", name: "Kabir (sample)", phone: "", place: "Hill Top flat", amount: 18000, due: addDays(today, -3), paid: false },
-      { id: 2, from: "Owner", name: "Mrs Nair (sample)", phone: "", place: "Hill Top flat", amount: 18000, due: addDays(today, 6), paid: false },
-      { id: 3, from: "Customer", name: "Leela (sample)", phone: "", place: "River Walk flat", amount: 52000, due: addDays(today, -12), paid: true },
+      { id: 1, from: "Customer", name: "Kabir", phone: "", place: "Hill Top flat", amount: 18000, due: addDays(today, -3), paid: false },
+      { id: 2, from: "Owner", name: "Mrs Nair", phone: "", place: "Hill Top flat", amount: 18000, due: addDays(today, 6), paid: false },
+      { id: 3, from: "Customer", name: "Leela", phone: "", place: "River Walk flat", amount: 52000, due: addDays(today, -12), paid: true },
     ],
   };
 }

@@ -1,27 +1,21 @@
-/* A dark gym floor with one bright colour. */
+/* A bright gym: off-white and black, with yellow for what needs attention. */
 [data-trade="gym-desk"] {
   --body-font: var(--font-archivo);
   --display-weight: 800;
   --on-brand: #17181b;
-  --masthead: #0c0d0f;
-  --canvas: #17181b;
-  --ink: #f4f4f2;
-  --quiet: #b6b8bd;
-  --surface: #222428;
-  --line: #383b41;
-  --edge: #6d717a;
-  --late: #ff8f8f;
+  --canvas: #f5f5f2;
+  --ink: #17181b;
+  --quiet: #55585f;
+  --surface: #fff;
+  --line: #e0e0da;
+  --edge: #85888f;
+  --late: #b4232b;
   --radius: 0.5rem;
   --control-radius: 0.375rem;
-  color-scheme: dark;
 
   .display,
   h1 {
     font-stretch: 115%;
     letter-spacing: -0.015em;
-  }
-  .logo {
-    background: var(--brand-primary);
-    color: #17181b;
   }
 }

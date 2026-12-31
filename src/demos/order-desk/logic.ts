@@ -31,6 +31,10 @@ export function missingPapers(order: Order): string[] {
   return order.papers.filter((p) => p.state === "Needed").map((p) => p.name);
 }
 
+export function withPaper(order: Order, name: string, state: PaperState): Order {
+  return { ...order, papers: order.papers.map((p) => (p.name === name ? { ...p, state } : p)) };
+}
+
 /** Returns null when the move is not allowed, such as dispatching with papers missing and no reason. */
 export function moveTo(order: Order, stage: string, reason = ""): Order | null {
   if (!STAGES[order.mode].includes(stage)) return null;

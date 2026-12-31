@@ -171,9 +171,9 @@ export function sampleDesk(today: string): Desk {
     bills: [
       { id: 1, buyerId: 1, no: "SE/1042", amount: 184000, delivered: day(-52), days: 30, written: true, proof: "Signed challan 118", log: log([-20, "sent", { text: "Gentle" }], [-12, "promise", { by: day(-3), text: "Will clear it by next week" }]) },
       { id: 2, buyerId: 3, no: "SE/1049", amount: 340000, delivered: day(-60), days: 90, written: true, proof: "Signed challan 121", log: log([-14, "sent", { text: "Clear" }], [-10, "payment", { amount: 100000 }]) },
-      { id: 3, buyerId: 2, no: "SE/1051", amount: 92500, delivered: day(-27), days: 45, written: false, proof: "", log: log([-9, "sent", { text: "Gentle" }], [-5, "time", { text: "Their own payment is stuck" }]) },
+      { id: 3, buyerId: 2, no: "SE/1051", amount: 92500, delivered: day(-27), days: 45, written: false, proof: "", log: log([-9, "sent", { text: "Gentle" }], [-5, "time", { text: "Our own payment is stuck" }]) },
       { id: 4, buyerId: 5, no: "SE/1058", amount: 128000, delivered: day(-24), days: 20, written: true, proof: "Signed challan 130", log: log([-12, "problem", { text: "2 brackets were short" }]) },
-      { id: 5, buyerId: 3, no: "SE/1054", amount: 47200, delivered: day(-38), days: 30, written: true, proof: "Email from their store", log: log([-4, "sent", { text: "Gentle" }], [-1, "paid", { text: "Says it was sent by NEFT" }]) },
+      { id: 5, buyerId: 3, no: "SE/1054", amount: 47200, delivered: day(-38), days: 30, written: true, proof: "Email from their store", log: log([-4, "sent", { text: "Gentle" }], [-1, "paid", { text: "Sent it by NEFT" }]) },
       { id: 6, buyerId: 4, no: "SE/1055", amount: 76000, delivered: day(-35), days: 30, written: true, proof: "Signed challan 126", log: log([-3, "sent", { text: "Gentle" }], [-2, "promise", { by: day(3), text: "Will pay after the weekend" }]) },
       { id: 7, buyerId: 4, no: "SE/1063", amount: 56000, delivered: day(-13), days: 15, written: true, proof: "Signed challan 137", log: [] },
       { id: 8, buyerId: 1, no: "SE/1066", amount: 215000, delivered: day(-6), days: 30, written: true, proof: "Signed challan 140", log: [] },

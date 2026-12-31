@@ -1,70 +1,24 @@
 "use client";
 
-import { Inbox, RotateCcw, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { Brand } from "../brand";
+import { Inbox, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { addDays, formatDate } from "../format";
 
-export function DemoShell({ brand, trade, fonts, tagline, controls, onSample, children }: {
-  brand: Brand;
-  /** Picks the look in the demo's theme.css. */
-  trade: string;
-  /** Class names from next/font. */
-  fonts: string;
-  tagline: string;
-  controls?: ReactNode;
-  /** Left out on pages a customer opens. */
-  onSample?: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      data-trade={trade}
-      style={{ "--brand-primary": brand.primaryColor, "--brand-accent": brand.accentColor } as CSSProperties}
-      className={`trade flex min-h-dvh flex-col bg-canvas text-ink print:bg-white ${fonts}`}
-    >
-      <header className="masthead print:hidden">
-        <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 lg:px-8">
-          <span className="logo grid size-11 shrink-0 place-items-center text-base font-extrabold">{brand.logoMark}</span>
-          <div className="mr-auto min-w-0 flex-1 basis-44">
-            <p className="display text-xl leading-tight lg:text-2xl">{brand.companyName}</p>
-            <p className="text-sm">{tagline}</p>
-          </div>
-          {controls}
-        </div>
-      </header>
-      <div className="border-b border-line bg-surface text-quiet print:hidden">
-          <div className="mx-auto flex max-w-[120rem] items-center justify-between gap-3 px-4 py-1 text-sm lg:px-8">
-            <p>Demo with made-up data. Please don&apos;t enter real customer details.</p>
-            {onSample && <button type="button" onClick={onSample} className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-2 px-2 font-semibold underline underline-offset-4 hover:decoration-2">
-              <RotateCcw aria-hidden className="size-4" />
-              <span><span className="max-sm:sr-only">Load </span>Sample <span className="max-sm:sr-only">Data</span></span>
-            </button>}
-          </div>
-      </div>
-      <main className="mx-auto w-full max-w-[120rem] flex-1 px-4 py-5 lg:px-8 lg:py-7 print:max-w-none print:p-0">{children}</main>
-    </div>
-  );
-}
-
-export function Segmented<T extends string>({ label, options, value, onChange, onDark = false }: {
+export function Segmented<T extends string>({ label, options, value, onChange }: {
   label: string;
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
-  onDark?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className={`flex rounded-(--control-radius) p-1 max-sm:w-full ${onDark ? "bg-black/65" : "bg-ink/10"}`}>
+    <div role="group" aria-label={label} className="flex rounded-(--control-radius) bg-ink/10 p-1 max-sm:w-full">
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`min-h-11 flex-1 rounded-[calc(var(--control-radius)-2px)] px-4 text-sm font-semibold whitespace-nowrap aria-pressed:bg-white aria-pressed:text-[#0f172a] ${
-            onDark ? "text-white hover:bg-white/15" : "text-quiet hover:text-ink"
-          }`}
+          className="min-h-11 flex-1 rounded-[calc(var(--control-radius)-2px)] px-4 text-sm font-semibold whitespace-nowrap aria-pressed:bg-white aria-pressed:text-[#0f172a] text-quiet hover:text-ink"
         >
           {option.label}
         </button>
@@ -87,27 +41,6 @@ export function DayStrip({ today, value, onChange }: { today: string; value: str
         </button>
       ))}
     </div>
-  );
-}
-
-/** A clickable summary number that filters the list below it. */
-export function Kpi({ label, value, active, onClick, tone }: {
-  label: string;
-  value: number;
-  active: boolean;
-  onClick: () => void;
-  tone: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className="card flex flex-col items-start p-4 text-left hover:border-ink aria-pressed:border-brand aria-pressed:ring-1 aria-pressed:ring-brand"
-    >
-      <span className={`display text-3xl leading-none ${tone}`}>{value}</span>
-      <span className="mt-2 text-sm font-medium text-quiet">{label}</span>
-    </button>
   );
 }
 

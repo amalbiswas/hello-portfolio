@@ -1,7 +1,7 @@
 import type { Brand } from "../../shared/brand.ts";
 
 export const defaultConfig: Brand & { upiId: string } = {
-  companyName: "Sample Coaching Centre",
+  companyName: "Sample Coaching",
   logoMark: "SC",
   primaryColor: "#075985",
   accentColor: "#d9480f",

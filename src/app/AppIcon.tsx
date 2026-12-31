@@ -1,17 +1,17 @@
 import { AlarmClock, CalendarCheck2, Dumbbell, FileCheck2, GraduationCap, Handshake, House, PackageCheck, ReceiptIndianRupee, Truck, Wrench, type LucideIcon } from "lucide-react";
 
-/** Each app's icon, with its own colour on tiles and product pages. */
+/** Each app's icon, with its own colour on the main page and its own page. */
 const LOOKS: Record<string, { Icon: LucideIcon; tone: string }> = {
   "quote-engine": { Icon: ReceiptIndianRupee, tone: "bg-[#1d4ed8] text-white" },
   "order-desk": { Icon: PackageCheck, tone: "bg-[#ffc61a] text-[#1d2224]" },
   "ca-doc-bot": { Icon: FileCheck2, tone: "bg-[#065f46] text-white" },
   "clinic-desk": { Icon: CalendarCheck2, tone: "bg-[#0b6e74] text-white" },
   "gym-desk": { Icon: Dumbbell, tone: "bg-[#17181b] text-[#ffcf1f]" },
-  "garage-desk": { Icon: Wrench, tone: "bg-[#b3201a] text-white" },
+  "garage-desk": { Icon: Wrench, tone: "bg-[#20292e] text-white" },
   "fleet-pod": { Icon: Truck, tone: "bg-[#ea580c] text-[#18181b]" },
   "visit-rooster": { Icon: AlarmClock, tone: "bg-[#7a1f4b] text-white" },
-  "my-tuition-batches": { Icon: GraduationCap, tone: "bg-[#bfe0f5] text-[#0b2a3c]" },
-  "property-bingo": { Icon: House, tone: "bg-[#3f6212] text-white" },
+  "my-tuition-batches": { Icon: GraduationCap, tone: "bg-[#075985] text-white" },
+  "property-bingo": { Icon: House, tone: "bg-[#2c6e2f] text-white" },
   "dues-diplomat": { Icon: Handshake, tone: "bg-[#5b4331] text-white" },
 };
 

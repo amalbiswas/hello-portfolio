@@ -1,13 +1,15 @@
-import { Check, ChevronRight, Play } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { demos, standaloneDemo } from "@/demos/registry";
-import { AppIcon, toneOf } from "../../AppIcon";
-import { AppTile } from "../../AppTile";
+import { QrCode } from "@/shared/ui/UpiModal";
+import { toneOf } from "../../AppIcon";
+import { AppTile, TILES } from "../../AppTile";
 import { AskButton } from "../../AskButton";
-import { SiteHeader, TalkSection, WIDE } from "../../Site";
+import { SITE_URL, SiteHeader, TalkSection, WIDE } from "../../Site";
+import { StickyDemo } from "../../StickyDemo";
 
 export const dynamicParams = false;
 
@@ -24,13 +26,15 @@ export async function generateMetadata({ params }: PageProps<"/apps/[slug]">): P
   return { title, description: app.pain, openGraph: { title, description: app.pain, images: [{ url: `/shots/${slug}/share.jpg`, width: 1200, height: 630 }] } };
 }
 
-function Phone({ src, alt, caption }: { src: string; alt: string; caption: string }) {
+const TITLE = "text-2xl font-bold tracking-tight sm:text-3xl";
+
+function Phone({ src, alt, title, text }: { src: string; alt: string; title: string; text: string }) {
   return (
     <figure className="min-w-0">
-      <div className="overflow-hidden rounded-[1.75rem] border-6 border-ink bg-ink">
-        <Image src={src} alt={alt} width={390} height={780} sizes="(min-width: 1024px) 300px, 45vw" className="w-full rounded-[1.35rem]" />
+      <div className="overflow-hidden rounded-2xl border border-edge bg-white sm:rounded-3xl">
+        <Image src={src} alt={alt} width={390} height={780} sizes="(min-width: 1024px) 300px, 45vw" className="w-full" />
       </div>
-      <figcaption className="mt-3 text-center text-sm font-semibold">{caption}</figcaption>
+      <figcaption className="mt-3"><strong className="block leading-tight font-bold">{title}</strong><span className="text-sm text-quiet">{text}</span></figcaption>
     </figure>
   );
 }
@@ -40,88 +44,108 @@ export default async function AppPage({ params }: PageProps<"/apps/[slug]">) {
   const { slug } = await params;
   const app = demos.find((d) => d.slug === slug);
   if (!app) notFound();
-  const facts = [
-    ["Made for", app.audience],
-    ["Works on", "Phone, tablet, laptop and TV, in the browser"],
-    ["We adapt", "Name, logo, colours, GSTIN, prices and steps"],
-    ["Demo data", "Made up. You don't need an account"],
+  const tone = toneOf(slug);
+  const light = !tone.includes("text-white") && slug !== "gym-desk";
+  const shots = `/shots/${slug}`;
+  // Starting after this app, so that every app is suggested somewhere.
+  const at = demos.indexOf(app);
+  const related = [...demos.slice(at + 1), ...demos.slice(0, at)].filter((d) => d.jobs.some((job) => app.jobs.includes(job))).slice(0, 3);
+  const limits = [
+    ["Sample data", `Everything in the demo is made up, and your changes stay in your browser. ${app.saved ?? ""} Please don't enter real customer details.`],
+    ["AI and WhatsApp", `${app.ai ?? "This app doesn't use AI."} WhatsApp opens with the message ready, and nothing goes out until you press send.`],
+    ["For daily use", `A real setup would still need: ${app.real[0].toLowerCase()}${app.real.slice(1)}`],
   ];
 
   return (
     <>
       <SiteHeader />
       <main>
-        <nav aria-label="Breadcrumb" className="border-b border-line bg-white">
-          <ol className={`${WIDE} flex items-center gap-1.5 text-sm`}>
-            <li><Link href="/#apps" className="flex min-h-11 items-center text-quiet hover:text-ink hover:underline">Apps</Link></li>
-            <li className="flex items-center gap-1.5 text-quiet max-sm:hidden"><ChevronRight aria-hidden className="size-4" />{app.sector}</li>
-            <li aria-current="page" className="flex items-center gap-1.5 font-semibold"><ChevronRight aria-hidden className="size-4 text-quiet" />{app.title}</li>
-          </ol>
-        </nav>
-
-        <section className={`${WIDE} grid items-center gap-8 py-8 lg:grid-cols-[1.45fr_1fr] lg:gap-12 lg:py-12`}>
-          <div className={`rounded-lg p-4 sm:p-8 max-lg:order-2 ${toneOf(slug)}`}>
-            <Image src={`/shots/${slug}/laptop.webp`} alt={`${app.title} open on a laptop`} width={1280} height={800} preload sizes="(min-width: 1024px) 55vw, 100vw" className="w-full rounded-md shadow-xl shadow-black/30" />
+        <section className={tone}>
+          <div className={`${WIDE} grid items-center gap-7 pt-2 lg:grid-cols-[1fr_1.35fr] lg:gap-12 lg:pt-6`}>
+            <div className="lg:pb-10">
+              <nav aria-label="Breadcrumb">
+                <ol className="flex items-center gap-1.5 text-sm">
+                  <li><Link href="/#apps" className="flex min-h-11 items-center underline underline-offset-4 hover:decoration-2">Apps</Link></li>
+                  <li className="flex items-center gap-1.5"><ChevronRight aria-hidden className="size-4" />{app.sector}</li>
+                </ol>
+              </nav>
+              <h1 className="mt-2 text-4xl leading-tight font-bold tracking-tight lg:text-5xl">{app.title}</h1>
+              <p className="mt-1">For {app.audience.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}</p>
+              <p className="mt-4 max-w-lg text-xl leading-snug font-medium text-pretty">{app.pain}</p>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <StickyDemo>
+                  <Link href={`/demos/${slug}`} className={`btn min-h-12 w-full px-6 text-base max-md:border-current ${light ? "bg-ink text-white" : "bg-white text-ink"}`}>Open the demo</Link>
+                </StickyDemo>
+                <AskButton about={app.title} label="Ask about this app" className="min-h-12 border-current px-5 text-base hover:underline max-sm:w-full" />
+              </div>
+              <div className="mt-8 flex items-center gap-4 max-lg:hidden [&_svg]:mx-0 [&_svg]:w-24">
+                <QrCode text={`${SITE_URL}/demos/${slug}`} label={`QR code that opens the ${app.title} demo`} />
+                <p className="max-w-44 text-sm">Scan this to try the demo on your own phone.</p>
+              </div>
+            </div>
+            {/* The page of a phone is easier to read on a phone, and the laptop's on a laptop. */}
+            <Image src={`${shots}/phone.webp`} alt={`${app.title} on a phone`} width={780} height={1560} preload sizes="100vw" className="mx-auto aspect-[390/430] w-full max-w-md rounded-t-xl object-cover object-top md:hidden" />
+            <Image src={`${shots}/laptop.webp`} alt={`${app.title} on a laptop`} width={1920} height={1200} preload sizes="(min-width: 1024px) 55vw, 100vw" className="w-full rounded-t-xl max-md:hidden lg:self-end" />
           </div>
-          <div>
-            <div className="flex items-center gap-4">
-              <AppIcon slug={slug} className="size-16" />
-              <div><h1 className="text-3xl leading-tight font-bold tracking-tight">{app.title}</h1><p className="text-quiet">{app.sector}</p></div>
-            </div>
-            <p className="mt-5 text-xl leading-snug">{app.pain}</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href={`/demos/${slug}`} className="btn btn-saffron min-h-12 px-5 text-base max-sm:w-full"><Play aria-hidden className="size-4" />Open the live demo</Link>
-              <AskButton about={app.title} label="Ask about this app" className="btn-outline min-h-12 px-5 text-base max-sm:w-full" />
-            </div>
-            <dl className="mt-7 divide-y divide-line border-y border-line text-sm">
-              {facts.map(([name, value]) => <div key={name} className="grid grid-cols-[6rem_1fr] gap-3 py-2.5"><dt className="text-quiet">{name}</dt><dd className="font-semibold">{value}</dd></div>)}
+        </section>
+
+        <section aria-labelledby="problem" className="border-y border-line bg-white">
+          <div className={`${WIDE} py-12 lg:py-16`}>
+            <h2 id="problem" className={TITLE}>The everyday problem</h2>
+            <dl className="mt-6 grid gap-6 md:grid-cols-3 md:gap-10">
+              {app.change.slice(0, 3).map(({ now, then }) => (
+                <div key={now}>
+                  <dt className="text-xl leading-snug font-bold text-balance">{now}.</dt>
+                  <dd className="mt-2 text-quiet">With {app.title}: {then[0].toLowerCase()}{then.slice(1)}.</dd>
+                </div>
+              ))}
             </dl>
           </div>
         </section>
 
-        <section aria-labelledby="features" className="border-y border-line bg-white">
-          <div className={`${WIDE} grid items-center gap-10 py-14 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-20`}>
+        <section aria-labelledby="how" className={`${WIDE} py-12 lg:py-16`}>
+          <h2 id="how" className={TITLE}>How it works</h2>
+          <ol className="mt-6 grid gap-10 md:grid-cols-3 md:gap-8">
+            {app.steps.map(({ title, text }, i) => (
+              <li key={title}>
+                <h3 className="text-lg leading-tight font-bold">{i + 1}. {title}</h3>
+                <p className="mt-1 text-quiet lg:min-h-12">{text}</p>
+                <Image src={`${shots}/step-${i + 1}.webp`} alt={`Screen for: ${title}`} width={780} height={880} sizes="(min-width: 768px) 30vw, 100vw" className="mt-4 w-full rounded-xl border border-line object-cover object-top max-md:aspect-[390/340]" />
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section aria-labelledby="sides" className="border-y border-line bg-white">
+          <div className={`${WIDE} grid gap-10 py-12 lg:grid-cols-2 lg:gap-16 lg:py-16`}>
             <div>
-              <h2 id="features" className="text-2xl font-bold tracking-tight sm:text-3xl">What it does</h2>
-              <ul className="mt-6 grid gap-6">
-                {app.features.map(({ title, text }) => (
-                  <li key={title} className="flex gap-3">
-                    <Check aria-hidden className="mt-0.5 size-5 shrink-0 text-emerald-700" />
-                    <div><h3 className="font-bold">{title}</h3><p className="max-w-prose text-quiet">{text}</p></div>
-                  </li>
-                ))}
-              </ul>
+              <h2 id="sides" className={TITLE}>Two sides of one job</h2>
+              <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-8">
+                <Phone src={`${shots}/phone.webp`} alt={`${app.title} on your phone`} title="Your screen" text="What you and your staff use" />
+                <Phone src={`${shots}/customer.webp`} alt={app.customerSees} title={slug === "dues-diplomat" ? "The paper copy" : "Their screen"} text={app.customerSees} />
+              </div>
             </div>
-            <div className="mx-auto grid w-full max-w-xl grid-cols-2 gap-4 sm:gap-8">
-              <Phone src={`/shots/${slug}/phone.webp`} alt={`${app.title} on the owner's phone`} caption="Your screen" />
-              <Phone src={`/shots/${slug}/customer.webp`} alt={app.customerSees} caption={app.customerSees} />
+            <div>
+              <h2 className={TITLE}>What it does</h2>
+              <dl className="mt-5 divide-y divide-line border-y border-line">
+                {app.features.map(({ title, text }) => <div key={title} className="py-4"><dt className="font-bold">{title}</dt><dd className="mt-0.5 text-quiet">{text}</dd></div>)}
+              </dl>
             </div>
           </div>
         </section>
 
-        <section className={`${WIDE} grid gap-12 py-14 lg:grid-cols-[1fr_1.45fr] lg:gap-16 lg:py-20`}>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">How a job goes through</h2>
-            <ol className="mt-6 grid list-decimal gap-3 pl-6 text-lg marker:font-bold">{app.steps.map((step) => <li key={step} className="pl-2">{step}</li>)}</ol>
-          </div>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">What changes for you</h2>
-            <table className="mt-6 w-full table-fixed border-y border-line text-left">
-              <thead><tr className="border-b border-line text-sm"><th className="py-3 pr-4 font-semibold text-quiet">The usual way</th><th className="py-3 font-semibold">With {app.title}</th></tr></thead>
-              <tbody className="divide-y divide-line">
-                {app.change.map(({ now, then }) => <tr key={now} className="align-top"><td className="py-3.5 pr-4 text-quiet">{now}</td><td className="py-3.5 font-semibold">{then}</td></tr>)}
-              </tbody>
-            </table>
-          </div>
+        <section aria-labelledby="limits" className={`${WIDE} py-12 lg:py-16`}>
+          <h2 id="limits" className={TITLE}>Good to know</h2>
+          <dl className="mt-6 grid gap-6 md:grid-cols-3 md:gap-10">
+            {limits.map(([name, text]) => <div key={name}><dt className="text-lg font-bold">{name}</dt><dd className="mt-1 text-quiet">{text}</dd></div>)}
+          </dl>
         </section>
 
         <section aria-labelledby="more" className="border-t border-line bg-white">
-          <div className={`${WIDE} py-14`}>
-            <h2 id="more" className="text-2xl font-bold tracking-tight">More apps</h2>
-            {/* The next three in the catalogue, going round to the start. */}
-            <ul className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {[1, 2, 3].map((n) => demos[(demos.indexOf(app) + n) % demos.length]).map((other, i) => <AppTile key={other.slug} app={other} className={i === 2 ? "md:max-xl:hidden" : ""} />)}
-            </ul>
+          <div className={`${WIDE} py-12 lg:py-16`}>
+            <h2 id="more" className="text-2xl font-bold tracking-tight">Related apps</h2>
+            <ul className={`mt-6 ${TILES}`}>{related.map((other) => <AppTile key={other.slug} app={other} />)}</ul>
+            <Link href="/#apps" className="btn btn-outline mt-6">See all {demos.length} apps</Link>
           </div>
         </section>
 

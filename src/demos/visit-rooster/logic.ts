@@ -122,20 +122,31 @@ export function visitMessage(visit: Visit, business: string): string {
   return `Hello ${visit.customer}, this is ${business}. Your ${visit.service} is on ${formatDate(visit.date)} at ${clock(visit.hour)}. ${cost} Please reply if you need another time.`;
 }
 
-/** Made-up customers with something for every wake-up call the trade can have. */
-export function sampleVisits(trade: Trade, today: string): Visit[] {
+/** How long until a visit starts, for the top of the day. `now` is in minutes since midnight. */
+export function startsIn(visit: Visit, now: number): string {
+  const left = visit.hour * 60 - now;
+  if (left <= 0) return -left < visit.hours * 60 ? "now" : `was at ${clock(visit.hour)}`;
+  if (left < 60) return `in ${left} ${left === 1 ? "minute" : "minutes"}`;
+  const hours = Math.round(left / 60);
+  return `in about ${hours} ${hours === 1 ? "hour" : "hours"}`;
+}
+
+/** Made-up customers with something for every wake-up call the trade can have. The first visit starts soon after `now`, the hour of the day. */
+export function sampleVisits(trade: Trade, today: string, now = 8): Visit[] {
   const visits: Visit[] = [];
   const regular = trade.services.find((s) => s.every);
   const [first, second, third] = trade.services;
   const add = (customer: string, area: string, service: Service, day: string, hour: number, more: Partial<Visit> = {}) => {
     const advance = Math.round((service.price * trade.advance) / 100);
     visits.push({
-      id: nextId(visits), customer: `${customer} (sample)`, phone: "", area, service: service.name, ...firstFree(visits, day, hour, service.hours), hours: service.hours,
+      id: nextId(visits), customer, phone: "", area, service: service.name, ...firstFree(visits, day, hour, service.hours), hours: service.hours,
       price: service.price, advance, paid: advance, every: service.every, planUntil: "", done: false, extra: "", extraPrice: 0, ...more,
     });
   };
-  add("Meera", "Salt Lake, Sector 2", first, today, 9);
-  add("Imran", "New Town, Block A", second, today, 14);
+  const start = Math.min(Math.max(now + 1, 9), CLOSE - first.hours);
+  const later = Math.max(start + first.hours + 2, 14);
+  add("Meera", "Salt Lake, Sector 2", first, today, start);
+  add("Imran", "New Town, Block A", second, addDays(today, later + second.hours > CLOSE ? 1 : 0), later + second.hours > CLOSE ? 14 : later);
   add("Kavita", "Ballygunge Place", third, addDays(today, 1), 10, { paid: 0 });
   add("Joseph", "Behala Chowrasta", first, addDays(today, 2), 11);
   add("Farida", "Garia Station Road", second, addDays(today, 4), 15, { paid: 0 });

@@ -1,76 +1,79 @@
 "use client";
 
-import { ArrowLeft, CalendarPlus, Check, Columns3, Copy, ExternalLink, Handshake, Lightbulb, Pencil, Send } from "lucide-react";
+import { CalendarPlus, Check, Columns3, Copy, ExternalLink, Handshake, Lightbulb, Pencil, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { addDays, formatDate, formatTime, todayInIndia } from "@/shared/format";
+import { MainAction } from "@/shared/ui/AppShell";
 import { EmptyState, Modal } from "@/shared/ui/kit";
 import { QrCode } from "@/shared/ui/UpiModal";
+import { whatsappLink } from "@/shared/whatsapp";
 import { ANSWERS, MAX_PRICE, RULES, type defaultConfig } from "./config";
 import { CustomerForm } from "./forms";
 import { closeDeal, forCustomer, linkOpen, matchesFor, money, nextId, priceOf, shortlistMessage, sizeOf, suggestions, usualBrokerage, visitMessage, type Customer, type Desk, type Match, type Place, type Visit } from "./logic";
-import { AnswerPill, BingoCard, Picture } from "./parts";
+import { AnswerPill, Ticks, Picture } from "./parts";
 import { shareShortlist } from "./shared";
-import { edit, store } from "./store";
+import { edit, store, type Toast } from "./store";
 import { WhatsApp } from "./WhatsApp";
 
-type Asking = { what: "edit" } | { what: "visit" | "deal"; place: Place } | null;
+type Asking = { what: "edit" | "send" } | { what: "visit" | "deal"; place: Place } | null;
 
-export function CustomerPanel({ customer, desk, config, showToast }: { customer: Customer; desk: Desk; config: typeof defaultConfig; showToast: (text: string) => void }) {
+export function CustomerPanel({ customer, desk, config, showToast }: { customer: Customer; desk: Desk; config: typeof defaultConfig; showToast: Toast }) {
   const found = matchesFor(customer, desk.places);
   const [picked, setPicked] = useState<number[] | null>(null);
   const [comparing, setComparing] = useState(false);
   const [asking, setAsking] = useState<Asking>(null);
   const today = todayInIndia();
-  const { needs } = customer;
+  const { needs, name } = customer;
   // The best three are picked until the broker chooses. A place that stops matching drops out.
   const chosen = found.filter((m) => (picked ?? found.filter((f) => (customer.answers[f.place.id] ?? "Liked") === "Liked").slice(0, RULES.shortlist).map((f) => f.place.id)).includes(m.place.id));
   const ids = chosen.map((m) => m.place.id);
   const placeOf = (id: number) => desk.places.find((p) => p.id === id);
-  const wants = [needs.deal === "Rent" ? "Rent" : "Buy", needs.kind, needs.bhk.length > 0 && `${needs.bhk.join(" or ")} BHK`, needs.sqft > 0 && `${needs.sqft.toLocaleString("en-IN")} sq ft or more`, needs.areas.join(" or "), needs.budget > 0 && `Up to ${money(needs.budget)}`, ...needs.must].filter(Boolean);
+  const wants = [needs.deal === "Rent" ? "Rent" : "Buy", needs.kind, needs.bhk.length > 0 && `${needs.bhk.join(" or ")} BHK`, needs.sqft > 0 && `${needs.sqft.toLocaleString("en-IN")} sq ft or more`, needs.areas.join(" or "), needs.budget > 0 && `Up to ${money(needs.budget)}`, ...needs.must].filter(Boolean).join(", ");
+  const places = chosen.length === 1 ? "place" : "places";
 
   return (
     <section aria-labelledby="customer" className="min-w-0">
-      <a href="#" className="btn -ml-3 px-3 text-quiet hover:bg-ink/10 lg:hidden"><ArrowLeft aria-hidden className="size-4" />All customers</a>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0"><h1 id="customer" className="text-3xl leading-tight break-words">{customer.name}</h1><p className="mt-1 max-w-prose text-quiet">{wants.join(", ")}{customer.note && `. ${customer.note}`}</p></div>
-        <button type="button" className="btn btn-outline" onClick={() => setAsking({ what: "edit" })}><Pencil aria-hidden className="size-4" />Edit needs</button>
+      <div className="flex items-start justify-between gap-3">
+        <h1 id="customer" className="min-w-0 text-2xl leading-tight break-words lg:text-3xl">{customer.done ? `The deal with ${name} is closed` : `${found.length || "No"} ${found.length === 1 ? "place fits" : "places fit"} ${name}`}</h1>
+        <button type="button" className="btn btn-outline shrink-0 px-3" onClick={() => setAsking({ what: "edit" })}><Pencil aria-hidden className="size-4" />Needs</button>
       </div>
+      {customer.words && <blockquote className="mt-1 max-w-prose break-words">“{customer.words}”</blockquote>}
+      <p className={`mt-1 max-w-prose text-sm break-words text-quiet ${customer.words ? "max-lg:hidden" : ""}`}>{wants}{customer.note && `. ${customer.note}`}</p>
 
-      {customer.done && <p className="card mt-4 p-4 font-semibold">The deal is closed. <button type="button" className="underline underline-offset-4" onClick={() => edit("customers", customer.id, { done: false })}>Start looking again</button></p>}
+      {customer.done && <button type="button" className="btn btn-outline mt-3" onClick={() => showToast(`Looking again for ${name}`, edit("customers", customer.id, { done: false }))}>Start looking again</button>}
       {suggestions(customer, desk.places).map((s) => (
-        <div key={s.text} className="card mt-4 flex flex-wrap items-center gap-3 border-accent p-3">
+        <div key={s.text} className="card mt-3 flex flex-wrap items-center gap-3 border-accent p-3">
           <p className="flex min-w-0 flex-1 basis-56 items-center gap-2"><Lightbulb aria-hidden className="size-5 shrink-0 text-accent" /><span><strong className="font-bold">{s.text}?</strong> Suggested by what they refused.</span></p>
-          <div className="flex gap-2"><button type="button" className="btn btn-primary px-3" onClick={() => { edit("customers", customer.id, { needs: s.needs }); showToast("Needs changed"); }}>Yes, change it</button><button type="button" className="btn btn-outline px-3" onClick={() => edit("customers", customer.id, { ignored: [...customer.ignored, s.text] })}>Ignore</button></div>
+          <div className="flex gap-2"><button type="button" className="btn btn-outline px-3" onClick={() => showToast("Needs changed", edit("customers", customer.id, { needs: s.needs }))}>Yes, change it</button><button type="button" className="btn px-3 text-quiet hover:bg-ink/10" onClick={() => edit("customers", customer.id, { ignored: [...customer.ignored, s.text] })}>Ignore</button></div>
         </div>
       ))}
       <Visits customer={customer} placeOf={placeOf} firm={config.companyName} today={today} showToast={showToast} />
 
-      {found.length === 0 ? <div className="mt-5"><EmptyState text="No property suits these needs yet. New ones will show up here." action="Edit needs" onAction={() => setAsking({ what: "edit" })} /></div> : (
+      {found.length === 0 ? <div className="mt-4"><EmptyState text="No place suits these needs yet. New ones will show up here." action="Edit needs" onAction={() => setAsking({ what: "edit" })} /></div> : (
         <>
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="title text-xl">{comparing ? `Comparing ${chosen.length}` : `${found.length} ${found.length === 1 ? "match" : "matches"}, best first`}</h2>
-            {(chosen.length > 1 || comparing) && <button type="button" className="btn btn-outline" onClick={() => setComparing(!comparing)}><Columns3 aria-hidden className="size-4" />{comparing ? "Back to matches" : `Compare ${chosen.length}`}</button>}
+          <div className="mt-3 flex min-h-11 items-center justify-between gap-3">
+            <h2 className="text-quiet">{comparing ? `Comparing ${chosen.length} places` : "Best first"}</h2>
+            {(chosen.length > 1 || comparing) && <button type="button" className="btn px-3 hover:bg-ink/10" onClick={() => setComparing(!comparing)}><Columns3 aria-hidden className="size-4" />{comparing ? "Back to the list" : `Compare ${chosen.length}`}</button>}
           </div>
           {comparing ? <Compare chosen={chosen} /> : (
-            <ol className="mt-3 grid gap-4">
-              {found.map((match) => {
-                const { place, cells, ticks } = match;
+            <ol className="mt-1 grid gap-4 xl:grid-cols-2 2xl:grid-cols-3">
+              {found.map(({ place, cells, ticks }) => {
                 const on = ids.includes(place.id);
                 const said = customer.answers[place.id];
                 return (
-                  <li key={place.id} className="card overflow-hidden sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] 2xl:grid-cols-[16rem_minmax(0,1fr)]">
-                    <Picture place={place} className="aspect-5/2 w-full sm:aspect-auto sm:h-full" />
-                    <div className="min-w-0 p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0"><h3 className="text-lg leading-tight font-bold break-words"><a href={`#property/${place.id}`} className="hover:underline">{place.title}</a></h3><p className="text-quiet">{place.area}. {sizeOf(place)}</p><p className="font-bold">{priceOf(place)}</p></div>
-                        <p className="shrink-0 text-right"><strong className="display text-2xl leading-none whitespace-nowrap">{ticks} of {cells.length}</strong><span className={`block text-sm ${ticks === cells.length ? "font-bold text-brand" : "text-quiet"}`}>{ticks === cells.length ? "Full match" : "needs met"}</span></p>
-                      </div>
-                      <div className="mt-3"><BingoCard cells={cells} /></div>
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <button type="button" aria-pressed={on} disabled={!on && ids.length >= RULES.shortlist} onClick={() => setPicked(on ? ids.filter((i) => i !== place.id) : [...ids, place.id])} className="btn border-edge px-3 aria-pressed:border-brand aria-pressed:text-brand"><span aria-hidden className={`grid size-5 place-items-center rounded-sm border-2 ${on ? "border-brand bg-brand text-on-brand" : "border-edge"}`}>{on && <Check className="size-3.5" strokeWidth={4} />}</span>In shortlist</button>
-                        <button type="button" className="btn px-3 hover:bg-ink/10" onClick={() => setAsking({ what: "visit", place })}><CalendarPlus aria-hidden className="size-4" />Plan visit</button>
-                        <button type="button" className="btn px-3 hover:bg-ink/10" onClick={() => setAsking({ what: "deal", place })}><Handshake aria-hidden className="size-4" />Close deal</button>
-                        {said && <AnswerPill answer={said} />}
+                  <li key={place.id} className="card flex flex-col overflow-hidden">
+                    <a href={`#property/${place.id}`} className="group block">
+                      <span className="relative block"><Picture place={place} className="aspect-2/1 w-full" /><strong className="absolute bottom-2 left-2 rounded-md bg-white px-2 py-1 text-sm font-bold text-ink">{ticks === cells.length ? "Fits everything" : `Fits ${ticks} of ${cells.length}`}</strong></span>
+                      <span className="flex items-start justify-between gap-3 px-4 pt-3"><strong className="min-w-0 text-lg leading-tight font-bold break-words group-hover:underline">{place.title}</strong><strong className="shrink-0 text-lg leading-tight font-bold">{money(place.price)}</strong></span>
+                      <span className="block px-4 text-sm text-quiet">{place.area}. {sizeOf(place)}</span>
+                    </a>
+                    <div className="flex flex-1 flex-col px-4 pt-2 pb-3">
+                      <Ticks cells={cells} />
+                      {said && <p className="mt-2 text-sm text-quiet">{name} said: <AnswerPill answer={said} /></p>}
+                      <div className="mt-auto flex flex-wrap items-center gap-1 pt-3">
+                        <button type="button" aria-pressed={on} disabled={!on && ids.length >= RULES.shortlist} onClick={() => setPicked(on ? ids.filter((i) => i !== place.id) : [...ids, place.id])} className="btn mr-auto border-edge px-3 aria-pressed:border-brand aria-pressed:text-brand"><span aria-hidden className={`grid size-5 place-items-center rounded-sm border-2 ${on ? "border-brand bg-brand text-on-brand" : "border-edge"}`}>{on && <Check className="size-3.5" strokeWidth={4} />}</span>Send</button>
+                        <button type="button" className="btn px-2.5 hover:bg-ink/10" onClick={() => setAsking({ what: "visit", place })}><CalendarPlus aria-hidden className="size-4" />Visit</button>
+                        <button type="button" className="btn px-2.5 hover:bg-ink/10" onClick={() => setAsking({ what: "deal", place })}><Handshake aria-hidden className="size-4" />Close deal</button>
                       </div>
                     </div>
                   </li>
@@ -78,20 +81,26 @@ export function CustomerPanel({ customer, desk, config, showToast }: { customer:
               })}
             </ol>
           )}
-          <Share key={ids.join()} customer={customer} chosen={chosen} firm={config.companyName} showToast={showToast} />
+          {!customer.done && (
+            <div className="lg:sticky lg:bottom-0 lg:bg-canvas lg:pb-3"><MainAction>
+              <button type="button" className="btn btn-primary min-h-12 w-full text-base" disabled={!chosen.length} onClick={() => setAsking({ what: "send" })}><Send aria-hidden className="size-5" /><span className="min-w-0 truncate">{chosen.length ? `Send ${chosen.length} ${places} to ${name}` : "Tick up to 3 places to send"}</span></button>
+            </MainAction></div>
+          )}
         </>
       )}
 
-      {asking?.what === "edit" && <CustomerForm customer={customer} close={() => setAsking(null)} saved={() => { setAsking(null); setPicked(null); showToast("Needs changed"); }} />}
+      {asking?.what === "send" && <Modal title={`Send ${chosen.length} ${places} to ${name}`} onClose={() => setAsking(null)}><Share customer={customer} chosen={chosen} firm={config.companyName} showToast={showToast} /></Modal>}
+      {asking?.what === "edit" && <CustomerForm customer={customer} close={() => setAsking(null)} saved={() => { setAsking(null); setPicked(null); showToast("Needs changed", () => edit("customers", customer.id, customer)); }} />}
       {asking?.what === "visit" && <PlanVisit customer={customer} place={asking.place} today={today} close={() => setAsking(null)} showToast={showToast} />}
       {asking?.what === "deal" && <CloseDeal customer={customer} place={asking.place} today={today} close={() => setAsking(null)} showToast={showToast} />}
     </section>
   );
 }
 
-function Share({ customer, chosen, firm, showToast }: { customer: Customer; chosen: Match[]; firm: string; showToast: (text: string) => void }) {
+function Share({ customer, chosen, firm, showToast }: { customer: Customer; chosen: Match[]; firm: string; showToast: Toast }) {
   const [state, setState] = useState<"ready" | "sending" | "failed">("ready");
   const [link, setLink] = useState("");
+  const [copied, setCopied] = useState("");
   const places = chosen.map(forCustomer);
 
   async function share() {
@@ -109,34 +118,32 @@ function Share({ customer, chosen, firm, showToast }: { customer: Customer; chos
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      showToast("Link copied");
+      setCopied("Link copied");
     } catch {
-      showToast("The link couldn't be copied. Use WhatsApp or the code.");
+      setCopied("The link couldn't be copied. Use WhatsApp or the code.");
     }
   }
 
   if (link)
     return (
-      <div className="card mt-5 grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-        <div className="min-w-0">
-          <h2 role="status" className="title text-xl">Shortlist ready</h2>
-          <p className="mt-1">{customer.name} can open it on any phone for 24 hours. The answers come back here by themselves.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <WhatsApp label="Send on WhatsApp" phone={customer.phone} text={shortlistMessage(customer, places, link, firm)} showToast={showToast} />
-            <button type="button" className="btn btn-outline" onClick={copy}><Copy aria-hidden className="size-4" />Copy link</button>
-            <a className="btn btn-outline" href={link} target="_blank" rel="noreferrer"><ExternalLink aria-hidden className="size-4" />Open it</a>
-          </div>
+      <div className="grid gap-2">
+        <p role="status">The link is ready. It opens on any phone for 24 hours, and the answers come back here by themselves.</p>
+        <WhatsApp className="mt-1 min-h-12 text-base" label="Send on WhatsApp" phone={customer.phone} text={shortlistMessage(customer, places, link, firm)} showToast={showToast} />
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className="btn btn-outline px-2" onClick={copy}><Copy aria-hidden className="size-4" />Copy link</button>
+          <a className="btn btn-outline px-2" href={link} target="_blank" rel="noreferrer"><ExternalLink aria-hidden className="size-4" />Open it</a>
         </div>
-        <div className="max-sm:hidden"><QrCode text={link} label="Code that opens the shortlist on a phone" /></div>
+        <p role="status" className="text-sm font-semibold">{copied}</p>
+        <div className="justify-self-center max-lg:hidden"><QrCode text={link} label="Code that opens the shortlist on a phone" /></div>
       </div>
     );
   return (
     <>
-      <div className="sticky bottom-0 -mx-4 mt-5 border-t border-line bg-canvas px-4 py-3 lg:mx-0 lg:px-0">
-      {state === "failed" && <p role="alert" className="mb-2 font-semibold text-late">The link couldn&apos;t be made. Try again, or <a className="underline" target="_blank" rel="noreferrer" href={`https://wa.me/${customer.phone}?text=${encodeURIComponent(shortlistMessage(customer, places, "", firm))}`}>send the list as text</a>.</p>}
-      <button type="button" className="btn btn-primary min-h-13 w-full text-base" disabled={!chosen.length || state === "sending"} onClick={share}><Send aria-hidden className="size-5" />{state === "sending" ? "Making the link…" : chosen.length ? `Share shortlist of ${chosen.length}` : "Pick up to 3 for the shortlist"}</button>
-      </div>
-      <p className="text-sm text-quiet">The link shows the area and photos, never the owner or the exact address. It is kept online for up to 24 hours, so use made-up details. <a href={`#view/${customer.id}/${chosen.map((m) => m.place.id).join("-")}`} className="font-semibold underline underline-offset-4">See what the customer sees</a></p>
+      <ul className="font-semibold">{places.map((p) => <li key={p.id} className="flex justify-between gap-3 py-0.5"><span className="min-w-0 break-words">{p.title}</span><span className="shrink-0">{p.price.replace(" a month", "")}</span></li>)}</ul>
+      <p className="mt-3 text-sm text-quiet">{customer.name} sees the pictures, area and price, never the owner or the exact address. The link is kept online for up to 24 hours, so use made-up details.</p>
+      {state === "failed" && <p role="alert" className="mt-3 font-semibold text-late">The link couldn&apos;t be made. Try again, or <a className="underline" target="_blank" rel="noreferrer" href={whatsappLink(shortlistMessage(customer, places, "", firm), customer.phone)}>send the list as text</a>.</p>}
+      <button type="button" className="btn btn-primary mt-4 min-h-12 w-full text-base" disabled={state === "sending"} onClick={share}>{state === "sending" ? "Making the link…" : "Make the link"}</button>
+      <a href={`#view/${customer.id}/${chosen.map((m) => m.place.id).join("-")}`} className="btn btn-outline mt-2 w-full">See what {customer.name} sees</a>
     </>
   );
 }
@@ -167,12 +174,12 @@ function Compare({ chosen }: { chosen: Match[] }) {
   );
 }
 
-function Visits({ customer, placeOf, firm, today, showToast }: { customer: Customer; placeOf: (id: number) => Place | undefined; firm: string; today: string; showToast: (text: string) => void }) {
-  const change = (visits: Visit[], more: Partial<Customer> = {}) => edit("customers", customer.id, { visits, ...more });
+function Visits({ customer, placeOf, firm, today, showToast }: { customer: Customer; placeOf: (id: number) => Place | undefined; firm: string; today: string; showToast: Toast }) {
+  const change = (text: string, visits: Visit[], more: Partial<Customer> = {}) => showToast(text, edit("customers", customer.id, { visits, ...more }));
   if (!customer.visits.length) return null;
   return (
-    <section aria-labelledby="visits" className="card mt-4 divide-y divide-line">
-      <h2 id="visits" className="px-4 py-3 font-bold">Site visits</h2>
+    <section aria-labelledby="visits" className="card mt-3 divide-y divide-line">
+      <h2 id="visits" className="px-4 py-2 font-bold">Site visits</h2>
       {customer.visits.toSorted((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map((visit) => {
         const place = placeOf(visit.placeId);
         if (!place) return null;
@@ -181,9 +188,9 @@ function Visits({ customer, placeOf, firm, today, showToast }: { customer: Custo
           <div key={visit.id} className="px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2"><p><strong className="font-bold">{place.title}</strong><span className="block text-quiet">{formatDate(visit.date)} at {formatTime(visit.time)}</span></p>{visit.outcome && <AnswerPill answer={visit.outcome} />}</div>
             {!visit.outcome && (visit.date <= today ? (
-              <div role="group" aria-label={`What did ${customer.name} say about ${place.title}?`} className="mt-2"><p className="text-sm font-semibold">What did they say?</p><div className="mt-1 flex flex-wrap gap-2">{ANSWERS.map((a) => <button key={a} type="button" className="btn btn-outline px-3" onClick={() => { change([...others, { ...visit, outcome: a }], { answers: { ...customer.answers, [place.id]: a } }); showToast("Saved"); }}>{a === "Liked" ? "Liked it" : a}</button>)}</div></div>
+              <div role="group" aria-label={`What did ${customer.name} say about ${place.title}?`} className="mt-2"><p className="text-sm font-semibold">What did they say?</p><div className="mt-1 flex flex-wrap gap-2">{ANSWERS.map((a) => <button key={a} type="button" className="btn btn-outline px-3" onClick={() => change("Answer saved", [...others, { ...visit, outcome: a }], { answers: { ...customer.answers, [place.id]: a } })}>{a === "Liked" ? "Liked it" : a}</button>)}</div></div>
             ) : null)}
-            {!visit.outcome && <div className="mt-2 flex flex-wrap gap-2"><WhatsApp className="px-3" label="Confirm visit" phone={customer.phone} text={visitMessage(customer, visit, place, firm)} showToast={showToast} /><button type="button" className="btn px-3 text-late hover:bg-late/10" onClick={() => { change(others); showToast("Visit cancelled"); }}>Cancel visit</button></div>}
+            {!visit.outcome && <div className="mt-2 flex flex-wrap gap-2"><WhatsApp className="px-3" label="Confirm visit" phone={customer.phone} text={visitMessage(customer, visit, place, firm)} showToast={showToast} /><button type="button" className="btn px-3 text-late hover:bg-late/10" onClick={() => change("Visit cancelled", others)}>Cancel visit</button></div>}
           </div>
         );
       })}
@@ -191,12 +198,12 @@ function Visits({ customer, placeOf, firm, today, showToast }: { customer: Custo
   );
 }
 
-function PlanVisit({ customer, place, today, close, showToast }: { customer: Customer; place: Place; today: string; close: () => void; showToast: (text: string) => void }) {
+function PlanVisit({ customer, place, today, close, showToast }: { customer: Customer; place: Place; today: string; close: () => void; showToast: Toast }) {
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    edit("customers", customer.id, { visits: [...customer.visits, { id: nextId(customer.visits), placeId: place.id, date: String(form.get("date")), time: String(form.get("time")), outcome: "" }] });
-    showToast("Visit planned");
+    const undo = edit("customers", customer.id, { visits: [...customer.visits, { id: nextId(customer.visits), placeId: place.id, date: String(form.get("date")), time: String(form.get("time")), outcome: "" }] });
+    showToast("Visit planned", undo);
     close();
   }
   return (
@@ -210,19 +217,20 @@ function PlanVisit({ customer, place, today, close, showToast }: { customer: Cus
   );
 }
 
-function CloseDeal({ customer, place, today, close, showToast }: { customer: Customer; place: Place; today: string; close: () => void; showToast: (text: string) => void }) {
+function CloseDeal({ customer, place, today, close, showToast }: { customer: Customer; place: Place; today: string; close: () => void; showToast: Toast }) {
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    store.update((desk) => closeDeal(desk, customer, place, { owner: Number(form.get("owner")), customer: Number(form.get("customer")), due: String(form.get("due")) }));
-    showToast("Deal closed. The brokerage is under Money.");
+    let before: Desk | undefined;
+    store.update((desk) => { before = desk; return closeDeal(desk, customer, place, { owner: Number(form.get("owner")), customer: Number(form.get("customer")), due: String(form.get("due")) }); });
+    showToast("Deal closed. The brokerage is under Money.", () => before && store.set(before));
     close();
   }
   const amount = { className: "field", type: "number", inputMode: "numeric", min: "0", max: MAX_PRICE, required: true, defaultValue: usualBrokerage(place) } as const;
   return (
     <Modal title={`Close the deal on ${place.title}`} onClose={close}>
       <form onSubmit={save} className="grid gap-4">
-        <p className="text-quiet">The property comes off your list. Change the brokerage to what you agreed.</p>
+        <p className="text-quiet">The place comes off your list. Change the brokerage to what you agreed.</p>
         <label className="label">From {customer.name} (₹)<input name="customer" {...amount} /></label>
         <label className="label">From the owner, {place.owner} (₹)<input name="owner" {...amount} /></label>
         <label className="label">Due on<input className="field" name="due" type="date" min={today} defaultValue={addDays(today, 7)} required /></label>

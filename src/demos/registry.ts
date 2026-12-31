@@ -1,3 +1,6 @@
+export const JOBS = ["Get paid", "Take bookings", "Handle papers", "Answer customers"] as const;
+type Job = (typeof JOBS)[number];
+
 export type Demo = {
   slug: string;
   title: string;
@@ -5,17 +8,24 @@ export type Demo = {
   sector: string;
   audience: string;
   pain: string;
-  /** Short line on its tile in the catalogue. */
-  banner: string;
-  /** Business problems it solves, for the shortcuts under the search box. */
+  /** The buttons it appears under on the main page. */
+  jobs: Job[];
+  /** Business problems it solves, found by the search box. */
   needs: string[];
   /** Other words an owner might search for. */
   keywords: string;
   features: { title: string; text: string }[];
-  steps: string[];
+  /** Three steps. Their pictures are listed in scripts/screenshots.mjs. */
+  steps: { title: string; text: string }[];
   change: { now: string; then: string }[];
   /** What the picture of the customer's side shows. */
   customerSees: string;
+  /** What the AI does with what you give it. Left out when the app has none. */
+  ai?: string;
+  /** What a shared link keeps online. */
+  saved?: string;
+  /** What a real setup would still need. */
+  real: string;
 };
 
 export const demos: Demo[] = [
@@ -25,7 +35,7 @@ export const demos: Demo[] = [
     sector: "Manufacturing",
     audience: "Workshops and fabricators",
     pain: "Turn a raw enquiry into a branded GST quotation in about two minutes.",
-    banner: "GST quotations while the buyer is still on the phone",
+    jobs: ["Handle papers", "Answer customers"],
     needs: ["Slow quotations"],
     keywords: "quote quotation estimate enquiry cnc machine shop fabrication hsn pdf invoice price leads",
     features: [
@@ -35,13 +45,19 @@ export const demos: Demo[] = [
       { title: "A quotation that looks like your firm", text: "Your name, GSTIN and terms on a clean A4 page, ready to save as a PDF." },
       { title: "Sent on WhatsApp", text: "The message is written with the items and total. You check it and press send." },
     ],
-    steps: ["Paste the enquiry, or enter who is asking.", "Check the items, or tap the parts they want.", "Check the quotation beside the form.", "Save it as a PDF or send it on WhatsApp."],
+    steps: [
+      { title: "Paste the enquiry", text: "AI fills in the customer, items and quantities. You can also type them yourself." },
+      { title: "Check the quotation", text: "Tap any line to change it. GST and the total update as you type." },
+      { title: "Send it during the call", text: "Save it as a PDF, or open WhatsApp with the message ready." },
+    ],
     change: [
       { now: "Rates are looked up in old bills and Excel files", then: "Regular parts are saved with their rates" },
       { now: "GST is worked out by hand each time", then: "GST and the total update as you type" },
       { now: "The quotation goes out in the evening", then: "It goes out during the call" },
     ],
     customerSees: "The quotation your buyer receives",
+    ai: "The message you paste goes to Cloudflare's AI to be read. It can make mistakes, so you check every item before it is used.",
+    real: "One saved list of customers, parts and rates, so everyone in your firm quotes the same price.",
   },
   {
     slug: "order-desk",
@@ -49,22 +65,27 @@ export const demos: Demo[] = [
     sector: "Manufacturing",
     audience: "Factories and wholesalers",
     pain: "Know where every order stands, and stop trucks leaving without their papers.",
-    banner: "Every order and its dispatch papers on one board",
+    jobs: ["Handle papers", "Answer customers"],
     needs: ["Missing papers", "Customers asking for updates"],
     keywords: "order dispatch e-way bill challan test certificate wholesale trader delivery status tracking transport logistics",
     features: [
-      { title: "One board for all orders", text: "Each order sits under its stage, from confirmed to delivered. Late ones stand out." },
+      { title: "One board for all orders", text: "Each order sits under its stage, from confirmed to delivered. On a phone, the most urgent one is on top." },
       { title: "A paper check before dispatch", text: "The app lists what is missing before an order leaves, such as the e-way bill or test certificate." },
       { title: "A status page for the buyer", text: "Send a link and the buyer sees the progress and which papers are ready." },
-      { title: "Fits making or trading", text: "Switch between manufacturer and wholesaler to see the right stages and papers." },
+      { title: "Fits making or trading", text: "Choose manufacturer or wholesaler in the menu to see the right stages and papers." },
     ],
-    steps: ["Add the order and its due date.", "Move it along as work is done.", "Mark each paper as it is ready.", "Dispatch, and send the buyer an update."],
+    steps: [
+      { title: "Add the order", text: "Enter the buyer, the item, the quantity and the due date." },
+      { title: "Mark each paper as it is ready", text: "The order shows what is still needed before it can leave." },
+      { title: "Prepare papers together", text: "See every invoice, challan and report still to be made, for all orders." },
+    ],
     change: [
       { now: "Order status lives in a register and people's heads", then: "Anyone can see it on the board" },
       { now: "A missing paper is found at the check post", then: "It is found before the truck is loaded" },
       { now: "Buyers phone to ask where the order is", then: "They open a link" },
     ],
     customerSees: "The status page your buyer opens",
+    real: "Sign-in for staff, and shared records so the office, the factory and the buyer see the same board on their own devices.",
   },
   {
     slug: "ca-doc-bot",
@@ -72,18 +93,22 @@ export const demos: Demo[] = [
     sector: "CA and tax",
     audience: "CA firms and tax consultants",
     pain: "See which clients still owe GST papers, and get their purchase bills read and checked.",
-    banner: "Know who hasn't sent their GST papers yet",
+    jobs: ["Handle papers"],
     needs: ["Missing papers", "Chasing people every month", "Typing in bills"],
     keywords: "chartered accountant gst gstr return filing itr documents bills invoice scan photo ai data entry reminder client tax compliance",
     features: [
-      { title: "Every client's status at a glance", text: "See who is pending, who has sent everything and whose return is filed." },
+      { title: "Every client's status at a glance", text: "Each client is one row, with every paper ticked or not. Search, or open what is ready to file." },
       { title: "Reminders that name the papers", text: "Each WhatsApp message lists exactly what that client still has to send." },
       { title: "An upload page without a login", text: "Clients take a photo of the bill or choose a PDF from their phone. If a photo isn't clear, they are told straight away." },
       { title: "Purchase bills read by AI", text: "The seller, GSTIN, date and amounts are filled in from the photo. Your staff compare them and approve." },
       { title: "Mistakes marked", text: "Wrong GSTINs, totals that don't add up, repeats and bills made out to someone else are pointed out." },
       { title: "The next due date in view", text: "The days left to the next GST date are always at the top." },
     ],
-    steps: ["Open the filing month.", "Filter to clients with papers pending.", "Send each one a reminder with their upload link.", "Compare each bill with its photo, and approve it.", "Mark the return as filed."],
+    steps: [
+      { title: "Remind the client", text: "The message names exactly what is missing." },
+      { title: "They send photos", text: "The client opens a link and takes a photo. There is no login or app." },
+      { title: "You compare and approve", text: "The details are filled in from the photo, and doubtful ones are marked." },
+    ],
     change: [
       { now: "Staff call clients one by one before the 11th", then: "They send a ready message to each pending client" },
       { now: "Bills arrive across WhatsApp, email and paper", then: "They arrive on one page, sorted by type" },
@@ -91,6 +116,8 @@ export const demos: Demo[] = [
       { now: "Staff type every purchase bill into Excel", then: "They check what was read, then download the list" },
     ],
     customerSees: "The upload page your client opens",
+    ai: "A photo of a purchase bill goes to Cloudflare's AI to be read. It can misread a figure, and handwriting is harder for it, so your staff approve each bill.",
+    real: "Private links for each client, and safe storage for their papers.",
   },
   {
     slug: "clinic-desk",
@@ -98,7 +125,7 @@ export const demos: Demo[] = [
     sector: "Clinics and salons",
     audience: "Clinics, dentists and salons",
     pain: "Run the day's queue, cut no-shows and collect advances by UPI.",
-    banner: "A full appointment book with fewer no-shows",
+    jobs: ["Take bookings", "Get paid"],
     needs: ["Missed appointments", "Late payments"],
     keywords: "doctor dentist appointment booking patient queue reception salon parlour slot reminder upi advance",
     features: [
@@ -107,13 +134,18 @@ export const demos: Demo[] = [
       { title: "Advances by UPI", text: "Show a QR code at the desk or send the payment link." },
       { title: "Reminders the day before", text: "A WhatsApp message with the time and treatment, ready to send." },
     ],
-    steps: ["The patient picks a time.", "They pay an advance by UPI.", "Reception sends a reminder.", "On the day, one tap calls the next patient."],
+    steps: [
+      { title: "Fill a free time", text: "See at once which times are free when someone phones." },
+      { title: "Remind tomorrow's patients", text: "Each message has the time and the treatment, ready to send." },
+      { title: "Call the next patient", text: "One tap finishes this visit and calls whoever is waiting." },
+    ],
     change: [
       { now: "Bookings are taken by phone and written in a diary", then: "Patients book their own slot" },
       { now: "People forget, and the chair stays empty", then: "They get a reminder and have paid an advance" },
       { now: "Reception flips pages to find a free time", then: "Free slots are visible at once" },
     ],
     customerSees: "The booking page your patient uses",
+    real: "A shared diary, so patients can book from their own phones, and secure storage for their details.",
   },
   {
     slug: "gym-desk",
@@ -121,22 +153,27 @@ export const demos: Demo[] = [
     sector: "Gyms and fitness",
     audience: "Gyms and fitness studios",
     pain: "Collect fees on time, and let members book their own slots and trainers.",
-    banner: "Fees collected on time, slots booked by members",
+    jobs: ["Get paid", "Take bookings"],
     needs: ["Late payments", "Chasing people every month"],
     keywords: "gym fitness yoga studio membership fee trainer slot renewal reminder upi",
     features: [
-      { title: "Who owes what, today", text: "Overdue, due soon and paid-up members are counted and listed for you." },
+      { title: "Who owes what, today", text: "Members are listed by days left, with the plans that have run out on top." },
       { title: "Fee reminders in one tap", text: "The WhatsApp message has the plan, the date and the amount." },
       { title: "Slots you control", text: "Open or close an hour and set how many people can come." },
       { title: "Trainer profiles and booking", text: "Members see each trainer's speciality, fee and free hours." },
     ],
-    steps: ["Add members and their plans.", "Check who is overdue.", "Send a reminder or collect by UPI.", "Members book their own hour and trainer."],
+    steps: [
+      { title: "See whose plan has run out", text: "Members are listed by days left, and the reminder is already written." },
+      { title: "Collect and keep a record", text: "Show a UPI code, then mark the fee as paid." },
+      { title: "Set a limit for each hour", text: "Open or close a slot, and choose how many people can come." },
+    ],
     change: [
       { now: "Fees are tracked in a notebook", then: "Overdue members are at the top of the list" },
       { now: "Asking for money is awkward", then: "A polite reminder is already written" },
       { now: "Everyone turns up at 7 PM", then: "Each hour has a limit" },
     ],
     customerSees: "The page your member books on",
+    real: "Shared records, so members can book from their own phones, and your own UPI ID.",
   },
   {
     slug: "garage-desk",
@@ -144,22 +181,28 @@ export const demos: Demo[] = [
     sector: "Garages",
     audience: "Car garages and service centres",
     pain: "Get repairs approved item by item on the customer's own phone, before work starts.",
-    banner: "Repairs approved on the customer's phone",
+    jobs: ["Answer customers", "Get paid"],
     needs: ["Customers asking for updates", "Disputes over bills"],
     keywords: "garage car repair service workshop estimate approval job card vehicle mechanic bill dispute",
     features: [
       { title: "Damage recorded at check-in", text: "Mark scratches and dents on a drawing of the car, and add photos." },
-      { title: "Approval item by item", text: "The customer opens a link and approves or defers each repair." },
+      { title: "Approval item by item", text: "The customer opens a link and answers each repair: do it, or not now." },
       { title: "A bill with no surprises", text: "Only approved work is added, with GST shown separately." },
       { title: "Service reminders after six months", text: "The app lists which cars are due, with a message ready to send." },
     ],
-    steps: ["Check in the car and mark any damage.", "List the repairs and prices.", "The customer approves on their phone.", "Do the work, collect by UPI and hand over."],
+    steps: [
+      { title: "Mark the damage at check-in", text: "Scratches and dents go on a drawing of the car, with photos." },
+      { title: "Send the estimate", text: "The customer answers each repair on their phone: do it, or not now." },
+      { title: "Bill only what was approved", text: "The total has only the approved work, with GST shown separately." },
+    ],
     change: [
       { now: "Approval is a phone call nobody can prove", then: "The customer's answer to each item is on record" },
       { now: "Old scratches turn into arguments", then: "Damage is marked when the car arrives" },
       { now: "Customers come back only when something breaks", then: "They are reminded when service is due" },
     ],
     customerSees: "The estimate your customer approves",
+    saved: "An estimate you share is kept online for 14 days, so it opens on another phone.",
+    real: "Sign-in for staff, and your own list of repairs and prices.",
   },
   {
     slug: "fleet-pod",
@@ -167,7 +210,7 @@ export const demos: Demo[] = [
     sector: "Transporters",
     audience: "Transporters and fleet owners",
     pain: "Get the signed slip from the driver's phone, and bill the freight the same day.",
-    banner: "Signed slips from the driver's phone",
+    jobs: ["Handle papers", "Get paid"],
     needs: ["Late payments", "Missing papers"],
     keywords: "transport transporter truck lorry fleet logistics driver delivery proof pod lr freight bill challan",
     features: [
@@ -176,13 +219,19 @@ export const demos: Demo[] = [
       { title: "Short or damaged goods stand out", text: "Those trips wait until you have settled them with the customer." },
       { title: "Made for a weak signal", text: "The proof stays on the driver's phone until it reaches the office." },
     ],
-    steps: ["Add the trip and its freight.", "Send the driver a link.", "The driver photographs the signed slip.", "Bill the customer, or call if something is short."],
+    steps: [
+      { title: "Send the driver a link", text: "The driver has no app to install and no login." },
+      { title: "The driver records the delivery", text: "A photo of the slip, the number of packages and a signature." },
+      { title: "Bill it, or call the customer", text: "A complete delivery is ready to bill. If something is short, you are told to call first." },
+    ],
     change: [
       { now: "Slips come back days after the delivery", then: "The office sees the slip within seconds" },
       { now: "Bills wait because the proof is missing", then: "A complete delivery is ready to bill at once" },
       { now: "Shortages come up when payment is due", then: "They are recorded at the customer's door" },
     ],
     customerSees: "The page your driver opens",
+    saved: "A trip you share is kept online for about 24 hours, with the photo and the signature.",
+    real: "Sign-in for the office, and storage that keeps each slip for as long as you need it.",
   },
   {
     slug: "visit-rooster",
@@ -190,22 +239,28 @@ export const demos: Demo[] = [
     sector: "Home services",
     audience: "Technicians, electricians, plumbers and makeup artists",
     pain: "Choose your trade, plan each day's visits, and get a wake-up call before work or money is forgotten.",
-    banner: "One diary for everyone who works at the customer's home",
+    jobs: ["Take bookings", "Get paid"],
     needs: ["Missed appointments", "Late payments", "Chasing people every month"],
     keywords: "ac technician electrician plumber ro water purifier appliance washing machine fridge carpenter cctv lift pest control cleaning painter gardener makeup artist beautician bridal hairdresser henna mehndi photographer amc yearly contract service visit booking home",
     features: [
-      { title: "Made for your trade", text: "Choose from 16 trades. The services, prices, reminders and things to carry change to match." },
+      { title: "The next visit on top", text: "See who is next, how soon, what to carry and the way there. One tap finishes the visit and asks for the money." },
+      { title: "Made for your trade", text: "Choose from 16 trades in the menu. The services, prices, reminders and things to carry change to match." },
       { title: "Your free hours in view", text: "See today's visits with the gaps between them. Tap a gap to fill it. Two visits can't clash." },
       { title: "Wake-up calls", text: "Missed visits, services due again, unpaid advances and money left to collect sit in one list, each with a WhatsApp message ready." },
       { title: "Yearly plans in one go", text: "Set one price, and every visit of the year is booked. You are told before the plan ends." },
     ],
-    steps: ["Choose your trade.", "Add a visit in a free hour.", "Finish the work, add any parts and collect by UPI.", "Follow the wake-up calls to book the next visit."],
+    steps: [
+      { title: "Choose your trade", text: "Services, prices, reminders and things to carry change to match." },
+      { title: "Finish the visit", text: "See what to carry, add any parts and collect the money." },
+      { title: "Follow the wake-up calls", text: "Missed visits, services due and unpaid balances are on one list." },
+    ],
     change: [
       { now: "Visits are kept in your head or a diary", then: "The day is laid out, with free hours marked" },
       { now: "Customers forget the next service, and so do you", then: "You are told a week before it is due" },
       { now: "Small balances are never collected", then: "They stay on your list until they are paid" },
     ],
     customerSees: "The page your customer books on",
+    real: "A shared diary, so customers can book from their own phones.",
   },
   {
     slug: "my-tuition-batches",
@@ -213,7 +268,7 @@ export const demos: Demo[] = [
     sector: "Coaching and tuition",
     audience: "Coaching centres and home tutors",
     pain: "Mark a whole batch in seconds, and see which students need you before they leave.",
-    banner: "Spot the student who is about to leave",
+    jobs: ["Get paid"],
     needs: ["Late payments", "Chasing people every month"],
     keywords: "coaching tuition tutor teacher class batch student attendance test marks progress report fee reminder parent dance music school academy",
     features: [
@@ -222,13 +277,18 @@ export const demos: Demo[] = [
       { title: "Fees without the awkward talk", text: "See who owes what, send a polite reminder and collect by UPI." },
       { title: "Progress parents can see", text: "Send a monthly note with attendance and test marks. Parents have nothing to install." },
     ],
-    steps: ["Paste your list of students.", "Tap who is absent in each class.", "Enter test marks for the batch.", "Message the parents on the attention list."],
+    steps: [
+      { title: "Tap only who is absent", text: "Everyone is present until you tap a name." },
+      { title: "Enter the test marks", text: "Type the whole batch's marks on one page." },
+      { title: "Speak to the right parents", text: "Missed classes, falling marks and late fees are listed with the reason." },
+    ],
     change: [
       { now: "Attendance is called out and written in a register", then: "You tap two names and save" },
       { now: "You learn a student has left when the fee stops", then: "You see the warning signs weeks earlier" },
       { now: "Parents ask how their child is doing", then: "They get a note every month" },
     ],
     customerSees: "The progress page a parent opens",
+    real: "Sign-in for teachers, and parents' consent before children's details are kept online.",
   },
   {
     slug: "property-bingo",
@@ -236,24 +296,31 @@ export const demos: Demo[] = [
     sector: "Real estate",
     audience: "Small property brokers and agents",
     pain: "Paste a customer's message, and see which of your properties suit them and why.",
-    banner: "Every need ticked, best match first",
+    jobs: ["Answer customers"],
     needs: ["Customers asking for updates", "Late payments"],
     keywords: "real estate property broker agent dealer flat house rent sale buy bhk plot office shop brokerage commission site visit listing AI",
     features: [
       { title: "From message to matches", text: "AI reads the budget, area, size and must-haves from a pasted message. You check them, then see the matches." },
       { title: "A reason for every match", text: "Each need gets a tick or a cross, so you can explain why one place comes before another." },
-      { title: "Answers from their phone", text: "Share up to three places. The customer taps what they like or why not, and you see it at once." },
+      { title: "Answers from their phone", text: "Send up to three places. The customer sees one at a time and taps what they like or why not, and you see it at once." },
       { title: "Your owners stay yours", text: "Customers see the area and the photos, never the owner's name, number or exact address." },
       { title: "Works the other way too", text: "Add a property and see which saved customers it suits." },
       { title: "Nothing slips", text: "Visits, brokerage due and properties to confirm again are on one list for the day." },
     ],
-    steps: ["Paste a customer's message.", "Check the needs and compare the best matches.", "Share a shortlist on WhatsApp.", "Plan the visit, close the deal and collect the brokerage."],
+    steps: [
+      { title: "Paste the customer's message", text: "AI reads the budget, area, size and must-haves. You check them first." },
+      { title: "Compare the best matches", text: "Each need gets a tick or a cross, so the reason is clear." },
+      { title: "Plan the visit", text: "Note what the customer said, and the next step follows from it." },
+    ],
     change: [
       { now: "Needs are lost in a long chat", then: "They are saved and matched to every new property" },
       { now: "You send the same photos to everyone", then: "Each customer gets a short list that fits" },
       { now: "You visit, then learn the place is gone", then: "You are told to ask the owner every 14 days" },
     ],
     customerSees: "The shortlist your customer opens",
+    ai: "The message you paste goes to Cloudflare's AI to be read. It can make mistakes, so you check the needs before they are saved. The pictures of homes were also made with AI.",
+    saved: "A shortlist you share is kept online for about 24 hours, without the owners' details.",
+    real: "Sign-in for your staff, and your own photos of each property.",
   },
   {
     slug: "dues-diplomat",
@@ -261,7 +328,7 @@ export const demos: Demo[] = [
     sector: "Payments",
     audience: "Small manufacturers and service firms",
     pain: "See which late payment to follow up first, and what to say, without spoiling the relationship.",
-    banner: "Late payments followed up, politely",
+    jobs: ["Get paid"],
     needs: ["Late payments", "Chasing people every month"],
     keywords: "payment collection overdue bill invoice reminder credit outstanding receivable debtor msmed 45 days samadhaan interest udyam promise follow up supplier AI",
     features: [
@@ -272,13 +339,19 @@ export const demos: Demo[] = [
       { title: "The 45-day law worked out", text: "For registered micro and small firms, see the last day to pay and an estimate of the interest, to check with your CA." },
       { title: "A claim file on one page", text: "Dates, delivery proof, promises and payments, ready to print for your CA or lawyer." },
     ],
-    steps: ["Add the bill and its delivery date.", "Open the first bill on today's list.", "Send the message on WhatsApp.", "Paste the reply, and check what was read."],
+    steps: [
+      { title: "Start with the most urgent bill", text: "Broken promises come first, then the longest wait." },
+      { title: "Paste what the buyer replied", text: "AI picks out a promise, a problem or a payment. You check it before it is saved." },
+      { title: "Send the next message", text: "Gentle, clear or firm, in English, Hindi or Bengali." },
+    ],
     change: [
       { now: "You remember who promised what", then: "Every promise is saved with its date" },
       { now: "Asking for money feels rude, so it waits", then: "A polite message is already written" },
       { now: "Papers are hunted for when a dispute starts", then: "The claim file is ready to print" },
     ],
     customerSees: "The claim file you can print",
+    ai: "The reply you paste goes to Cloudflare's AI to be read. It can misunderstand, so you confirm what it read.",
+    real: "Your own bills, brought in from your accounting software. Your CA should also check the legal dates and the interest.",
   },
 ];
 

@@ -9,7 +9,7 @@ import { indianMobile } from "@/shared/whatsapp";
 import { FEATURES, KINDS, MAX_PHOTO, MAX_PRICE } from "./config";
 import { money, nextId, type Customer, type Deal, type Kind, type Place } from "./logic";
 import { NO_NEEDS, type Draft } from "./needs";
-import { Chips } from "./parts";
+import { Chips, Picture } from "./parts";
 import { edit, store } from "./store";
 
 const FILLED = { required: true, pattern: ".*\\S.*", title: "Please fill this in" };
@@ -24,7 +24,7 @@ function Amount({ name, label, value, required }: { name: string; label: string;
 }
 
 /** Adds a customer, or changes one. `draft` comes from a message the AI has read. */
-export function CustomerForm({ customer, draft, close, saved }: { customer?: Customer; draft?: Draft; close: () => void; saved: (id: number) => void }) {
+export function CustomerForm({ customer, draft, close, saved }: { customer?: Customer; draft?: Draft & { words?: string }; close: () => void; saved: (id: number) => void }) {
   const start = customer ?? draft;
   const needs = start?.needs ?? NO_NEEDS;
   const [deal, setDeal] = useState<Deal>(needs.deal);
@@ -44,7 +44,7 @@ export function CustomerForm({ customer, draft, close, saved }: { customer?: Cus
       saved(customer.id);
     } else {
       let id = 0;
-      store.update((desk) => { id = nextId(desk.customers); return { ...desk, customers: [{ ...facts, id, answers: {}, ignored: [], links: [], visits: [], done: false }, ...desk.customers] }; });
+      store.update((desk) => { id = nextId(desk.customers); return { ...desk, customers: [{ ...facts, words: draft?.words, id, answers: {}, ignored: [], links: [], visits: [], done: false }, ...desk.customers] }; });
       saved(id);
     }
   }
@@ -117,8 +117,7 @@ export function PlaceForm({ place, close, saved }: { place?: Place; close: () =>
         <label className="label">Size in sq ft<input className="field" name="sqft" type="number" inputMode="numeric" min="1" max="100000" required defaultValue={place?.sqft} /></label>
         <Chips label="It has" options={FEATURES} value={features} onChange={setFeatures} />
         <div>
-          {/* eslint-disable-next-line @next/next/no-img-element -- the photo is already small and only on this device */}
-          {photo && <img src={photo} alt="Your photo" className="mb-2 aspect-3/2 w-full rounded-md object-cover" />}
+          {photo && <Picture place={{ id: 0, kind, photo, title: "this place" }} className="mb-2 aspect-3/2 w-full rounded-md" />}
           <label className="btn btn-outline w-full cursor-pointer has-focus-visible:outline-3"><input type="file" accept="image/*" className="sr-only" onChange={choosePhoto} /><Camera aria-hidden className="size-4" />{photo ? "Change the photo" : "Add a photo"}</label>
           {photoError && <p role="alert" className="mt-1 text-sm font-semibold text-late">{photoError}</p>}
           <p className="mt-1 text-sm text-quiet">Without a photo, a drawing is shown.</p>

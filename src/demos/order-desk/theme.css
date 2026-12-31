@@ -1,9 +1,7 @@
-/* A dispatch board: signal yellow and graphite. */
+/* Graphite on light grey. Yellow marks only the stage being looked at. */
 [data-trade="order-desk"] {
   --body-font: var(--font-archivo);
   --display-weight: 750;
-  --masthead: var(--brand-accent);
-  --on-masthead: #1d2224;
   --ink: #1d2224;
   --quiet: #50595d;
   --canvas: #f3f4f3;

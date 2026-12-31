@@ -1,19 +1,13 @@
-/* A cloth-bound cash book: brown cover, white pages and blue ink. */
+/* White pages and brown ink. Rust means late. */
 [data-trade="dues-diplomat"] {
   --body-font: var(--font-plex);
   --display-weight: 600;
-  --masthead: #4a3627;
   --ink: #241c16;
   --quiet: #62584f;
-  --canvas: #f4f4f2;
+  --canvas: #fff;
   --line: #dedbd6;
   --edge: #91877d;
   --late: #8f3d17;
   --radius: 0.375rem;
   --control-radius: 0.375rem;
-
-  .logo {
-    background: #fff;
-    color: #4a3627;
-  }
 }

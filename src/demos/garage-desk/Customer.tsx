@@ -3,9 +3,9 @@
 import { Check, CircleCheck, Clock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { inr } from "@/shared/format";
-import { CORNERS } from "./config";
-import type { Damage } from "./logic";
-import { BillTotal, CarMap, Plate } from "./parts";
+import { MainAction } from "@/shared/ui/AppShell";
+import { bill, type Damage } from "./logic";
+import { BillTotal, CarMap, DamageList, Plate } from "./parts";
 import { readEstimates, sendAnswer, type Estimate } from "./shared";
 
 /** The page a customer opens from the link, on any phone. */
@@ -68,7 +68,6 @@ export function EstimateAnswer({ car, plate, damage, items, approved, garage, se
   const shown = approved ?? choices;
   const chosen = items.filter((_, i) => shown[i]);
   const left = choices.filter((c) => c === null).length;
-  const marks = damage.flatMap((d, i) => (d === "None" ? [] : [`${CORNERS[i]}: ${d.toLowerCase()}`]));
 
   async function submit() {
     setState("sending");
@@ -85,26 +84,24 @@ export function EstimateAnswer({ car, plate, damage, items, approved, garage, se
       {approved && (
         <div role="status" className="mb-4 flex items-center gap-3 rounded-(--radius) bg-emerald-800 p-4 text-white">
           <CircleCheck aria-hidden className="size-8 shrink-0" />
-          <p><strong className="block text-lg font-extrabold">Your answer is with the garage</strong>{chosen.length ? `${garage} will do the work you approved.` : "No work will be done without your approval."}</p>
+          <p><strong className="block text-lg font-extrabold">Your answer is with the garage</strong>{chosen.length ? `${garage} will do the work you chose.` : "No work will be done without your approval."}</p>
         </div>
       )}
-      <div className="card flex items-center gap-5 p-5">
-        <CarMap damage={damage} className="h-36 shrink-0" />
-        <div className="min-w-0">
-          <h1 className="mb-2 text-3xl leading-tight tracking-tight break-words">{car}</h1>
-          <Plate>{plate}</Plate>
-          <p className="mt-3 text-sm text-quiet">{marks.length ? `Marked at check-in. ${marks.join(", ")}.` : "No damage was marked at check-in."}</p>
-        </div>
+      <h1 className="text-2xl leading-tight break-words">Estimate for your {car}</h1>
+      <div className="mt-3 flex items-center gap-5">
+        <CarMap damage={damage} className="h-28 shrink-0" />
+        <div className="grid min-w-0 justify-items-start gap-2"><Plate>{plate}</Plate><DamageList damage={damage} /></div>
       </div>
 
-      <h2 className="mt-6 text-lg font-bold">{approved ? "Your answer" : "Approve only what you want done"}</h2>
+      <h2 className="mt-4 text-lg font-bold">{approved ? "Your answer" : "Choose what you want done"}</h2>
+      {!approved && <p className="text-quiet">Work starts only after you send this.</p>}
       <ul className="card mt-2 divide-y divide-line">
         {items.map((item, i) => (
           <li key={i} className="p-4">
             <div className="flex justify-between gap-4 font-bold"><span className="min-w-0 break-words">{item.name}</span><span>{inr(item.price)}</span></div>
             {approved ? (
               <p className={`mt-1 flex items-center gap-1.5 text-sm font-semibold ${approved[i] ? "text-emerald-800" : "text-quiet"}`}>
-                {approved[i] ? <Check aria-hidden className="size-4" /> : <Clock aria-hidden className="size-4" />}{approved[i] ? "Approved" : "Deferred"}
+                {approved[i] ? <Check aria-hidden className="size-4" /> : <Clock aria-hidden className="size-4" />}{approved[i] ? "Do it" : "Not now"}
               </p>
             ) : (
               <div role="group" aria-label={item.name} className="mt-3 grid grid-cols-2 gap-2">
@@ -114,7 +111,7 @@ export function EstimateAnswer({ car, plate, damage, items, approved, garage, se
                     onClick={() => setChoices(choices.map((c, n) => (n === i ? yes : c)))}
                     className={`btn min-h-12 border-edge bg-surface text-base hover:border-ink ${yes ? "aria-pressed:border-emerald-800 aria-pressed:bg-emerald-800" : "aria-pressed:border-slate-700 aria-pressed:bg-slate-700"} aria-pressed:text-white`}
                   >
-                    {yes ? <Check aria-hidden className="size-4" /> : <Clock aria-hidden className="size-4" />}{yes ? "Approve" : "Defer"}
+                    {yes ? <Check aria-hidden className="size-4" /> : <Clock aria-hidden className="size-4" />}{yes ? "Do it" : "Not now"}
                   </button>
                 ))}
               </div>
@@ -122,18 +119,18 @@ export function EstimateAnswer({ car, plate, damage, items, approved, garage, se
           </li>
         ))}
       </ul>
-      <div className="card mt-4 p-4">
-        <p className="mb-3 font-bold">{chosen.length} of {items.length} items approved</p>
-        <BillTotal items={chosen} />
-        {!approved && (
-          <>
-            <button type="button" className="btn btn-primary mt-4 min-h-12 w-full text-base" disabled={left > 0 || state === "sending"} onClick={submit}>
+      <div className="card mt-4 p-4"><BillTotal items={chosen} /></div>
+      {!approved && (
+        <MainAction>
+          <div className="flex items-center justify-between gap-4">
+            <p className="shrink-0 text-sm text-quiet">{chosen.length} {chosen.length === 1 ? "repair" : "repairs"} with GST<strong className="block text-xl leading-tight font-extrabold text-ink">{inr(bill(chosen).total)}</strong></p>
+            <button type="button" className="btn btn-primary min-h-12 px-4 text-base" disabled={left > 0 || state === "sending"} onClick={submit}>
               {state === "sending" ? "Sending…" : left ? `${left} still to answer` : "Send my answer"}
             </button>
-            {state === "failed" && <p role="alert" className="mt-2 text-sm font-medium text-late">Your answer didn&apos;t go through. Check your internet connection and send it again.</p>}
-          </>
-        )}
-      </div>
+          </div>
+          {state === "failed" && <p role="alert" className="mt-2 text-sm font-medium text-late">Your answer didn&apos;t go through. Check your internet connection and send it again.</p>}
+        </MainAction>
+      )}
     </div>
   );
 }

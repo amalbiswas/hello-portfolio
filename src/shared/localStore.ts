@@ -50,6 +50,17 @@ export function createLocalStore<T>(key: string, parse: (raw: string | null) => 
   };
 }
 
+/** Saves one item of a list in its latest state, and returns the way to take it back. */
+export function put<T extends { id: number }>(store: { update: (change: (list: T[]) => T[]) => void }, item: T): () => void {
+  let before: T | undefined;
+  store.update((list) => list.map((old) => {
+    if (old.id !== item.id) return old;
+    before = old;
+    return item;
+  }));
+  return () => { if (before) put(store, before); };
+}
+
 type Shape = "string" | "number" | "boolean" | ((value: unknown) => boolean) | [Shape] | { [key: string]: Shape };
 
 /** Checks saved data against a shape: a type name, a test, a one-item list or an object of shapes. */

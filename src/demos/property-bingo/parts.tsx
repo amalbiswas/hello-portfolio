@@ -1,6 +1,7 @@
 import { Check, X } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Answer, Cell, Place } from "./logic";
+import { isSamplePicture, SAMPLE_LABEL } from "./store";
 
 const WALLS = [["#d9e6c3", "#5b7a2b"], ["#f4d9c6", "#b4532a"], ["#cfe0ea", "#33657f"], ["#ece0b8", "#86691a"], ["#e3d6e8", "#6f4a80"]];
 
@@ -21,18 +22,27 @@ export function drawing({ id, kind }: Pick<Place, "id" | "kind">): string {
 }
 
 export function Picture({ place, className }: { place: Pick<Place, "id" | "kind" | "photo" | "title">; className: string }) {
-  // eslint-disable-next-line @next/next/no-img-element -- the picture is already small and only on this device
-  return <img src={place.photo || drawing(place)} alt={place.photo ? `Photo of ${place.title}` : ""} className={`object-cover ${className}`} />;
+  return (
+    <span className={`relative block overflow-hidden ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- the picture is already small */}
+      <img src={place.photo || drawing(place)} alt={place.photo ? `Picture of ${place.title}` : ""} loading="lazy" className="size-full object-cover" />
+      <SampleLabel photo={place.photo} />
+    </span>
+  );
 }
 
-/** One stamped square for each need, like a bingo card. */
-export function BingoCard({ cells }: { cells: Cell[] }) {
+export function SampleLabel({ photo }: { photo: string }) {
+  return isSamplePicture(photo) && <span className="absolute top-2 left-2 rounded-md bg-ink/85 px-2 py-0.5 text-xs font-semibold text-white">{SAMPLE_LABEL}</span>;
+}
+
+/** A tick for each need the place meets, and a cross for each it misses. */
+export function Ticks({ cells }: { cells: Cell[] }) {
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-1.5">
+    <ul className="flex flex-wrap gap-1.5">
       {cells.map(({ label, ok }) => (
-        <li key={label} className={`grid min-h-16 content-center justify-items-center gap-0.5 rounded-md border px-1 py-1.5 text-center text-sm leading-tight font-semibold ${ok ? "border-brand bg-brand text-on-brand" : "border-dashed border-late bg-surface text-late"}`}>
-          {ok ? <Check aria-hidden className="size-5" strokeWidth={3} /> : <X aria-hidden className="size-5" strokeWidth={3} />}
-          <span className="sr-only">{ok ? "Yes: " : "No: "}</span><span className="max-w-full break-words">{label}</span>
+        <li key={label} className={`flex items-center gap-1 rounded-md py-1 pr-2 pl-1.5 text-sm leading-tight font-semibold ${ok ? "bg-brand/12 text-[#1d4f20]" : "border border-late/50 text-late"}`}>
+          {ok ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : <X aria-hidden className="size-4 shrink-0" strokeWidth={3} />}
+          <span className="sr-only">{ok ? "Yes: " : "No: "}</span><span className="min-w-0 break-words">{label}</span>
         </li>
       ))}
     </ul>

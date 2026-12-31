@@ -20,6 +20,11 @@ export function standing(member: Member, today: string): Standing {
   return member.paidUntil <= addDays(today, REMIND_DAYS) ? "Due soon" : "Paid";
 }
 
+/** Below 0 when the plan has run out. */
+export function daysLeft(member: Member, today: string): number {
+  return Math.round((Date.parse(member.paidUntil) - Date.parse(today)) / 86_400_000);
+}
+
 export function dues(gym: Gym, member: Member, today: string) {
   const membership = standing(member, today) === "Paid" ? 0 : PLANS[member.plan].fee;
   const sessions = gym.bookings.filter((b) => b.memberId === member.id && b.fee > 0 && !b.paid);
@@ -42,6 +47,17 @@ export function settle(gym: Gym, memberId: number, today: string): Gym {
     members: gym.members.map((m) => (m === member && membership ? { ...m, paidUntil: addMonths(from, PLANS[m.plan].months) } : m)),
     bookings: gym.bookings.map((b) => (b.memberId === memberId ? { ...b, paid: true } : b)),
     payments: [...gym.payments, { id: nextId(gym.payments), memberId, date: today, amount: total, purpose }],
+  };
+}
+
+/** Takes one payment back and keeps everything else that has happened since. */
+export function unsettle(now: Gym, before: Gym, memberId: number): Gym {
+  const paid = nextId(before.payments);
+  return {
+    ...now,
+    members: now.members.map((m) => (m.id === memberId ? before.members.find((old) => old.id === m.id) ?? m : m)),
+    bookings: now.bookings.map((b) => (b.memberId === memberId ? before.bookings.find((old) => old.id === b.id) ?? b : b)),
+    payments: now.payments.filter((p) => p.id !== paid),
   };
 }
 
@@ -89,8 +105,8 @@ export function visitReminder(member: Member, booking: Booking, trainer: string,
 /** Made-up members and trainers. */
 export function sampleGym(today: string): Gym {
   const people: [string, Plan, number][] = [
-    ["Arjun (sample)", "Monthly", -9], ["Priya (sample)", "Quarterly", 3], ["Sameer (sample)", "Monthly", 18], ["Nisha (sample)", "Yearly", 210],
-    ["Vikram (sample)", "Monthly", -2], ["Ayesha (sample)", "Quarterly", 47], ["Rohan (sample)", "Monthly", 5], ["Tanya (sample)", "Monthly", 24],
+    ["Arjun", "Monthly", -9], ["Priya", "Quarterly", 3], ["Sameer", "Monthly", 18], ["Nisha", "Yearly", 210],
+    ["Vikram", "Monthly", -2], ["Ayesha", "Quarterly", 47], ["Rohan", "Monthly", 5], ["Tanya", "Monthly", 24],
   ];
   const morning = TIMES.slice(0, 5);
   const evening = TIMES.slice(5);
@@ -100,9 +116,9 @@ export function sampleGym(today: string): Gym {
     [4, 1, "18:00", 2, true], [8, 2, "19:00", 3, false],
   ];
   const trainers: Trainer[] = [
-    { id: 1, name: "Kabir (sample)", skill: "Strength training", years: 8, fee: 400, times: morning },
-    { id: 2, name: "Leena (sample)", skill: "Weight loss and cardio", years: 5, fee: 350, times: evening },
-    { id: 3, name: "Dev (sample)", skill: "Yoga and mobility", years: 11, fee: 300, times: ["06:00", "07:00", "18:00", "19:00"] },
+    { id: 1, name: "Kabir", skill: "Strength training", years: 8, fee: 400, times: morning },
+    { id: 2, name: "Leena", skill: "Weight loss and cardio", years: 5, fee: 350, times: evening },
+    { id: 3, name: "Dev", skill: "Yoga and mobility", years: 11, fee: 300, times: ["06:00", "07:00", "18:00", "19:00"] },
   ];
   return {
     trainers,

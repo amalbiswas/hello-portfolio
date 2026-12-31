@@ -33,6 +33,9 @@ export function approvedItems(job: Job): Item[] {
   return job.items.filter((i) => i.approved);
 }
 
+/** The car's next step is the garage's own, not the customer's. */
+export const needsYou = (job: Job) => job.stage === "Check-In" || (job.stage === "Estimate Sent" && isAnswered(job));
+
 /** Null when the job can't move yet. Sending an estimate moves it out of Check-In. */
 export function nextStage(job: Job): Stage | null {
   if (job.stage === "Estimate Sent" && isAnswered(job)) return approvedItems(job).length ? "In Bay" : "Ready";
@@ -51,7 +54,7 @@ export function serviceStatus(job: Job, today: string): "Overdue" | "Due soon" |
 }
 
 export function estimateMessage(job: Job, garage: string, link: string): string {
-  return `Hello ${job.customer}, the repair estimate for your ${job.car} (${job.plate}) from ${garage} is ready. Please approve or defer each item here: ${link}`;
+  return `Hello ${job.customer}, the repair estimate for your ${job.car} (${job.plate}) from ${garage} is ready. Please choose what you want done here: ${link}`;
 }
 
 export function readyMessage(job: Job, garage: string, upi: string): string {
@@ -73,16 +76,16 @@ export function serviceMessage(job: Job, garage: string): string {
 /** Made-up cars. "00" is not a real district code, so no plate belongs to anyone. */
 export function sampleJobs(today: string): Job[] {
   const rows: [string, string, number, string, Stage, Damage[], [string, number, boolean | null][], boolean, number | null][] = [
-    ["WB 00 AB 1204", "Maruti Swift", 42150, "Arjun (sample)", "Check-In", ["Scratch", "None", "None", "Dent"], [], false, null],
-    ["WB 00 K 7731", "Hyundai i20", 61800, "Priya (sample)", "Estimate Sent", ["None", "Dent", "None", "None"],
+    ["WB 00 AB 1204", "Maruti Swift", 42150, "Arjun", "Check-In", ["Scratch", "None", "None", "Dent"], [], false, null],
+    ["WB 00 K 7731", "Hyundai i20", 61800, "Priya", "Estimate Sent", ["None", "Dent", "None", "None"],
       [["Full service with oil change", 3500, null], ["Front brake pads", 2400, null], ["Dent repair and paint, one panel", 3200, null], ["Wiper blades", 650, null]], false, null],
-    ["WB 00 CD 0456", "Tata Nexon", 28400, "Sameer (sample)", "In Bay", ["None", "None", "Crack", "None"],
+    ["WB 00 CD 0456", "Tata Nexon", 28400, "Sameer", "In Bay", ["None", "None", "Crack", "None"],
       [["Clutch plate set", 7800, true], ["AC gas refill", 1800, false]], false, null],
-    ["WB 00 M 9023", "Toyota Innova", 98700, "Nisha (sample)", "Ready", ["Scratch", "Scratch", "None", "None"],
+    ["WB 00 M 9023", "Toyota Innova", 98700, "Nisha", "Ready", ["Scratch", "Scratch", "None", "None"],
       [["Full service with oil change", 3500, true], ["Battery", 5200, true]], false, null],
-    ["WB 00 P 3318", "Honda City", 54200, "Vikram (sample)", "Handed over", ["None", "None", "None", "None"], [["Full service with oil change", 3500, true], ["Front brake pads", 2400, false]], true, -200],
-    ["WB 00 EF 6640", "Maruti Baleno", 33900, "Ayesha (sample)", "Handed over", ["None", "None", "None", "Scratch"], [["Full service with oil change", 3500, true]], true, -172],
-    ["WB 00 R 5087", "Mahindra XUV700", 19600, "Rohan (sample)", "Handed over", ["None", "None", "None", "None"], [["Wheel alignment and balancing", 1200, true]], true, -20],
+    ["WB 00 P 3318", "Honda City", 54200, "Vikram", "Handed over", ["None", "None", "None", "None"], [["Full service with oil change", 3500, true], ["Front brake pads", 2400, false]], true, -200],
+    ["WB 00 EF 6640", "Maruti Baleno", 33900, "Ayesha", "Handed over", ["None", "None", "None", "Scratch"], [["Full service with oil change", 3500, true]], true, -172],
+    ["WB 00 R 5087", "Mahindra XUV700", 19600, "Rohan", "Handed over", ["None", "None", "None", "None"], [["Wheel alignment and balancing", 1200, true]], true, -20],
   ];
   return rows.map(([plate, car, km, customer, stage, damage, items, paid, days], i) => ({
     id: i + 1, plate, car, km, customer, phone: "", stage, paid, token: "",
