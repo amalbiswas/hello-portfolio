@@ -150,17 +150,22 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-export function useToast(): [ReactNode, (text: string) => void] {
-  const [text, setText] = useState("");
+export function useToast(): [ReactNode, (text: string, undo?: () => void) => void] {
+  const [{ text, undo }, setToast] = useState<{ text: string; undo?: () => void }>({ text: "" });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const show = useCallback((message: string) => {
+  const show = useCallback((message: string, takeBack?: () => void) => {
     clearTimeout(timer.current);
-    setText(message);
-    timer.current = setTimeout(() => setText(""), 4000);
+    setToast({ text: message, undo: takeBack });
+    timer.current = setTimeout(() => setToast({ text: "" }), takeBack ? 10000 : 4000);
   }, []);
   return [
-    <div key="toast" role="status" className="pointer-events-none fixed inset-x-4 bottom-32 z-50 flex justify-center print:hidden">
-      {text && <p className="rounded-(--control-radius) border border-white/25 bg-[#0f172a] px-4 py-3 text-sm font-semibold text-white shadow-lg">{text}</p>}
+    <div key="toast" role="status" className="pointer-events-none fixed inset-x-4 bottom-(--toast-bottom,8rem) z-50 flex justify-center print:hidden">
+      {text && (
+        <div className="flex items-center gap-2 rounded-(--control-radius) border border-white/25 bg-[#0f172a] px-4 text-sm font-semibold text-white shadow-lg">
+          <p className="py-3">{text}</p>
+          {undo && <button type="button" className="pointer-events-auto -mr-3 min-h-11 px-3 underline underline-offset-4 hover:decoration-2" onClick={() => { undo(); setToast({ text: "" }); }}>Undo</button>}
+        </div>
+      )}
     </div>,
     show,
   ];
