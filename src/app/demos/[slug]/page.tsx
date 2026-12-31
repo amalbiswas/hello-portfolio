@@ -6,7 +6,7 @@ import { DemoApp } from "@/demos/DemoApp";
 import { demos, standaloneDemo } from "@/demos/registry";
 
 // Apps on the new AppShell carry these links in their own menu. Once every app has moved, this bar goes.
-const SLIM = ["order-desk", "ca-doc-bot", "clinic-desk", "gym-desk"];
+const SLIM = ["order-desk", "ca-doc-bot", "clinic-desk", "gym-desk", "quote-engine", "visit-rooster", "property-bingo"];
 
 export const dynamicParams = false;
 

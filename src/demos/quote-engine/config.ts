@@ -1,7 +1,7 @@
 import type { Brand } from "../../shared/brand.ts";
 
 export const defaultConfig: Brand = {
-  companyName: "Sample Precision Works",
+  companyName: "Sample Precision",
   logoMark: "SP",
   primaryColor: "#2563eb",
   accentColor: "#d97706",

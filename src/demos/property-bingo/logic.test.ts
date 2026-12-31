@@ -78,7 +78,7 @@ test("answers from the customer's phone are added once, and the later link wins"
   const linked = { ...tara, links: [{ token: "a", sharedAt: "" }, { token: "b", sharedAt: "" }] };
   const came = [{ token: "b", answers: { 7: "Liked" as const } }, { token: "a", answers: { 7: "Too costly" as const } }];
   const first = takeAnswers([linked, imran], came);
-  assert.deepEqual(first.news, [{ name: "Tara (sample)", placeId: 7, answer: "Liked" }]);
+  assert.deepEqual(first.news, [{ name: "Tara", placeId: 7, answer: "Liked" }]);
   assert.equal(first.customers[1], imran);
   assert.equal(takeAnswers(first.customers, came).news.length, 0);
   assert.ok(linkOpen({ sharedAt: new Date(Date.now() - 23 * 3_600_000).toISOString() }) && !linkOpen({ sharedAt: new Date(Date.now() - 24 * 3_600_000).toISOString() }));

@@ -27,10 +27,11 @@ export function AppShell({ brand, trade, fonts, tabs = [], at, other, extra, onS
   /** The tab to mark when the address is inside a place, such as one order. */
   at?: string;
   /** The other person's screen, such as the patient's. */
-  other: { label: string; hash: string };
+  other?: { label: string; hash: string };
   /** One more choice in the menu. */
   extra?: { label: string; act: () => void };
-  onSample: () => void;
+  /** Left out on a page that a customer opens from a link. */
+  onSample?: () => void;
   children: ReactNode;
 }) {
   const hash = useHash();
@@ -60,7 +61,7 @@ export function AppShell({ brand, trade, fonts, tabs = [], at, other, extra, onS
               ))}
             </nav>
           )}
-          <a href={other.hash || "#"} className="btn btn-outline px-3" aria-label={`${other.label}'s screen`}><ArrowLeftRight aria-hidden className="size-4 max-[23.5rem]:hidden" />{other.label}</a>
+          {other && <a href={other.hash || "#"} className="btn btn-outline px-3" aria-label={`${other.label}'s screen`}><ArrowLeftRight aria-hidden className="size-4 max-[23.5rem]:hidden" />{other.label}</a>}
           <button type="button" aria-label="Menu" aria-haspopup="dialog" className="-mx-2 grid size-11 shrink-0 place-items-center rounded-(--control-radius) hover:bg-ink/10" onClick={() => setMenu(true)}>
             <EllipsisVertical aria-hidden className="size-5" />
           </button>
@@ -83,7 +84,7 @@ export function AppShell({ brand, trade, fonts, tabs = [], at, other, extra, onS
         <Modal title="About this demo" onClose={() => setMenu(false)}>
           <p className="text-quiet">Everything here is made up. Please don&apos;t enter real customer details.</p>
           {extra && <button type="button" className="btn btn-outline mt-4 w-full" onClick={() => { extra.act(); setMenu(false); }}>{extra.label}</button>}
-          <button type="button" className={`btn btn-outline w-full ${extra ? "mt-2" : "mt-4"}`} onClick={() => { onSample(); setMenu(false); }}><RotateCcw aria-hidden className="size-4" />Start again with sample data</button>
+          {onSample && <button type="button" className={`btn btn-outline w-full ${extra ? "mt-2" : "mt-4"}`} onClick={() => { onSample(); setMenu(false); }}><RotateCcw aria-hidden className="size-4" />Start again with sample data</button>}
           {!process.env.NEXT_PUBLIC_STANDALONE_DEMO && (
             <>
               <Link href={`/apps/${trade}`} className="btn btn-outline mt-2 w-full">Read about this app</Link>

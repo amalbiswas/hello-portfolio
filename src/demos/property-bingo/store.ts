@@ -12,7 +12,7 @@ export const store = createLocalStore<Desk>(
   "property-bingo-demo",
   parseAs<Desk>({
     customers: [{
-      id: "number", name: "string", phone: "string", note: "string", answers: isAnswers, ignored: ["string"], done: "boolean",
+      id: "number", name: "string", phone: "string", note: "string", answers: isAnswers, ignored: ["string"], done: "boolean", words: (v) => v === undefined || typeof v === "string",
       needs: { deal: oneOf(["Rent", "Sale"]), kind: oneOf(["", ...KINDS]), bhk: ["number"], sqft: "number", areas: ["string"], budget: "number", must: ["string"] },
       links: [{ token: "string", sharedAt: (v) => typeof v === "string" && !Number.isNaN(Date.parse(v)) }],
       visits: [{ id: "number", placeId: "number", date: isDay, time: (v) => typeof v === "string" && /^\d\d:\d\d$/.test(v), outcome: oneOf(["", ...ANSWERS]) }],
@@ -26,7 +26,15 @@ export const store = createLocalStore<Desk>(
   () => sampleDesk(todayInIndia()),
 );
 
-/** Changes one customer or place in the latest data. */
-export const edit = <K extends "customers" | "places">(list: K, id: number, change: Partial<Desk[K][number]>) =>
-  store.update((desk) => ({ ...desk, [list]: desk[list].map((item) => (item.id === id ? { ...item, ...change } : item)) }));
+export type Toast = (text: string, undo?: () => void) => void;
+
+/** Changes one customer or place in the latest data, and returns the way to take it back. */
+export function edit<K extends "customers" | "places">(list: K, id: number, change: Partial<Desk[K][number]>): () => void {
+  let before: Desk["customers" | "places"][number] | undefined;
+  store.update((desk) => {
+    before = desk[list].find((item) => item.id === id);
+    return { ...desk, [list]: desk[list].map((item) => (item.id === id ? { ...item, ...change } : item)) };
+  });
+  return () => store.update((desk) => ({ ...desk, [list]: desk[list].map((item) => (item.id === id && before ? before : item)) }));
+}
 

@@ -35,7 +35,7 @@ export const demos: Demo[] = [
       { title: "A quotation that looks like your firm", text: "Your name, GSTIN and terms on a clean A4 page, ready to save as a PDF." },
       { title: "Sent on WhatsApp", text: "The message is written with the items and total. You check it and press send." },
     ],
-    steps: ["Paste the enquiry, or enter who is asking.", "Check the items, or tap the parts they want.", "Check the quotation beside the form.", "Save it as a PDF or send it on WhatsApp."],
+    steps: ["Paste the enquiry, or enter who is asking.", "Check the items, or tap the parts they want.", "Tap any line on the quotation to change it.", "Save it as a PDF or send it on WhatsApp."],
     change: [
       { now: "Rates are looked up in old bills and Excel files", then: "Regular parts are saved with their rates" },
       { now: "GST is worked out by hand each time", then: "GST and the total update as you type" },
@@ -194,12 +194,13 @@ export const demos: Demo[] = [
     needs: ["Missed appointments", "Late payments", "Chasing people every month"],
     keywords: "ac technician electrician plumber ro water purifier appliance washing machine fridge carpenter cctv lift pest control cleaning painter gardener makeup artist beautician bridal hairdresser henna mehndi photographer amc yearly contract service visit booking home",
     features: [
-      { title: "Made for your trade", text: "Choose from 16 trades. The services, prices, reminders and things to carry change to match." },
+      { title: "The next visit on top", text: "See who is next, how soon, what to carry and the way there. One tap finishes the visit and asks for the money." },
+      { title: "Made for your trade", text: "Choose from 16 trades in the menu. The services, prices, reminders and things to carry change to match." },
       { title: "Your free hours in view", text: "See today's visits with the gaps between them. Tap a gap to fill it. Two visits can't clash." },
       { title: "Wake-up calls", text: "Missed visits, services due again, unpaid advances and money left to collect sit in one list, each with a WhatsApp message ready." },
       { title: "Yearly plans in one go", text: "Set one price, and every visit of the year is booked. You are told before the plan ends." },
     ],
-    steps: ["Choose your trade.", "Add a visit in a free hour.", "Finish the work, add any parts and collect by UPI.", "Follow the wake-up calls to book the next visit."],
+    steps: ["Choose your trade in the menu.", "Add a visit in a free hour.", "Finish the work, add any parts and collect by UPI.", "Follow the wake-up calls to book the next visit."],
     change: [
       { now: "Visits are kept in your head or a diary", then: "The day is laid out, with free hours marked" },
       { now: "Customers forget the next service, and so do you", then: "You are told a week before it is due" },
@@ -242,7 +243,7 @@ export const demos: Demo[] = [
     features: [
       { title: "From message to matches", text: "AI reads the budget, area, size and must-haves from a pasted message. You check them, then see the matches." },
       { title: "A reason for every match", text: "Each need gets a tick or a cross, so you can explain why one place comes before another." },
-      { title: "Answers from their phone", text: "Share up to three places. The customer taps what they like or why not, and you see it at once." },
+      { title: "Answers from their phone", text: "Send up to three places. The customer sees one at a time and taps what they like or why not, and you see it at once." },
       { title: "Your owners stay yours", text: "Customers see the area and the photos, never the owner's name, number or exact address." },
       { title: "Works the other way too", text: "Add a property and see which saved customers it suits." },
       { title: "Nothing slips", text: "Visits, brokerage due and properties to confirm again are on one list for the day." },

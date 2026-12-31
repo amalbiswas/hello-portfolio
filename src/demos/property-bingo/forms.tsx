@@ -24,7 +24,7 @@ function Amount({ name, label, value, required }: { name: string; label: string;
 }
 
 /** Adds a customer, or changes one. `draft` comes from a message the AI has read. */
-export function CustomerForm({ customer, draft, close, saved }: { customer?: Customer; draft?: Draft; close: () => void; saved: (id: number) => void }) {
+export function CustomerForm({ customer, draft, close, saved }: { customer?: Customer; draft?: Draft & { words?: string }; close: () => void; saved: (id: number) => void }) {
   const start = customer ?? draft;
   const needs = start?.needs ?? NO_NEEDS;
   const [deal, setDeal] = useState<Deal>(needs.deal);
@@ -44,7 +44,7 @@ export function CustomerForm({ customer, draft, close, saved }: { customer?: Cus
       saved(customer.id);
     } else {
       let id = 0;
-      store.update((desk) => { id = nextId(desk.customers); return { ...desk, customers: [{ ...facts, id, answers: {}, ignored: [], links: [], visits: [], done: false }, ...desk.customers] }; });
+      store.update((desk) => { id = nextId(desk.customers); return { ...desk, customers: [{ ...facts, words: draft?.words, id, answers: {}, ignored: [], links: [], visits: [], done: false }, ...desk.customers] }; });
       saved(id);
     }
   }

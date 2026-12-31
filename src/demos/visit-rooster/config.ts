@@ -1,8 +1,8 @@
 import type { Brand } from "../../shared/brand.ts";
 
 export const defaultConfig: Brand & { upiId: string } = {
-  companyName: "Sample Home Services",
-  logoMark: "SH",
+  companyName: "Sample Services",
+  logoMark: "SS",
   primaryColor: "#7a1f4b",
   accentColor: "#f2b01e",
   gstin: "19AAAAA0000A1Z5",
@@ -23,6 +23,9 @@ export const MAX_PRICE = 500000;
 export type Service = { name: string; price: number; hours: number; every: number; carry: string[] };
 /** `advance` is the percentage asked for when a visit is booked. */
 export type Trade = { id: string; name: string; group: string; advance: number; services: Service[] };
+
+/** Brides and birthdays are booked for a date, so these trades say "booking" and see what is coming up. */
+export const forEvents = (trade: Trade) => trade.group === "Beauty and events";
 
 const work = (name: string, price: number, hours: number, every: number, carry: string): Service => ({ name, price, hours, every, carry: carry.split(", ") });
 

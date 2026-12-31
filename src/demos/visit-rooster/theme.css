@@ -1,4 +1,4 @@
-/* Early morning: a plum sky and marigold for whatever needs waking up to. */
+/* Plum, with marigold kept for the reminders. */
 [data-trade="visit-rooster"] {
   --body-font: var(--font-rubik);
   --display-weight: 700;
@@ -11,9 +11,4 @@
   --late: #b3261e;
   --radius: 0.625rem;
   --control-radius: 0.5rem;
-
-  .logo {
-    background: var(--brand-accent);
-    color: #2a1523;
-  }
 }

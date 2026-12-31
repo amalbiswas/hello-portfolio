@@ -1,19 +1,13 @@
-/* A site board by the road: olive green, white and a stamp of orange. */
+/* Leaf green on white, with large pictures and orange for what is still to do. */
 [data-trade="property-bingo"] {
   --body-font: var(--font-figtree);
   --display-weight: 700;
-  --masthead: #2f4a0f;
-  --ink: #1c2412;
-  --quiet: #55604a;
-  --canvas: #f5f7f1;
-  --line: #dbe2d0;
-  --edge: #84917a;
+  --ink: #17231a;
+  --quiet: #526055;
+  --canvas: #f4f8f3;
+  --line: #d9e3d8;
+  --edge: #7f9182;
   --late: #b42318;
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --control-radius: 0.5rem;
-
-  .logo {
-    background: #fff;
-    color: #2f4a0f;
-  }
 }
