@@ -14,7 +14,7 @@ import { NewOrder, OrderList, Papers } from "./Orders";
 import { store } from "./store";
 import "./theme.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", preload: false });
 
 const TABS: Tab[] = [
   { hash: "", label: "Orders", icon: ClipboardList },

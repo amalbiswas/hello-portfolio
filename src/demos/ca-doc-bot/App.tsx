@@ -16,7 +16,7 @@ import { BillList, Register } from "./Register";
 import { store } from "./store";
 import "./theme.css";
 
-const mukta = Mukta({ subsets: ["latin"], weight: ["400", "600", "700", "800"], variable: "--font-mukta" });
+const mukta = Mukta({ subsets: ["latin"], weight: ["400", "600", "700", "800"], variable: "--font-mukta", preload: false });
 
 const TABS: Tab[] = [
   { hash: "", label: "Clients", icon: UsersRound },

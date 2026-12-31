@@ -16,7 +16,7 @@ import { Habits, Timeline } from "./parts";
 import { store } from "./store";
 import "./theme.css";
 
-const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-plex" });
+const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-plex", preload: false });
 
 const TABS = [
   { hash: "", label: "Today", icon: CalendarClock },
