@@ -11,8 +11,12 @@ Need delivery in 10 days. Thanks
 Priya Nair, Demo Fabricators`;
 
 type Read = Pick<Quote, "client" | "company" | "phone" | "gstin" | "delivery"> & {
-  items: { savedPart: number; description: string; qty: string; unit: string; check: string }[];
+  asked: string[];
+  items: { thing: string; closest: number; spec: string; description: string; qty: string; unit: string; check: string }[];
 };
+
+/** "SS304, 4\"" and "4 inches SS 304" both give ss, 304, 4 and inch. */
+const words = (value: string): string[] => value.toLowerCase().replace(/["”″]|\binches\b/g, " inch ").match(/[a-z]+|\d+(\.\d+)?/g) ?? [];
 
 /**
  * Turns the AI's answer into a new quotation, or null when nothing was ordered.
@@ -20,19 +24,27 @@ type Read = Pick<Quote, "client" | "company" | "phone" | "gstin" | "delivery"> &
  */
 export function quoteFromEnquiry(answer: unknown, message: string, today: string, sellerGstin: string): Quote | null {
   const fits = matches(answer, {
-    client: "string", company: "string", phone: "string", gstin: "string", delivery: "string",
-    items: [{ savedPart: "number", description: "string", qty: "string", unit: "string", check: "string" }],
+    client: "string", company: "string", phone: "string", gstin: "string", delivery: "string", asked: ["string"],
+    items: [{ thing: "string", closest: "number", spec: "string", description: "string", qty: "string", unit: "string", check: "string" }],
   });
   if (!fits) throw new Error("The AI sent an answer this page can't use");
   const read = answer as Read;
   if (read.items.length === 0) return null;
+  if (read.items.length < read.asked.length) throw new Error("The AI left out an item");
 
   const plain = message.replace(/(\d),(?=\d)/g, "$1");
-  const items = read.items.slice(0, 20).map((asked, i): Item => {
-    const part = PRESETS[asked.savedPart - 1];
+  const items = read.items.map((asked, i): Item => {
+    // A flange gasket is not a flange: the item's own name, its last word, must be in the saved part's name.
+    const name = words(asked.thing).at(-1)?.replace(/s$/, "");
+    const near = PRESETS[asked.closest - 1];
+    const closest = name && near && words(near.description).includes(name) ? near : undefined;
+    // Only the grade or size the customer wrote can rule a saved part out. One they left out can't.
+    const differs = closest && !words(asked.spec).every((word) => words(closest.description).includes(word));
+    const part = differs ? undefined : closest;
     const qty = Number(asked.qty) > 0 ? String(Number(asked.qty)) : "";
     const checks = [
       asked.check.trim().slice(0, 120).replace(/^./, (first) => first.toUpperCase()).replace(/[^.?!]$/, "$&."),
+      differs && `Asked for ${asked.spec.trim().slice(0, 40)}, but your saved part is ${closest.description}.`,
       !part && "Not in your saved parts, so add a rate.",
       !qty && "No clear quantity in the message.",
       qty && !new RegExp(`(?<![\\d.])${qty.replace(".", "\\.")}(?![\\d]|\\.\\d)`).test(plain) && `The message doesn't say ${qty} in figures.`,
