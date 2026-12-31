@@ -181,6 +181,29 @@ export const demos: Demo[] = [
     ],
     customerSees: "The page your driver opens",
   },
+  {
+    slug: "visit-rooster",
+    title: "VisitRooster",
+    sector: "Home services",
+    audience: "Technicians, electricians, plumbers and makeup artists",
+    pain: "Choose your trade, plan each day's visits, and get a wake-up call before work or money is forgotten.",
+    banner: "One diary for everyone who works at the customer's home",
+    needs: ["Missed appointments", "Late payments", "Chasing people every month"],
+    keywords: "ac technician electrician plumber ro water purifier appliance washing machine fridge carpenter cctv lift pest control cleaning painter gardener makeup artist beautician bridal hairdresser henna mehndi photographer amc yearly contract service visit booking home",
+    features: [
+      { title: "Made for your trade", text: "Choose from 16 trades. The services, prices, reminders and things to carry change to match." },
+      { title: "Your free hours in view", text: "See today's visits with the gaps between them. Tap a gap to fill it. Two visits can't clash." },
+      { title: "Wake-up calls", text: "Missed visits, services due again, unpaid advances and money left to collect sit in one list, each with a WhatsApp message ready." },
+      { title: "Yearly plans in one go", text: "Set one price, and every visit of the year is booked. You are told before the plan ends." },
+    ],
+    steps: ["Choose your trade.", "Add a visit in a free hour.", "Finish the work, add any parts and collect by UPI.", "Follow the wake-up calls to book the next visit."],
+    change: [
+      { now: "Visits are kept in your head or a diary", then: "The day is laid out, with free hours marked" },
+      { now: "Customers forget the next service, and so do you", then: "You are told a week before it is due" },
+      { now: "Small balances are never collected", then: "They stay on your list until they are paid" },
+    ],
+    customerSees: "The page your customer books on",
+  },
 ];
 
 /** Set NEXT_PUBLIC_STANDALONE_DEMO to a demo's slug to show only that demo. */

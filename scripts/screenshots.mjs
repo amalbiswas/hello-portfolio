@@ -20,7 +20,12 @@ const CUSTOMER = {
   "gym-desk": ["", "Member"],
   "garage-desk": ["#customer/2"],
   "fleet-pod": ["#driver/3"],
+  "visit-rooster": ["#customer/1", "AC technician"],
 };
+// Buttons to press before the owner's own pictures.
+const OWNER = { "visit-rooster": ["AC technician"] };
+// `npm run screenshots visit-rooster` retakes one app only.
+const ONLY = process.argv.slice(2);
 
 const profile = await mkdtemp(join(tmpdir(), "shots-"));
 const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--hide-scrollbars", "about:blank"]);
@@ -75,12 +80,12 @@ async function shoot(path, [width, height, deviceScaleFactor], presses = []) {
 }
 
 try {
-  const apps = Object.entries(CUSTOMER);
+  const apps = Object.entries(CUSTOMER).filter(([slug]) => !ONLY.length || ONLY.includes(slug));
   const take = async ([slug, [hash, ...presses]]) => {
     const folder = join("public/shots", slug);
     await mkdir(folder, { recursive: true });
     const [laptop, phone, customer] = await Promise.all([
-      shoot(`/demos/${slug}`, LAPTOP), shoot(`/demos/${slug}`, PHONE), shoot(`/demos/${slug}${hash}`, PHONE, presses),
+      shoot(`/demos/${slug}`, LAPTOP, OWNER[slug]), shoot(`/demos/${slug}`, PHONE, OWNER[slug]), shoot(`/demos/${slug}${hash}`, PHONE, presses),
     ]);
     await Promise.all([
       sharp(laptop).webp({ quality: 82 }).toFile(join(folder, "laptop.webp")),
