@@ -23,4 +23,4 @@ Run `npm test` to check the rules behind each demo. Optional settings are listed
 
 ## Add a demo
 
-Create a folder in `src/demos/`, then add one entry to `src/demos/registry.ts`. A demo can use code from its own folder and `src/shared/` only.
+Create a folder in `src/demos/`, then add one entry to `src/demos/registry.ts`. A demo can use code from its own folder and `src/shared/` only. Its look goes in its own `theme.css`, and the drawings that set it apart go in `parts.tsx`.

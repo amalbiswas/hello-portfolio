@@ -25,19 +25,17 @@ export function DemoGrid() {
           </button>
         ))}
       </div>
-      <ul className="mt-8 grid gap-12">
+      <ul className="mt-8 grid gap-x-8 gap-y-14 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((demo) => (
-          <li key={demo.slug} className="group grid items-center gap-5 md:grid-cols-2 md:gap-12">
-            <div className="md:group-even:order-2"><DemoPreview slug={demo.slug} /></div>
-            <div>
-              <h3 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{demo.title}</h3>
-              <p className="mt-1 font-semibold text-quiet">For {demo.audience.toLowerCase().replace("ca firms", "CA firms")}</p>
-              <p className="mt-3 max-w-md text-lg">{demo.pain}</p>
-              <ul className="mt-3 list-disc pl-5 text-quiet">
-                {demo.chips.map((chip) => <li key={chip}>{chip}</li>)}
-              </ul>
-              <Link href={`/demos/${demo.slug}`} className="btn mt-5 bg-ink text-white hover:bg-slate-700">Open {demo.title}</Link>
-            </div>
+          <li key={demo.slug} className="group relative">
+            <DemoPreview slug={demo.slug} />
+            <h3 className="mt-5 text-3xl font-extrabold tracking-tight">
+              <Link href={`/demos/${demo.slug}`} className="decoration-4 underline-offset-4 group-hover:underline after:absolute after:inset-0">{demo.title}</Link>
+            </h3>
+            <p className="mt-2 max-w-md text-lg">{demo.pain}</p>
+            <ul className="mt-3 list-disc pl-5 text-quiet">
+              {demo.chips.map((chip) => <li key={chip}>{chip}</li>)}
+            </ul>
           </li>
         ))}
       </ul>

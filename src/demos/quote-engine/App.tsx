@@ -1,6 +1,7 @@
 "use client";
 
 import { FilePlus2, FileDown, MessageCircle, Plus, Trash2 } from "lucide-react";
+import { Saira_Semi_Condensed } from "next/font/google";
 import { useState, type InputHTMLAttributes } from "react";
 import type { Brand } from "@/shared/brand";
 import { formatDate, inr, todayInIndia } from "@/shared/format";
@@ -9,6 +10,10 @@ import { DemoShell, EmptyState, Segmented, useToast } from "@/shared/ui/kit";
 import { indianMobile, whatsappLink } from "@/shared/whatsapp";
 import { defaultConfig, PRESETS, UNITS } from "./config";
 import { amount, blankQuote, isGstin, quoteMessage, sampleQuote, totals, validUntil, type Item, type Quote } from "./logic";
+import { PartDrawing } from "./parts";
+import "./theme.css";
+
+const saira = Saira_Semi_Condensed({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-saira" });
 
 const store = createLocalStore<Quote>(
   "quote-engine-demo",
@@ -59,7 +64,8 @@ export default function QuoteEngine({ config = defaultConfig }: { config?: Brand
   return (
     <DemoShell
       brand={config}
-      headerColor="#1e293b"
+      trade="quote-engine"
+      fonts={`${saira.variable} font-medium`}
       tagline="Quotation workbench"
       onSample={() => {
         store.reset();
@@ -75,8 +81,8 @@ export default function QuoteEngine({ config = defaultConfig }: { config?: Brand
       }
     >
       <h1 className="sr-only">Quotation {quote.number}</h1>
-      <div className="grid gap-6 pb-36 sm:pb-24 lg:grid-cols-2 lg:items-start print:block print:p-0">
-        <div className={`grid gap-4 print:hidden ${tab === "build" ? "" : "max-lg:hidden"}`}>
+      <div className="grid gap-6 pb-36 sm:pb-24 lg:grid-cols-2 lg:items-start 2xl:grid-cols-[1.9fr_1fr] print:block print:p-0">
+        <div className={`grid items-start gap-4 2xl:grid-cols-[1fr_1.4fr] print:hidden ${tab === "build" ? "" : "max-lg:hidden"}`}>
           <Builder quote={quote} change={change} clear={() => store.set(blankQuote(todayInIndia()))} />
         </div>
         <div className={`lg:sticky lg:top-4 print:static print:block ${tab === "preview" ? "" : "max-lg:hidden"}`}>
@@ -84,11 +90,11 @@ export default function QuoteEngine({ config = defaultConfig }: { config?: Brand
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white shadow-[0_-4px_12px_rgb(15_23_42/0.06)] print:hidden">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 lg:px-6">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-white bg-[#0b2350] text-white print:hidden">
+        <div className="mx-auto flex max-w-[120rem] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 lg:px-8">
           <p className="flex items-baseline gap-2 max-sm:w-full max-sm:justify-between">
-            <span className="text-sm font-semibold text-quiet">Grand total</span>
-            <strong className="text-2xl font-extrabold tracking-tight">{inr(total)}</strong>
+            <span className="text-sm font-semibold">Grand total</span>
+            <strong className="text-3xl font-extrabold tracking-tight">{inr(total)}</strong>
           </p>
           <div className="flex gap-2 max-sm:w-full">
             <button type="button" className="btn btn-outline max-sm:flex-1 max-sm:px-2" onClick={download}><FileDown aria-hidden className="size-4 max-sm:hidden" />Download PDF</button>
@@ -122,7 +128,7 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
     <>
       <section aria-labelledby="customer" className="card p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 id="customer" className="font-bold">Customer</h2>
+          <h2 id="customer" className="text-xl font-bold">Customer</h2>
           <button type="button" className="btn btn-outline" onClick={clear}><FilePlus2 aria-hidden className="size-4" />New quote</button>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -141,15 +147,16 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
         </div>
       </section>
 
-      <section aria-labelledby="items" className="card min-w-0 p-4 sm:p-5">
-        <h2 id="items" className="font-bold">Items</h2>
-        <div role="group" aria-label="Quick add preset part" className="mt-2 mb-4 flex flex-wrap gap-2">
+      <section aria-labelledby="items" className="card min-w-0 p-4 sm:p-5 2xl:col-start-2 2xl:row-span-2 2xl:row-start-1">
+        <h2 id="items" className="text-xl font-bold">Items</h2>
+        <div role="group" aria-label="Quick add preset part" className="mt-2 mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {PRESETS.map((preset) => (
             <button
               key={preset.description} type="button" onClick={() => add(preset)}
-              className="btn shrink-0 rounded-full border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+              className="blueprint group grid min-w-0 content-between p-2 text-left text-sm font-semibold hover:bg-[#1a51ad]"
             >
-              <Plus aria-hidden className="size-4" />{preset.description.split(",")[0]}
+              <PartDrawing name={preset.description} className="w-full" />
+              <span className="mt-1 flex items-start gap-1 leading-tight"><Plus aria-hidden className="size-4 shrink-0" />{preset.description.split(",")[0]}</span>
             </button>
           ))}
         </div>
@@ -158,7 +165,9 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
         ) : (
           <ul className="grid gap-3">
             {quote.items.map((item, i) => (
-              <li key={item.id} className="rounded-xl border border-line bg-slate-50 p-3">
+              <li key={item.id} className="grid border-2 border-ink sm:grid-cols-[8.5rem_1fr]">
+                <div className="blueprint grid place-items-center p-3"><PartDrawing name={item.description} className="w-28 sm:w-full" /></div>
+                <div className="min-w-0 p-3">
                 <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <legend className="sr-only">Item {i + 1}</legend>
                   <Field wide label="Description" value={item.description} onChange={(e) => edit(item.id, { description: e.target.value })} />
@@ -174,12 +183,13 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
                 </fieldset>
                 <div className="mt-2 flex items-center justify-between">
                   <button
-                    type="button" aria-label={`Remove item ${i + 1}`} className="btn px-3 text-late hover:bg-rose-50"
+                    type="button" aria-label={`Remove item ${i + 1}`} className="btn px-3 text-late hover:bg-late/10"
                     onClick={() => change({ items: quote.items.filter((other) => other.id !== item.id) })}
                   >
                     <Trash2 aria-hidden className="size-4" />Remove
                   </button>
                   <p className="font-bold"><span className="mr-2 text-sm font-medium text-quiet">Amount</span>{inr(amount(item))}</p>
+                </div>
                 </div>
               </li>
             ))}
@@ -189,7 +199,7 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
       </section>
 
       <section aria-labelledby="terms" className="card p-4 sm:p-5">
-        <h2 id="terms" className="mb-3 font-bold">Tax and terms</h2>
+        <h2 id="terms" className="mb-3 text-xl font-bold">Tax and terms</h2>
         <Segmented
           label="GST type" value={quote.interState ? "inter" : "intra"} onChange={(v) => change({ interState: v === "inter" })}
           options={[{ value: "intra", label: "Same state" }, { value: "inter", label: "Other state" }]}
@@ -207,7 +217,7 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
 function Sheet({ quote, brand }: { quote: Quote; brand: Brand }) {
   const { subtotal, taxes, total } = totals(quote);
   return (
-    <article aria-label="Quotation preview" className="flex aspect-[1/1.414] flex-col rounded-sm border border-line bg-white p-5 text-[13px] shadow-lg sm:p-8 print:aspect-auto print:border-0 print:p-0 print:shadow-none">
+    <article aria-label="Quotation preview" className="flex aspect-[1/1.414] flex-col border border-line bg-surface p-5 text-[0.8125rem] shadow-[0.5rem_0.5rem_0_rgb(4_20_54/0.45)] sm:p-8 print:aspect-auto print:border-0 print:p-0 print:shadow-none">
       <header className="flex items-start justify-between gap-4 border-b-4 border-brand pb-4">
         <div className="min-w-0">
           <p className="text-lg leading-tight font-extrabold">{brand.companyName}</p>
@@ -229,7 +239,7 @@ function Sheet({ quote, brand }: { quote: Quote; brand: Brand }) {
 
       <table className="mt-5 w-full table-fixed">
         <thead>
-          <tr className="border-y border-slate-300 bg-slate-100 text-left print:bg-transparent">
+          <tr className="border-y border-edge bg-slate-100 text-left print:bg-transparent">
             <th className="w-[42%] p-2 font-bold">Item</th>
             <th className="py-2 text-right font-bold">Qty</th>
             <th className="py-2 pl-1 text-right font-bold">Rate</th>
@@ -263,7 +273,7 @@ function Sheet({ quote, brand }: { quote: Quote; brand: Brand }) {
           {quote.delivery && <p>Delivery: {quote.delivery}</p>}
           <p>Valid until {validUntil(quote)}</p>
         </div>
-        <p className="shrink-0 border-t border-slate-400 pt-1 text-quiet">Authorised signatory</p>
+        <p className="shrink-0 border-t border-edge pt-1 text-quiet">Authorised signatory</p>
       </footer>
     </article>
   );

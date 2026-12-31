@@ -127,7 +127,7 @@ export function Street() {
   return (
     <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Shops you can step into">
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-22 border-t-8 border-stone-500 bg-stone-700 max-lg:hidden" />
-      <ul className="relative mx-auto flex w-max max-w-6xl lg:w-full">
+      <ul className="relative mx-auto flex w-max lg:w-full lg:max-w-[96rem]">
         {demos.map((demo) => (
           <li key={demo.slug} className="w-52 shrink-0 lg:w-1/6">
             <Link href={`/demos/${demo.slug}`} className="group block -outline-offset-4">
