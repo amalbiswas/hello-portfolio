@@ -1,10 +1,21 @@
 export type Demo = {
   slug: string;
   title: string;
+  /** The category it is filed under. */
   sector: string;
   audience: string;
   pain: string;
-  chips: string[];
+  /** Short line on its tile in the catalogue. */
+  banner: string;
+  /** Business problems it solves, for the shortcuts under the search box. */
+  needs: string[];
+  /** Other words an owner might search for. */
+  keywords: string;
+  features: { title: string; text: string }[];
+  steps: string[];
+  change: { now: string; then: string }[];
+  /** What the picture of the customer's side shows. */
+  customerSees: string;
 };
 
 export const demos: Demo[] = [
@@ -12,9 +23,24 @@ export const demos: Demo[] = [
     slug: "quote-engine",
     title: "Quote Engine",
     sector: "Manufacturing",
-    audience: "Workshops",
+    audience: "Workshops and fabricators",
     pain: "Turn a raw enquiry into a branded GST quotation in about two minutes.",
-    chips: ["GST quotation as a PDF", "Sharing on WhatsApp", "Saved items with HSN codes"],
+    banner: "GST quotations while the buyer is still on the phone",
+    needs: ["Slow quotations"],
+    keywords: "quote quotation estimate enquiry cnc machine shop fabrication hsn pdf invoice price leads",
+    features: [
+      { title: "Your regular parts, one tap away", text: "Saved parts fill in the description, HSN code, unit and rate." },
+      { title: "GST worked out for you", text: "Choose same state or other state, and CGST, SGST or IGST is added correctly." },
+      { title: "A quotation that looks like your firm", text: "Your name, GSTIN and terms on a clean A4 page, ready to save as a PDF." },
+      { title: "Sent on WhatsApp", text: "The message is written with the items and total. You check it and press send." },
+    ],
+    steps: ["Enter who is asking.", "Tap the parts they want and set the quantities.", "Check the quotation beside the form.", "Save it as a PDF or send it on WhatsApp."],
+    change: [
+      { now: "Rates are looked up in old bills and Excel files", then: "Regular parts are saved with their rates" },
+      { now: "GST is worked out by hand each time", then: "GST and the total update as you type" },
+      { now: "The quotation goes out in the evening", then: "It goes out during the call" },
+    ],
+    customerSees: "The quotation your buyer receives",
   },
   {
     slug: "order-desk",
@@ -22,39 +48,114 @@ export const demos: Demo[] = [
     sector: "Manufacturing",
     audience: "Factories and wholesalers",
     pain: "Know where every order stands, and stop trucks leaving without their papers.",
-    chips: ["Progress of every order", "Paper check before dispatch", "Status page for the buyer"],
+    banner: "Every order and its dispatch papers on one board",
+    needs: ["Missing papers", "Customers asking for updates"],
+    keywords: "order dispatch e-way bill challan test certificate wholesale trader delivery status tracking transport logistics",
+    features: [
+      { title: "One board for all orders", text: "Each order sits under its stage, from confirmed to delivered. Late ones stand out." },
+      { title: "A paper check before dispatch", text: "The app lists what is missing before an order leaves, such as the e-way bill or test certificate." },
+      { title: "A status page for the buyer", text: "Send a link and the buyer sees the progress and which papers are ready." },
+      { title: "Fits making or trading", text: "Switch between manufacturer and wholesaler to see the right stages and papers." },
+    ],
+    steps: ["Add the order and its due date.", "Move it along as work is done.", "Mark each paper as it is ready.", "Dispatch, and send the buyer an update."],
+    change: [
+      { now: "Order status lives in a register and people's heads", then: "Anyone can see it on the board" },
+      { now: "A missing paper is found at the check post", then: "It is found before the truck is loaded" },
+      { now: "Buyers phone to ask where the order is", then: "They open a link" },
+    ],
+    customerSees: "The status page your buyer opens",
   },
   {
     slug: "ca-doc-bot",
     title: "CA Document Desk",
-    sector: "CA & Finance",
-    audience: "CA firms",
+    sector: "CA and tax",
+    audience: "CA firms and tax consultants",
     pain: "See which clients still owe GST papers, and chase each one with a tap.",
-    chips: ["Filing status of every client", "Reminders on WhatsApp", "Upload page for clients"],
+    banner: "Know who hasn't sent their GST papers yet",
+    needs: ["Missing papers", "Chasing people every month"],
+    keywords: "chartered accountant gst gstr return filing itr documents bills reminder client tax compliance",
+    features: [
+      { title: "Every client's status at a glance", text: "See who is pending, who has sent everything and whose return is filed." },
+      { title: "Reminders that name the papers", text: "Each WhatsApp message lists exactly what that client still has to send." },
+      { title: "An upload page without a login", text: "Clients take a photo of the bill or choose a PDF from their phone." },
+      { title: "The next due date in view", text: "The days left to the next GST date are always at the top." },
+    ],
+    steps: ["Open the filing month.", "Filter to clients with papers pending.", "Send each one a reminder with their upload link.", "Mark the return as filed."],
+    change: [
+      { now: "Staff call clients one by one before the 11th", then: "They send a ready message to each pending client" },
+      { now: "Bills arrive across WhatsApp, email and paper", then: "They arrive on one page, sorted by type" },
+      { now: "Someone keeps an Excel sheet of who has sent what", then: "The register updates when a client uploads" },
+    ],
+    customerSees: "The upload page your client opens",
   },
   {
     slug: "clinic-desk",
     title: "Clinic Desk",
-    sector: "Clinics & Salons",
-    audience: "Clinics and salons",
+    sector: "Clinics and salons",
+    audience: "Clinics, dentists and salons",
     pain: "Run the day's queue, cut no-shows and collect advances by UPI.",
-    chips: ["The day's queue", "Advance payment by UPI", "Booking by patients"],
+    banner: "A full appointment book with fewer no-shows",
+    needs: ["Missed appointments", "Late payments"],
+    keywords: "doctor dentist appointment booking patient queue reception salon parlour slot reminder upi advance",
+    features: [
+      { title: "The whole day on one page", text: "Free, booked, arrived and completed slots each have their own colour." },
+      { title: "Patients book for themselves", text: "They choose the treatment, day and time. Taken slots can't be picked." },
+      { title: "Advances by UPI", text: "Show a QR code at the desk or send the payment link." },
+      { title: "Reminders the day before", text: "A WhatsApp message with the time and treatment, ready to send." },
+    ],
+    steps: ["The patient picks a time.", "They pay an advance by UPI.", "Reception sends a reminder.", "Mark them as arrived, then completed."],
+    change: [
+      { now: "Bookings are taken by phone and written in a diary", then: "Patients book their own slot" },
+      { now: "People forget, and the chair stays empty", then: "They get a reminder and have paid an advance" },
+      { now: "Reception flips pages to find a free time", then: "Free slots are visible at once" },
+    ],
+    customerSees: "The booking page your patient uses",
   },
   {
     slug: "gym-desk",
     title: "Gym Desk",
-    sector: "Gyms",
-    audience: "Local gyms",
+    sector: "Gyms and fitness",
+    audience: "Gyms and fitness studios",
     pain: "Collect fees on time, and let members book their own slots and trainers.",
-    chips: ["Fee tracking and reminders", "Trainer profiles and booking", "Slots you open and close"],
+    banner: "Fees collected on time, slots booked by members",
+    needs: ["Late payments", "Chasing people every month"],
+    keywords: "gym fitness yoga studio membership fee trainer slot renewal reminder upi",
+    features: [
+      { title: "Who owes what, today", text: "Overdue, due soon and paid-up members are counted and listed for you." },
+      { title: "Fee reminders in one tap", text: "The WhatsApp message has the plan, the date and the amount." },
+      { title: "Slots you control", text: "Open or close an hour and set how many people can come." },
+      { title: "Trainer profiles and booking", text: "Members see each trainer's speciality, fee and free hours." },
+    ],
+    steps: ["Add members and their plans.", "Check who is overdue.", "Send a reminder or collect by UPI.", "Members book their own hour and trainer."],
+    change: [
+      { now: "Fees are tracked in a notebook", then: "Overdue members are at the top of the list" },
+      { now: "Asking for money is awkward", then: "A polite reminder is already written" },
+      { now: "Everyone turns up at 7 PM", then: "Each hour has a limit" },
+    ],
+    customerSees: "The page your member books on",
   },
   {
     slug: "garage-desk",
     title: "Garage Desk",
     sector: "Garages",
-    audience: "Car garages",
+    audience: "Car garages and service centres",
     pain: "Get repairs approved item by item on the customer's own phone, before work starts.",
-    chips: ["Damage photos at check-in", "Repair approval by link", "Six-month service reminders"],
+    banner: "Repairs approved on the customer's phone",
+    needs: ["Customers asking for updates", "Disputes over bills"],
+    keywords: "garage car repair service workshop estimate approval job card vehicle mechanic bill dispute",
+    features: [
+      { title: "Damage recorded at check-in", text: "Mark scratches and dents on a drawing of the car, and add photos." },
+      { title: "Approval item by item", text: "The customer opens a link and approves or defers each repair." },
+      { title: "A bill with no surprises", text: "Only approved work is added, with GST shown separately." },
+      { title: "Service reminders after six months", text: "The app lists which cars are due, with a message ready to send." },
+    ],
+    steps: ["Check in the car and mark any damage.", "List the repairs and prices.", "The customer approves on their phone.", "Do the work, collect by UPI and hand over."],
+    change: [
+      { now: "Approval is a phone call nobody can prove", then: "The customer's answer to each item is on record" },
+      { now: "Old scratches turn into arguments", then: "Damage is marked when the car arrives" },
+      { now: "Customers come back only when something breaks", then: "They are reminded when service is due" },
+    ],
+    customerSees: "The estimate your customer approves",
   },
 ];
 

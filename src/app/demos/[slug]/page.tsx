@@ -25,10 +25,10 @@ export default async function DemoPage({ params }: PageProps<"/demos/[slug]">) {
   return (
     <>
       <nav aria-label="Portfolio" className="bg-ink px-4 text-white lg:px-8 print:hidden">
-        <Link href="/" className="mx-auto flex min-h-11 max-w-[120rem] items-center gap-2 text-sm font-semibold hover:underline">
-          <ArrowLeft aria-hidden className="size-4" />
-          All demos
-        </Link>
+        <div className="mx-auto flex max-w-[120rem] items-center justify-between gap-4 text-sm font-semibold">
+          <Link href={`/apps/${slug}`} className="flex min-h-11 items-center gap-2 hover:underline"><ArrowLeft aria-hidden className="size-4" />About {demo.title}</Link>
+          <Link href={`/apps/${slug}#talk`} className="flex min-h-11 items-center text-right underline underline-offset-4 hover:decoration-2">Get this for your business</Link>
+        </div>
       </nav>
       <DemoApp slug={slug} />
     </>

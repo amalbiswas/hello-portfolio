@@ -3,7 +3,7 @@ import type { Brand } from "../../shared/brand.ts";
 export const defaultConfig: Brand & { upiId: string } = {
   companyName: "Sample Auto Garage",
   logoMark: "SA",
-  primaryColor: "#c9241c",
+  primaryColor: "#b3201a",
   accentColor: "#ffe15c",
   gstin: "19AAAAA0000A1Z5",
   whatsappNumber: "",

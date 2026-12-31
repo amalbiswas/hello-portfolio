@@ -1,8 +1,9 @@
 import type { Status } from "./logic";
 
-const INK: Record<Status, string> = { Pending: "text-[#8a4b00]", Overdue: "text-[#b3121d]", Received: "text-[#1c4fa0]", Filed: "text-[#0b6b3a]" };
+const TONES: Record<Status, string> = {
+  Pending: "bg-amber-100 text-amber-900", Overdue: "bg-rose-100 text-rose-800", Received: "bg-sky-100 text-sky-900", Filed: "bg-emerald-100 text-emerald-900",
+};
 
-/** The key makes a changed status stamp itself onto the page again. */
-export function Stamp({ status }: { status: Status }) {
-  return <span key={status} className={`stamp ${status === "Filed" ? "stamp-down" : ""} ${INK[status]}`}>{status}</span>;
+export function StatusPill({ status }: { status: Status }) {
+  return <span className={`pill ${TONES[status]}`}>{status}</span>;
 }

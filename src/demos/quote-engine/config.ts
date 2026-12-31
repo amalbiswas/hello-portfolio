@@ -3,8 +3,8 @@ import type { Brand } from "../../shared/brand.ts";
 export const defaultConfig: Brand = {
   companyName: "Sample Precision Works",
   logoMark: "SP",
-  primaryColor: "#123f8c",
-  accentColor: "#ffffff",
+  primaryColor: "#2563eb",
+  accentColor: "#d97706",
   gstin: "19AAAAA0000A1Z5",
   whatsappNumber: "",
 };

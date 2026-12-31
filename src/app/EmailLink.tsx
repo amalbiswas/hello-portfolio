@@ -22,7 +22,7 @@ export function EmailLink() {
       >
         <Mail aria-hidden className="size-6" />Click here to send an email
       </button>
-      <p role="status" className="text-emerald-50">{clicked && "If your email app didn't open, please use the form on this page."}</p>
+      <p role="status" className="text-slate-300">{clicked && "If your email app didn't open, please use the form on this page."}</p>
     </>
   );
 }
