@@ -21,7 +21,7 @@ export type Demo = {
 export const demos: Demo[] = [
   {
     slug: "quote-engine",
-    title: "Quote Engine",
+    title: "QuotePounce",
     sector: "Manufacturing",
     audience: "Workshops and fabricators",
     pain: "Turn a raw enquiry into a branded GST quotation in about two minutes.",
@@ -44,7 +44,7 @@ export const demos: Demo[] = [
   },
   {
     slug: "order-desk",
-    title: "Order Desk",
+    title: "DispatchShout",
     sector: "Manufacturing",
     audience: "Factories and wholesalers",
     pain: "Know where every order stands, and stop trucks leaving without their papers.",
@@ -67,7 +67,7 @@ export const demos: Demo[] = [
   },
   {
     slug: "ca-doc-bot",
-    title: "CA Document Desk",
+    title: "FilingNudge",
     sector: "CA and tax",
     audience: "CA firms and tax consultants",
     pain: "See which clients still owe GST papers, and chase each one with a tap.",
@@ -90,7 +90,7 @@ export const demos: Demo[] = [
   },
   {
     slug: "clinic-desk",
-    title: "Clinic Desk",
+    title: "ClinicFullHouse",
     sector: "Clinics and salons",
     audience: "Clinics, dentists and salons",
     pain: "Run the day's queue, cut no-shows and collect advances by UPI.",
@@ -113,7 +113,7 @@ export const demos: Demo[] = [
   },
   {
     slug: "gym-desk",
-    title: "Gym Desk",
+    title: "MemberEncore",
     sector: "Gyms and fitness",
     audience: "Gyms and fitness studios",
     pain: "Collect fees on time, and let members book their own slots and trainers.",
@@ -136,7 +136,7 @@ export const demos: Demo[] = [
   },
   {
     slug: "garage-desk",
-    title: "Garage Desk",
+    title: "RepairNudge",
     sector: "Garages",
     audience: "Car garages and service centres",
     pain: "Get repairs approved item by item on the customer's own phone, before work starts.",
