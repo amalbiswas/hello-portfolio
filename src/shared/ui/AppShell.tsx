@@ -17,15 +17,19 @@ export type Tab = {
 };
 
 /** One slim bar on top, with the app's places at the bottom of a phone and in the bar on a laptop. */
-export function AppShell({ brand, trade, fonts, tabs = [], other, onSample, children }: {
+export function AppShell({ brand, trade, fonts, tabs = [], at, other, extra, onSample, children }: {
   brand: Brand;
   /** The demo's slug. It also picks the look in the demo's theme.css. */
   trade: string;
   /** Class names from next/font. */
   fonts: string;
   tabs?: Tab[];
+  /** The tab to mark when the address is inside a place, such as one order. */
+  at?: string;
   /** The other person's screen, such as the patient's. */
   other: { label: string; hash: string };
+  /** One more choice in the menu. */
+  extra?: { label: string; act: () => void };
   onSample: () => void;
   children: ReactNode;
 }) {
@@ -37,7 +41,7 @@ export function AppShell({ brand, trade, fonts, tabs = [], other, onSample, chil
     <div
       data-trade={trade}
       data-shell="slim"
-      style={{ "--brand-primary": brand.primaryColor, "--brand-accent": brand.accentColor, "--toast-bottom": "9.5rem" } as CSSProperties}
+      style={{ "--brand-primary": brand.primaryColor, "--brand-accent": brand.accentColor, "--tabs": tabs.length ? "4rem" : "0rem", "--toast-bottom": "calc(var(--tabs) + 5.5rem)" } as CSSProperties}
       className={`trade flex min-h-dvh flex-col bg-canvas text-ink print:bg-white ${fonts}`}
     >
       <header className="sticky top-0 z-30 border-b border-line bg-surface print:hidden">
@@ -50,7 +54,7 @@ export function AppShell({ brand, trade, fonts, tabs = [], other, onSample, chil
           {tabs.length > 0 && (
             <nav aria-label="Places" className="flex gap-1 self-stretch max-lg:hidden">
               {tabs.filter((tab) => !tab.phoneOnly).map(({ hash: to, label, icon: Icon }) => (
-                <a key={to} href={to || "#"} aria-current={hash === to ? "page" : undefined} className="flex items-center gap-2 border-b-3 border-transparent px-4 font-semibold text-quiet hover:text-ink aria-[current]:border-brand aria-[current]:text-ink">
+                <a key={to} href={to || "#"} aria-current={(at ?? hash) === to ? "page" : undefined} className="flex items-center gap-2 border-b-3 border-transparent px-4 font-semibold text-quiet hover:text-ink aria-[current]:border-brand aria-[current]:text-ink">
                   <Icon aria-hidden className="size-5" />{label}
                 </a>
               ))}
@@ -68,7 +72,7 @@ export function AppShell({ brand, trade, fonts, tabs = [], other, onSample, chil
       {tabs.length > 0 && (
         <nav aria-label="Places" className="bottom-0 z-30 flex h-16 tall:sticky border-t border-line bg-surface lg:hidden print:hidden">
           {tabs.map(({ hash: to, label, icon: Icon }) => (
-            <a key={to} href={to || "#"} aria-current={hash === to ? "page" : undefined} className="-mt-px flex flex-1 flex-col items-center justify-center gap-1 border-t-3 border-transparent text-sm font-semibold text-quiet aria-[current]:border-brand aria-[current]:text-ink">
+            <a key={to} href={to || "#"} aria-current={(at ?? hash) === to ? "page" : undefined} className="-mt-px flex flex-1 flex-col items-center justify-center gap-1 border-t-3 border-transparent text-sm font-semibold text-quiet aria-[current]:border-brand aria-[current]:text-ink">
               <Icon aria-hidden className="size-5" />{label}
             </a>
           ))}
@@ -78,7 +82,8 @@ export function AppShell({ brand, trade, fonts, tabs = [], other, onSample, chil
       {menu && (
         <Modal title="About this demo" onClose={() => setMenu(false)}>
           <p className="text-quiet">Everything here is made up. Please don&apos;t enter real customer details.</p>
-          <button type="button" className="btn btn-outline mt-4 w-full" onClick={() => { onSample(); setMenu(false); }}><RotateCcw aria-hidden className="size-4" />Start again with sample data</button>
+          {extra && <button type="button" className="btn btn-outline mt-4 w-full" onClick={() => { extra.act(); setMenu(false); }}>{extra.label}</button>}
+          <button type="button" className={`btn btn-outline w-full ${extra ? "mt-2" : "mt-4"}`} onClick={() => { onSample(); setMenu(false); }}><RotateCcw aria-hidden className="size-4" />Start again with sample data</button>
           {!process.env.NEXT_PUBLIC_STANDALONE_DEMO && (
             <>
               <Link href={`/apps/${trade}`} className="btn btn-outline mt-2 w-full">Read about this app</Link>
@@ -94,5 +99,5 @@ export function AppShell({ brand, trade, fonts, tabs = [], other, onSample, chil
 
 /** The screen's one main button: fixed above the bottom menu on a phone, in its place on the page on a laptop. */
 export function MainAction({ children }: { children: ReactNode }) {
-  return <div data-main-action className="mt-3 max-lg:tall:fixed max-lg:tall:inset-x-0 max-lg:tall:bottom-16 max-lg:tall:z-20 max-lg:tall:mt-0 max-lg:tall:border-t max-lg:tall:border-line max-lg:tall:bg-surface max-lg:tall:px-4 max-lg:tall:py-2.5 print:hidden">{children}</div>;
+  return <div data-main-action className="mt-3 max-lg:tall:fixed max-lg:tall:inset-x-0 max-lg:tall:bottom-(--tabs) max-lg:tall:z-20 max-lg:tall:mt-0 max-lg:tall:border-t max-lg:tall:border-line max-lg:tall:bg-surface max-lg:tall:px-4 max-lg:tall:py-2.5 print:hidden">{children}</div>;
 }

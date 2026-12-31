@@ -53,10 +53,10 @@ export const demos: Demo[] = [
     needs: ["Missing papers", "Customers asking for updates"],
     keywords: "order dispatch e-way bill challan test certificate wholesale trader delivery status tracking transport logistics",
     features: [
-      { title: "One board for all orders", text: "Each order sits under its stage, from confirmed to delivered. Late ones stand out." },
+      { title: "One board for all orders", text: "Each order sits under its stage, from confirmed to delivered. On a phone, the most urgent one is on top." },
       { title: "A paper check before dispatch", text: "The app lists what is missing before an order leaves, such as the e-way bill or test certificate." },
       { title: "A status page for the buyer", text: "Send a link and the buyer sees the progress and which papers are ready." },
-      { title: "Fits making or trading", text: "Switch between manufacturer and wholesaler to see the right stages and papers." },
+      { title: "Fits making or trading", text: "Choose manufacturer or wholesaler in the menu to see the right stages and papers." },
     ],
     steps: ["Add the order and its due date.", "Move it along as work is done.", "Mark each paper as it is ready.", "Dispatch, and send the buyer an update."],
     change: [
@@ -76,14 +76,14 @@ export const demos: Demo[] = [
     needs: ["Missing papers", "Chasing people every month", "Typing in bills"],
     keywords: "chartered accountant gst gstr return filing itr documents bills invoice scan photo ai data entry reminder client tax compliance",
     features: [
-      { title: "Every client's status at a glance", text: "See who is pending, who has sent everything and whose return is filed." },
+      { title: "Every client's status at a glance", text: "Each client is one row, with every paper ticked or not. Search, or open what is ready to file." },
       { title: "Reminders that name the papers", text: "Each WhatsApp message lists exactly what that client still has to send." },
       { title: "An upload page without a login", text: "Clients take a photo of the bill or choose a PDF from their phone. If a photo isn't clear, they are told straight away." },
       { title: "Purchase bills read by AI", text: "The seller, GSTIN, date and amounts are filled in from the photo. Your staff compare them and approve." },
       { title: "Mistakes marked", text: "Wrong GSTINs, totals that don't add up, repeats and bills made out to someone else are pointed out." },
       { title: "The next due date in view", text: "The days left to the next GST date are always at the top." },
     ],
-    steps: ["Open the filing month.", "Filter to clients with papers pending.", "Send each one a reminder with their upload link.", "Compare each bill with its photo, and approve it.", "Mark the return as filed."],
+    steps: ["Open the filing month.", "See which clients still owe papers.", "Send each one a reminder with their upload link.", "Compare each bill with its photo, and approve it.", "Mark the return as filed."],
     change: [
       { now: "Staff call clients one by one before the 11th", then: "They send a ready message to each pending client" },
       { now: "Bills arrive across WhatsApp, email and paper", then: "They arrive on one page, sorted by type" },
@@ -125,7 +125,7 @@ export const demos: Demo[] = [
     needs: ["Late payments", "Chasing people every month"],
     keywords: "gym fitness yoga studio membership fee trainer slot renewal reminder upi",
     features: [
-      { title: "Who owes what, today", text: "Overdue, due soon and paid-up members are counted and listed for you." },
+      { title: "Who owes what, today", text: "Members are listed by days left, with the plans that have run out on top." },
       { title: "Fee reminders in one tap", text: "The WhatsApp message has the plan, the date and the amount." },
       { title: "Slots you control", text: "Open or close an hour and set how many people can come." },
       { title: "Trainer profiles and booking", text: "Members see each trainer's speciality, fee and free hours." },

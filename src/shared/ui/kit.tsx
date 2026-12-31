@@ -90,27 +90,6 @@ export function DayStrip({ today, value, onChange }: { today: string; value: str
   );
 }
 
-/** A clickable summary number that filters the list below it. */
-export function Kpi({ label, value, active, onClick, tone }: {
-  label: string;
-  value: number;
-  active: boolean;
-  onClick: () => void;
-  tone: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className="card flex flex-col items-start p-4 text-left hover:border-ink aria-pressed:border-brand aria-pressed:ring-1 aria-pressed:ring-brand"
-    >
-      <span className={`display text-3xl leading-none ${tone}`}>{value}</span>
-      <span className="mt-2 text-sm font-medium text-quiet">{label}</span>
-    </button>
-  );
-}
-
 export function EmptyState({ text, action, onAction }: { text: string; action?: string; onAction?: () => void }) {
   return (
     <div className="card grid justify-items-center gap-3 px-6 py-12 text-center">

@@ -17,7 +17,7 @@ const CUSTOMER = {
   "order-desk": ["#buyer/ORD-1042"],
   "ca-doc-bot": ["#upload", "Purchase Bills"],
   "clinic-desk": ["#book", "Teeth Cleaning"],
-  "gym-desk": ["", "Member"],
+  "gym-desk": ["#member"],
   "garage-desk": ["#customer/2"],
   "fleet-pod": ["#driver/3"],
   "visit-rooster": ["#customer/1", "AC technician"],

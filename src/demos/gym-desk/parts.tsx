@@ -1,8 +1,10 @@
-/** One block for each place: filled blocks are booked. */
-export function Capacity({ taken, places }: { taken: number; places: number }) {
+/** How full an hour is. The number is always written beside it. */
+export function Ring({ taken, places }: { taken: number; places: number }) {
+  const full = places ? Math.min(taken / places, 1) : 0;
   return (
-    <span aria-hidden className="flex h-2.5 w-full gap-[3px]">
-      {Array.from({ length: Math.max(taken, places) }, (_, i) => <span key={i} className={`min-w-0 flex-1 rounded-[2px] ${i < taken ? "bg-brand" : "bg-line"}`} />)}
-    </span>
+    <svg aria-hidden viewBox="0 0 36 36" className="size-10 shrink-0 -rotate-90">
+      <circle cx="18" cy="18" r="14" fill="none" strokeWidth="6" className="stroke-line" />
+      {full > 0 && <circle cx="18" cy="18" r="14" fill="none" strokeWidth="6" pathLength="100" strokeDasharray={`${full * 100} 100`} className="stroke-ink" />}
+    </svg>
   );
 }

@@ -1,4 +1,4 @@
-import { Camera, CircleAlert, CircleCheck, LoaderCircle, ShieldCheck } from "lucide-react";
+import { Camera, CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import type { Brand } from "@/shared/brand";
 import { todayInIndia } from "@/shared/format";
@@ -72,10 +72,7 @@ export function Portal({ client, clients, firm, showToast }: { client: Client; c
 
   return (
     <div className="card mx-auto max-w-xl p-5 sm:p-8">
-      <p className="flex items-center gap-2 border-b border-line pb-4 text-sm font-semibold text-brand">
-        <ShieldCheck aria-hidden className="size-5" />{firm.companyName}, Chartered Accountants
-      </p>
-      <h1 className="mt-4 text-3xl leading-tight">
+      <h1 className="text-2xl leading-tight">
         Hi {client.name}, please upload your {periodLabel(client.period)} {client.filing === "ITR" ? "tax papers" : "GST bills"}.
       </h1>
       <p className="mt-1 text-quiet">
@@ -95,7 +92,7 @@ export function Portal({ client, clients, firm, showToast }: { client: Client; c
 
       <label className="mt-4 grid min-h-40 cursor-pointer place-content-center justify-items-center gap-2 rounded-(--radius) border-2 border-dashed border-brand bg-brand/5 p-4 text-center font-bold text-brand hover:bg-brand/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
         <Camera aria-hidden className="size-8" />
-        Tap to Snap Photo or Choose PDF
+        Take a photo or choose a PDF
         <span className="text-sm font-medium text-quiet">{forBills ? "One photo for each bill" : `For ${picked}`}</span>
         <input
           type="file" accept="image/*,application/pdf" multiple className="sr-only"

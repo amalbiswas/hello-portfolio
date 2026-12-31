@@ -1,6 +1,7 @@
-import { ArrowLeft, Check, CircleAlert, Download, Info, MessageCircle, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, Download, Info, MessageCircle, Pencil, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { formatDate, inr, todayInIndia } from "@/shared/format";
+import { MainAction } from "@/shared/ui/AppShell";
 import { whatsappLink } from "@/shared/whatsapp";
 import { askMessage, doubtsOf, FIELDS, holdUp, isoDate, LABELS, MONEY, money, toCsv, type Bill, type Field } from "./bills";
 import { BILLS } from "./config";
@@ -8,7 +9,7 @@ import { periodLabel, type Client } from "./logic";
 import { billsOf, changeBill, removeBill } from "./store";
 
 /** Where the staff compare each bill with its photo. */
-export function Desk({ client, clients, firm, showToast }: { client: Client; clients: Client[]; firm: string; showToast: (text: string) => void }) {
+export function Desk({ client, clients, firm, showToast }: { client: Client; clients: Client[]; firm: string; showToast: (text: string, undo?: () => void) => void }) {
   const bills = client.uploads.flatMap((u) => u.bill ?? []);
   const files = client.uploads.filter((u) => u.doc === BILLS && !u.bill).length;
   const waiting = bills.filter((b) => b.state !== "approved");
@@ -28,14 +29,14 @@ export function Desk({ client, clients, firm, showToast }: { client: Client; cli
 
   return (
     <>
-      <a href="#" className="inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4 hover:decoration-2"><ArrowLeft aria-hidden className="size-4" />Client register</a>
-      <h1 className="mt-1 text-3xl leading-tight">{client.name}, purchase bills</h1>
-      <p className="mt-1 text-quiet">{periodLabel(client.period)}. {waiting.length} to check, {approved.length} approved.{files > 0 && ` ${files} ${files === 1 ? "file isn't" : "files aren't"} a photo, so read ${files === 1 ? "it" : "them"} by hand.`}</p>
+      <a href="#bills" className="inline-flex min-h-11 items-center gap-2 font-semibold underline-offset-4 hover:underline"><ArrowLeft aria-hidden className="size-4" />All bills</a>
+      <h1 className="text-2xl leading-tight lg:text-3xl">{client.name}</h1>
+      <p className="mt-0.5 text-quiet">{periodLabel(client.period)}. {waiting.length} to check, {approved.length} approved.{files > 0 && ` ${files} ${files === 1 ? "file isn't" : "files aren't"} a photo, so read ${files === 1 ? "it" : "them"} by hand.`}</p>
 
       {waiting.length > 1 && (
-        <div role="group" aria-label="Bills to check" className="mt-4 flex flex-wrap gap-2">
+        <div role="group" aria-label="Bills to check" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1">
           {waiting.map((b, i) => (
-            <button key={b.id} type="button" aria-pressed={b.id === open.id} onClick={() => setOpenId(b.id)} className="btn btn-outline px-3 aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand">
+            <button key={b.id} type="button" aria-pressed={b.id === open.id} onClick={() => setOpenId(b.id)} className="btn btn-outline shrink-0 px-3 aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand">
               {i + 1}. {b.fields.no || (b.state === "unread" ? "Not read" : "No number")}
             </button>
           ))}
@@ -69,7 +70,7 @@ export function Desk({ client, clients, firm, showToast }: { client: Client; cli
   );
 }
 
-function Checker({ bill, client, all, firm, showToast }: { bill: Bill; client: Client; all: Bill[]; firm: string; showToast: (text: string) => void }) {
+function Checker({ bill, client, all, firm, showToast }: { bill: Bill; client: Client; all: Bill[]; firm: string; showToast: (text: string, undo?: () => void) => void }) {
   // Typing stays here until the field is left, because saving includes every photo.
   const [draft, setDraft] = useState(bill);
   const [big, setBig] = useState(false);
@@ -78,44 +79,52 @@ function Checker({ bill, client, all, firm, showToast }: { bill: Bill; client: C
   const now = { ...bill, fields: draft.fields, unsure: draft.unsure, note: draft.note, isBill: draft.isBill };
   const doubts = doubtsOf(now, client, all, todayInIndia());
   const unread = bill.state === "unread";
+  // A field that was opened stays open, so it can't close while someone is typing in it.
+  const [opened, setOpened] = useState<Field[]>([]);
+  const typing = FIELDS.filter((f) => unread || opened.includes(f) || doubts.some((d) => d.field === f && !d.minor));
+  const listed = FIELDS.filter((f) => !typing.includes(f));
+  const toCheck = doubts.filter((d) => !d.minor).length;
   const general = doubts.find((d) => !d.field);
   const ask = unread ? "" : askMessage(client.name, firm, now, doubts, `${window.location.origin}${window.location.pathname}#upload/${client.id}`);
 
   const edit = (change: Partial<Bill>) => { setDraft({ ...draft, ...change }); setRefused(""); };
   const save = (change: Partial<Bill> = {}) => changeBill(bill.id, { fields: draft.fields, unsure: draft.unsure, note: draft.note, isBill: draft.isBill, ...change });
-  const write = (field: Field, value: string) => edit({ fields: { ...draft.fields, [field]: value }, unsure: draft.unsure.filter((f) => f !== field) });
+  const write = (field: Field, value: string) => {
+    if (!opened.includes(field)) setOpened([...opened, field]);
+    edit({ fields: { ...draft.fields, [field]: value }, unsure: draft.unsure.filter((f) => f !== field) });
+  };
 
   function approve() {
     const why = holdUp(now, doubts);
     if (why) return setRefused(why);
     save({ state: "approved" });
-    showToast(`Bill ${draft.fields.no} approved`);
+    showToast(`Bill ${draft.fields.no} approved`, () => changeBill(bill.id, { state: bill.state }));
+    window.scrollTo(0, 0);
   }
 
   return (
     <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <div className="card p-2 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:shadow-md lg:sticky lg:top-4">
+      <div className="card p-2 max-lg:tall:sticky max-lg:tall:top-14 max-lg:tall:z-10 max-lg:shadow-md lg:sticky lg:top-18">
         {/* The box can be scrolled with the keyboard when the photo is enlarged. */}
-        <div tabIndex={0} role="region" aria-label="Photo of the bill" className="max-h-[38dvh] overflow-auto rounded-(--control-radius) lg:max-h-[80dvh]">
-          {/* eslint-disable-next-line @next/next/no-img-element -- the photo is kept in the browser, not on a server */}
-          <img src={bill.photo} alt={`Bill from ${draft.fields.seller || client.name}`} className={big ? "w-[200%] max-w-none" : "w-full"} />
+        <div tabIndex={0} role="region" aria-label="Photo of the bill" className="max-h-[32dvh] overflow-auto rounded-(--control-radius) lg:max-h-[80dvh]">
+          <button type="button" aria-label={big ? "Make the photo smaller" : "Enlarge the photo"} className={`block ${big ? "w-[200%] cursor-zoom-out" : "w-full cursor-zoom-in"}`} onClick={() => setBig(!big)}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- the photo is kept in the browser, not on a server */}
+            <img src={bill.photo} alt={`Bill from ${draft.fields.seller || client.name}`} className="w-full" />
+          </button>
         </div>
-        <button type="button" className="btn mt-1 px-3 underline underline-offset-4" onClick={() => setBig(!big)}>
-          {big ? <><ZoomOut aria-hidden className="size-4" />Smaller</> : <><ZoomIn aria-hidden className="size-4" />Enlarge</>}
-        </button>
       </div>
 
       <form noValidate className="card p-4 sm:p-6" onSubmit={(e) => { e.preventDefault(); approve(); }}>
-        <h2 className="title text-xl">Compare with the photo</h2>
-        <p className="mt-1 text-sm text-quiet">{unread ? "This photo hasn't been read. Type the details in." : "AI filled these in. Check every field, not only the marked ones."}</p>
+        <h2 className="title text-xl">{unread ? "Type the details in" : toCheck ? `${toCheck} ${toCheck === 1 ? "thing" : "things"} to check` : "Compare with the photo"}</h2>
+        <p className="mt-0.5 text-sm text-quiet">{unread ? "This photo hasn't been read. Tap it to enlarge." : "AI filled this in and can miss a mistake. Compare every line, and tap one to change it. Tap the photo to enlarge."}</p>
         {general && (
           <div className="mt-3 rounded-(--control-radius) border border-amber-300 bg-amber-50 p-3 text-sm">
             <p className="flex gap-2 font-semibold"><CircleAlert aria-hidden className="size-5 shrink-0 text-amber-800" />{general.why}</p>
             <button type="button" className="btn btn-outline mt-2" onClick={() => { edit({ isBill: true }); save({ isBill: true }); }}>It is a tax bill</button>
           </div>
         )}
-        <div className="mt-4 grid gap-x-4 gap-y-3 sm:grid-cols-2">
-          {FIELDS.map((field) => {
+        {typing.length > 0 && <div className="mt-4 grid gap-x-4 gap-y-3 sm:grid-cols-2">
+          {typing.map((field) => {
             const doubt = doubts.find((d) => d.field === field);
             const marked = doubt && !(unread && !draft.fields[field]);
             const wide = field === "seller";
@@ -146,22 +155,47 @@ function Checker({ bill, client, all, firm, showToast }: { bill: Bill; client: C
               </div>
             );
           })}
-        </div>
+        </div>}
+        {listed.length > 0 && (
+          <ul className="mt-4 divide-y divide-line border-y border-line">
+            {listed.map((field) => {
+              const value = draft.fields[field];
+              const minor = doubts.find((d) => d.field === field);
+              return (
+                <li key={field}>
+                  <button
+                    type="button" aria-label={`Change ${LABELS[field]}, ${value || "blank"}`} className="flex min-h-12 w-full items-center gap-3 py-1.5 text-left leading-tight hover:bg-canvas"
+                    onClick={() => { setOpened([...opened, field]); requestAnimationFrame(() => document.getElementById(`${bill.id}-${field}`)?.focus()); }}
+                  >
+                    <span className="w-28 shrink-0 text-sm text-quiet">{LABELS[field]}</span>
+                    <span className="min-w-0 flex-1 text-right font-semibold break-words">
+                      {!value ? <span className="font-normal text-quiet">Blank</span> : field === "date" && isoDate(value) ? formatDate(isoDate(value)) : MONEY.includes(field) && !Number.isNaN(money(value)) ? inr(money(value)) : value}
+                      {minor && <span className="block text-sm font-normal text-quiet">{minor.why}</span>}
+                    </span>
+                    <Pencil aria-hidden className="size-4 shrink-0 text-quiet" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {(doubts.some((d) => !d.minor) || draft.note) && (
           <label className="label mt-4">
             Why this bill is fine, if a warning is wrong
             <input className="field" value={draft.note} maxLength={200} placeholder="For example, freight added by hand" onChange={(e) => edit({ note: e.target.value })} onBlur={() => save()} />
           </label>
         )}
-        {refused && <p role="alert" className="mt-4 font-semibold text-late">{refused}</p>}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="submit" className="btn btn-primary max-sm:w-full"><Check aria-hidden className="size-4" />Approve this bill</button>
-          {ask && <a className="btn btn-whatsapp max-sm:w-full" target="_blank" rel="noreferrer" href={whatsappLink(ask)} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-4" />Ask the client</a>}
-          <button type="button" className="btn text-late hover:bg-late/10 max-sm:w-full" onClick={() => (removing ? removeBill(bill.id) : setRemoving(true))}>
-            <Trash2 aria-hidden className="size-4" />{removing ? "Yes, remove it" : "Remove this photo"}
-          </button>
-        </div>
-        {ask && <p className="mt-3 border-l-3 border-line pl-3 text-sm break-words text-quiet">{ask}</p>}
+        {ask && <p className="mt-4 border-l-3 border-line pl-3 text-sm break-words text-quiet"><span className="font-semibold text-ink">Message for the client: </span>{ask}</p>}
+        <button type="button" className="btn mt-3 w-full text-late hover:bg-late/10" onClick={() => (removing ? removeBill(bill.id) : setRemoving(true))}>
+          <Trash2 aria-hidden className="size-4" />{removing ? "Yes, remove it" : "Remove this photo"}
+        </button>
+        <MainAction>
+          {refused && <p role="alert" className="mb-2 font-semibold text-late">{refused}</p>}
+          <div className="flex gap-2">
+            {ask && <a className="btn btn-whatsapp min-h-12 flex-1" target="_blank" rel="noreferrer" href={whatsappLink(ask)} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-4" />Ask client</a>}
+            <button type="submit" className="btn btn-primary min-h-12 flex-1"><Check aria-hidden className="size-4" />Approve</button>
+          </div>
+        </MainAction>
       </form>
     </div>
   );

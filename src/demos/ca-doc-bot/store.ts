@@ -14,7 +14,7 @@ export const store = createLocalStore<Client[]>(
   "ca-doc-bot-demo",
   parseAs<Client[]>([{
     id: "string", name: "string", gstin: "string", period: (v: unknown) => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v),
-    filing: oneOf(Object.keys(FILINGS)), filed: "boolean",
+    filing: oneOf(Object.keys(FILINGS)), filed: "boolean", remindedOn: (v: unknown) => v === undefined || (typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v)),
     uploads: [{
       doc: oneOf(Object.values(FILINGS).flat()), file: "string", size: "number", at: (v: unknown) => typeof v === "string" && !Number.isNaN(Date.parse(v)),
       bill: (v: unknown) => v === undefined || matches(v, BILL),

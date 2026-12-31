@@ -1,9 +1,10 @@
+import { addDays } from "../../shared/format.ts";
 import type { Bill } from "./bills.ts";
 import { BILLS, FILINGS, type Filing } from "./config.ts";
 import { SEEDS } from "./samples.ts";
 
 export type Upload = { doc: string; file: string; size: number; at: string; /** Only for photos of purchase bills. */ bill?: Bill };
-export type Client = { id: string; name: string; gstin: string; period: string; filing: Filing; uploads: Upload[]; filed: boolean };
+export type Client = { id: string; name: string; gstin: string; period: string; filing: Filing; uploads: Upload[]; filed: boolean; /** The day the last reminder was opened. */ remindedOn?: string };
 export type Status = "Pending" | "Overdue" | "Received" | "Filed";
 
 /** Moves a YYYY-MM period by whole months. */
@@ -80,7 +81,7 @@ export function sampleClients(today: string): Client[] {
       const period = shiftMonth(latest, -back);
       const complete = back > 0 && i !== back;
       return {
-        id: `c${i + 1}-${period}`, name, gstin, period, filing, filed: complete || filed,
+        id: `c${i + 1}-${period}`, name, gstin, period, filing, filed: complete || filed, remindedOn: back === 0 && i === 1 ? addDays(today, -2) : undefined,
         uploads: FILINGS[filing].slice(0, complete ? undefined : have).flatMap((doc, n) => {
           const at = `${today}T05:15:00Z`;
           const bills = back === 0 && doc === BILLS ? SEEDS[name]?.({ name, gstin, period }) : undefined;

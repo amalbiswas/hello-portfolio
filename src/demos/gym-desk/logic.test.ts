@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addMonths } from "../../shared/format.ts";
-import { book, dues, feeReminder, freeTrainers, sampleGym, settle, slotProblem, standing } from "./logic.ts";
+import { book, daysLeft, dues, feeReminder, freeTrainers, sampleGym, settle, slotProblem, standing, unsettle } from "./logic.ts";
 
 const today = "2026-12-31";
 const now = "09:30";
@@ -27,6 +27,17 @@ test("one payment clears the membership and trainer fees", () => {
   assert.equal(member(7, after).paidUntil, "2027-02-05");
   assert.deepEqual(after.payments.at(-1), { id: 5, memberId: 7, date: today, amount: 1500, purpose: "monthly membership and 1 trainer session" });
   assert.equal(settle(after, 7, today), after);
+});
+
+test("undoing a payment keeps what happened after it", () => {
+  const later = book(settle(gym, 7, today), { memberId: 5, date: "2027-01-01", time: "19:00", trainerId: null }, today, now)!;
+  const back = unsettle(later, gym, 7);
+  assert.deepEqual(back, { ...gym, bookings: [...gym.bookings, later.bookings.at(-1)!] });
+});
+
+test("days left count down to zero, then below", () => {
+  assert.deepEqual([1, 2, 3].map((id) => daysLeft(member(id), today)), [-9, 3, 18]);
+  assert.equal(daysLeft({ ...member(1), paidUntil: today }, today), 0);
 });
 
 test("an overdue plan restarts today, and paying only for a trainer doesn't extend a plan", () => {

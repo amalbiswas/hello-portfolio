@@ -1,19 +1,20 @@
 "use client";
 
-import { BellRing, CalendarCheck, IndianRupee, Minus, Pencil, Plus, Trash2 } from "lucide-react";
+import { BellRing, CalendarCheck, CalendarClock, ChevronRight, Dumbbell, IndianRupee, Minus, Pencil, Plus, ReceiptText, Trash2 } from "lucide-react";
 import { Archivo } from "next/font/google";
 import { useState, type FormEvent } from "react";
 import { formatDate, formatTime, inr, timeInIndia, todayInIndia } from "@/shared/format";
-import { createLocalStore, parseAs } from "@/shared/localStore";
-import { DayStrip, DemoShell, EmptyState, Kpi, Modal, Segmented, useToast } from "@/shared/ui/kit";
+import { createLocalStore, parseAs, useHash } from "@/shared/localStore";
+import { AppShell, type Tab } from "@/shared/ui/AppShell";
+import { DayStrip, EmptyState, Modal, useToast } from "@/shared/ui/kit";
 import { UpiModal } from "@/shared/ui/UpiModal";
 import { indianMobile, whatsappLink } from "@/shared/whatsapp";
-import { defaultConfig, MAX_PLACES, PLANS, TIMES, type Plan } from "./config";
+import { defaultConfig, MAX_PLACES, PLANS, REMIND_DAYS, TIMES, type Plan } from "./config";
 import {
-  book, bookedAt, dues, feeReminder, freeTrainers, isPast, nextId, sampleGym, settle, slotProblem, standing, visitReminder,
+  book, bookedAt, daysLeft, dues, feeReminder, freeTrainers, isPast, nextId, sampleGym, settle, slotProblem, standing, unsettle, visitReminder,
   type Booking, type Gym, type Member, type Slot, type Standing, type Trainer,
 } from "./logic";
-import { Capacity } from "./parts";
+import { Ring } from "./parts";
 import "./theme.css";
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
@@ -41,11 +42,18 @@ const TONES: Record<Standing, string> = {
   Paid: "bg-emerald-100 text-emerald-900",
 };
 
-type Shared = { gym: Gym; config: Config; showToast: (text: string) => void; pay: (memberId: number) => void };
+const TABS: Tab[] = [
+  { hash: "", label: "Renewals", icon: CalendarClock },
+  { hash: "#slots", label: "Slots", icon: CalendarCheck },
+  { hash: "#trainers", label: "Trainers", icon: Dumbbell },
+  { hash: "#payments", label: "Payments", icon: ReceiptText },
+];
+
+type Shared = { gym: Gym; config: Config; showToast: (text: string, undo?: () => void) => void; pay: (memberId: number) => void };
 
 export default function GymDesk({ config = defaultConfig }: { config?: Config }) {
   const gym = store.use();
-  const [mode, setMode] = useState<"desk" | "member">("desk");
+  const hash = useHash();
   const [memberId, setMemberId] = useState(2);
   const [payingId, setPayingId] = useState<number | null>(null);
   const [toast, showToast] = useToast();
@@ -57,25 +65,24 @@ export default function GymDesk({ config = defaultConfig }: { config?: Config })
   const owed = paying && dues(gym, paying, today);
   const shared = { gym, config, showToast, pay: setPayingId };
 
+  const member = hash === "#member";
+
   return (
-    <DemoShell
-      brand={config}
-      trade="gym-desk"
-      fonts={archivo.variable}
-      tagline="Members, trainers and slots"
+    <AppShell
+      brand={config} trade="gym-desk" fonts={archivo.variable}
+      tabs={member ? [] : TABS}
+      other={member ? { label: "Gym", hash: "" } : { label: "Member", hash: "#member" }}
       onSample={() => {
         store.reset();
+        window.location.hash = "";
         showToast("Sample data loaded");
       }}
-      controls={
-        <Segmented
-          label="Whose screen to show" onDark value={mode} onChange={setMode}
-          options={[{ value: "desk", label: "Gym Owner" }, { value: "member", label: "Member" }]}
-        />
-      }
     >
-      {mode === "desk" ? <Desk {...shared} />
-        : <MemberScreen {...shared} member={gym.members.find((m) => m.id === memberId) ?? gym.members[0]} choose={setMemberId} />}
+      {member ? <MemberScreen {...shared} member={gym.members.find((m) => m.id === memberId) ?? gym.members[0]} choose={setMemberId} />
+        : hash === "#slots" ? <Slots {...shared} />
+        : hash === "#trainers" ? <Trainers {...shared} />
+        : hash === "#payments" ? <Payments {...shared} />
+        : <Renewals {...shared} />}
       {paying && owed && owed.total > 0 && (
         <UpiModal
           name={paying.name} phone={paying.phone} purpose={owed.purpose} amount={owed.total}
@@ -83,54 +90,40 @@ export default function GymDesk({ config = defaultConfig }: { config?: Config })
           paid={() => {
             store.set(settle(gym, paying.id, today));
             setPayingId(null);
-            showToast(`${inr(owed.total)} marked as paid`);
+            showToast(`${inr(owed.total)} marked as paid`, () => store.update((now) => unsettle(now, gym, paying.id)));
           }}
         />
       )}
       {toast}
-    </DemoShell>
+    </AppShell>
   );
 }
 
-const TABS = ["Members", "Slots", "Trainers", "Payments"] as const;
-
-function Desk(props: Shared) {
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Members");
+function Heading({ title, text, action, onAction }: { title: string; text?: string; action?: string; onAction?: () => void }) {
   return (
-    <div>
-      <div role="group" aria-label="Section" className="mb-5 grid grid-cols-4 border-b border-line lg:max-w-3xl">
-        {TABS.map((name) => (
-          <button
-            key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}
-            className="-mb-px min-h-11 border-b-3 border-transparent text-sm font-semibold text-quiet hover:text-ink aria-pressed:border-brand aria-pressed:text-ink sm:text-base"
-          >
-            {name}
-          </button>
-        ))}
+    <div className="flex min-h-11 items-start justify-between gap-4">
+      <div>
+        <h1 className="text-2xl leading-tight lg:text-3xl">{title}</h1>
+        {text && <p className="mt-0.5 text-quiet">{text}</p>}
       </div>
-      {tab === "Members" ? <Members {...props} /> : tab === "Slots" ? <Slots {...props} /> : tab === "Trainers" ? <Trainers {...props} /> : <Payments {...props} />}
+      {action && <button type="button" className="btn btn-outline shrink-0 px-3" onClick={onAction}><Plus aria-hidden className="size-4" />{action}</button>}
     </div>
   );
 }
 
-function Heading({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
-  return (
-    <div className="flex min-h-11 items-center justify-between gap-4">
-      <h1 className="text-3xl leading-tight">{title}</h1>
-      {action && <button type="button" className="btn btn-primary" onClick={onAction}><Plus aria-hidden className="size-4" />{action}</button>}
-    </div>
-  );
-}
-
-function Members({ gym, config, showToast, pay }: Shared) {
+function Renewals({ gym, config, showToast, pay }: Shared) {
   const today = todayInIndia();
-  const [filter, setFilter] = useState<Standing | "All">("All");
+  const now = timeInIndia();
+  const [openId, setOpenId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [phoneError, setPhoneError] = useState("");
-  const count = (wanted: Standing) => gym.members.filter((m) => standing(m, today) === wanted).length;
-  const shown = gym.members
-    .filter((m) => filter === "All" || standing(m, today) === filter)
-    .toSorted((a, b) => a.paidUntil.localeCompare(b.paidUntil));
+  const members = gym.members.toSorted((a, b) => a.paidUntil.localeCompare(b.paidUntil));
+  const overdue = members.filter((m) => standing(m, today) === "Overdue");
+  const soon = members.filter((m) => standing(m, today) === "Due soon").length;
+  const toCollect = overdue.reduce((sum, m) => sum + dues(gym, m, today).total, 0);
+  const slots = gym.slots.filter((s) => s.open && !isPast(today, s.time, today, now)).slice(0, 3);
+  const open = members.find((m) => m.id === openId);
+  const owed = open && dues(gym, open, today);
 
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -140,46 +133,87 @@ function Members({ gym, config, showToast, pay }: Shared) {
     const name = String(form.get("name")).trim();
     store.set({ ...gym, members: [...gym.members, { id: nextId(gym.members), name, phone, plan: form.get("plan") as Plan, paidUntil: today }] });
     setAdding(false);
-    setFilter("All");
     showToast(`${name} added. The first fee is due today.`);
   }
 
+  const remind = (member: Member, className: string) => (
+    <a
+      className={`btn btn-whatsapp px-3 ${className}`} target="_blank" rel="noreferrer" aria-label={`Remind ${member.name} on WhatsApp`}
+      href={whatsappLink(feeReminder(gym, member, config.companyName, today), member.phone)} onClick={() => showToast("WhatsApp message ready")}
+    >
+      <BellRing aria-hidden className="size-4" />Remind
+    </a>
+  );
+
   return (
     <>
-      <Heading title="Members" action="Add member" onAction={() => { setPhoneError(""); setAdding(true); }} />
-      <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi label="All members" tone="text-ink" value={gym.members.length} active={filter === "All"} onClick={() => setFilter("All")} />
-        <Kpi label="Overdue" tone="text-late" value={count("Overdue")} active={filter === "Overdue"} onClick={() => setFilter("Overdue")} />
-        <Kpi label="Due in 5 days" tone="text-brand" value={count("Due soon")} active={filter === "Due soon"} onClick={() => setFilter("Due soon")} />
-        <Kpi label="Paid up" tone="text-emerald-400" value={count("Paid")} active={filter === "Paid"} onClick={() => setFilter("Paid")} />
-      </div>
-      {shown.length === 0 ? <div className="mt-4"><EmptyState text="No members here." action="Show all members" onAction={() => setFilter("All")} /></div> : (
-        <ul className="mt-6 grid gap-2 xl:grid-cols-2">
-          {shown.map((member) => {
-            const status = standing(member, today);
-            const { total, purpose } = dues(gym, member, today);
-            return (
-              <li key={member.id} className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
-                <div className="min-w-0 flex-1 basis-56">
-                  <h2 className="font-bold break-words">{member.name} <span className={`pill ml-1 ${TONES[status]}`}>{status}</span></h2>
-                  <p className="text-sm text-quiet">{member.plan}, {status === "Overdue" ? "ran out" : "runs until"} {formatDate(member.paidUntil)}</p>
-                  {total > 0 && <p className="text-sm"><strong className="font-bold">{inr(total)}</strong> for {purpose}</p>}
-                </div>
-                {total > 0 && (
-                  <div className="flex gap-2 max-sm:w-full">
-                    <a
-                      className="btn btn-whatsapp px-3 max-sm:flex-1" target="_blank" rel="noreferrer" aria-label={`Send fee reminder to ${member.name}`}
-                      href={whatsappLink(feeReminder(gym, member, config.companyName, today), member.phone)} onClick={() => showToast("WhatsApp message ready")}
-                    >
-                      <BellRing aria-hidden className="size-4" />Remind
+      <Heading
+        title={overdue.length ? `${overdue.length} ${overdue.length === 1 ? "plan has" : "plans have"} run out` : "No plans have run out"}
+        text={`${toCollect ? `They owe ${inr(toCollect)}. ` : ""}${soon ? `${soon}${overdue.length ? " more" : ""} ${soon === 1 ? "ends" : "end"} within ${REMIND_DAYS} days.` : `None end within ${REMIND_DAYS} days.`}`}
+        action="Add member" onAction={() => { setPhoneError(""); setAdding(true); }}
+      />
+      <div className="mt-4 grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        {members.length === 0 ? <EmptyState text="No members yet." /> : (
+          <ul className="border-y border-line bg-surface max-lg:-mx-4 lg:rounded-(--radius) lg:border">
+            {members.map((member) => {
+              const status = standing(member, today);
+              const { total, purpose } = dues(gym, member, today);
+              const days = daysLeft(member, today);
+              return (
+                <li key={member.id} className={`flex items-center border-t border-l-4 border-t-line first:border-t-0 ${status === "Overdue" ? "border-l-late" : status === "Due soon" ? "border-l-brand" : "border-l-transparent"}`}>
+                  <button type="button" className="flex min-h-18 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left hover:bg-canvas" onClick={() => setOpenId(member.id)}>
+                    <span className={`flex w-26 shrink-0 items-center gap-2 ${status === "Overdue" ? "text-late" : ""}`}>
+                      <span className="display min-w-9 text-3xl leading-none">{Math.abs(days)}</span>
+                      <span className="text-sm leading-tight">{Math.abs(days) === 1 ? "day" : "days"}<br />{days < 0 ? "over" : "left"}</span>
+                    </span>
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <strong className="block font-bold break-words">{member.name}</strong>
+                      <span className="text-sm text-quiet">{status === "Paid" && total ? purpose : member.plan}{total > 0 && <>, <span className="font-bold text-ink">{inr(total)}</span></>}</span>
+                    </span>
+                    {total === 0 && <ChevronRight aria-hidden className="size-5 shrink-0 text-quiet" />}
+                  </button>
+                  {total > 0 && (
+                    <span className="flex shrink-0 gap-2 pr-3">
+                      <button type="button" aria-label={`Collect fee from ${member.name}`} className="btn btn-outline px-3 max-sm:hidden" onClick={() => pay(member.id)}><IndianRupee aria-hidden className="size-4" />Collect</button>
+                      {remind(member, "")}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {slots.length > 0 && (
+          <section aria-labelledby="next">
+            <h2 id="next" className="font-bold">Next slots today</h2>
+            <ul className="mt-2 grid grid-cols-3 gap-2 lg:grid-cols-1">
+              {slots.map((slot) => {
+                const taken = bookedAt(gym, today, slot.time).length;
+                return (
+                  <li key={slot.time}>
+                    <a href="#slots" className="card flex items-center gap-2 p-2.5 hover:border-ink max-sm:flex-col max-sm:text-center lg:gap-4 lg:p-4">
+                      <Ring taken={taken} places={slot.places} />
+                      <span className="leading-tight"><strong className="block font-bold whitespace-nowrap">{formatTime(slot.time)}</strong><span className="text-sm text-quiet">{taken >= slot.places ? "Full" : `${taken} of ${slot.places}`}</span></span>
                     </a>
-                    <button type="button" aria-label={`Collect fee from ${member.name}`} className="btn btn-outline px-3 max-sm:flex-1" onClick={() => pay(member.id)}><IndianRupee aria-hidden className="size-4" />Collect</button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+      </div>
+      {open && owed && (
+        <Modal key={open.id} title={open.name} onClose={() => setOpenId(null)}>
+          <p>{open.plan} plan, {inr(PLANS[open.plan].fee)}</p>
+          <p className="text-quiet">{open.paidUntil < today ? "Ran out on" : "Runs until"} {formatDate(open.paidUntil)}</p>
+          {owed.total > 0 ? (
+            <>
+              <p className="mt-2"><strong className="font-bold">{inr(owed.total)}</strong> for {owed.purpose}</p>
+              <button type="button" className="btn btn-primary mt-4 w-full" onClick={() => { setOpenId(null); pay(open.id); }}><IndianRupee aria-hidden className="size-4" />Collect {inr(owed.total)}</button>
+              {remind(open, "mt-2 w-full")}
+            </>
+          ) : <p className="mt-2 font-semibold">Nothing to pay now.</p>}
+        </Modal>
       )}
       {adding && (
         <Modal title="Add member" onClose={() => setAdding(false)}>
@@ -220,8 +254,7 @@ function Slots({ gym, config, showToast }: Shared) {
 
   return (
     <>
-      <Heading title="Slots" />
-      <p className="text-quiet">Open the hours you want and set how many people can come. Changes apply to every day.</p>
+      <Heading title="Slots" text="Open the hours you want and set how many people can come. Changes apply to every day." />
       <DayStrip today={today} value={date} onChange={setDate} />
       <ul className="mt-4 grid items-start gap-2 xl:grid-cols-2">
         {gym.slots.map((slot) => {
@@ -229,17 +262,17 @@ function Slots({ gym, config, showToast }: Shared) {
           return (
             <li key={slot.time} className="card p-4">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                <h2 className={`w-20 font-bold ${slot.open ? "" : "text-quiet line-through"}`}>{formatTime(slot.time)}</h2>
-                <div className="min-w-40 flex-1 basis-40">
-                  {(slot.open || booked.length > 0) && <Capacity taken={booked.length} places={slot.open ? slot.places : 0} />}
-                  <p className="mt-1 text-sm text-quiet">{slot.open ? `${booked.length} of ${slot.places} booked` : booked.length ? `Closed, ${booked.length} already booked` : "Closed"}</p>
+                <Ring taken={booked.length} places={slot.open ? slot.places : 0} />
+                <div className="min-w-32 flex-1">
+                  <h2 className={`font-bold ${slot.open ? "" : "text-quiet line-through"}`}>{formatTime(slot.time)}</h2>
+                  <p className="text-sm text-quiet">{slot.open ? `${booked.length} of ${slot.places} booked` : booked.length ? `Closed, ${booked.length} already booked` : "Closed"}</p>
                 </div>
                 <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
                   {slot.open && (
                     <div className="flex items-center">
-                      <button type="button" aria-label={`One place fewer at ${formatTime(slot.time)}`} className="btn btn-outline px-3" disabled={slot.places <= 1} onClick={() => change(slot, { places: slot.places - 1 })}><Minus aria-hidden className="size-4" /></button>
+                      <button type="button" aria-label={`One place fewer at ${formatTime(slot.time)}`} className="btn btn-outline w-11 px-0" disabled={slot.places <= 1} onClick={() => change(slot, { places: slot.places - 1 })}><Minus aria-hidden className="size-4" /></button>
                       <span aria-live="polite" className="w-10 text-center font-bold"><span className="sr-only">Places: </span>{slot.places}</span>
-                      <button type="button" aria-label={`One place more at ${formatTime(slot.time)}`} className="btn btn-outline px-3" disabled={slot.places >= MAX_PLACES} onClick={() => change(slot, { places: slot.places + 1 })}><Plus aria-hidden className="size-4" /></button>
+                      <button type="button" aria-label={`One place more at ${formatTime(slot.time)}`} className="btn btn-outline w-11 px-0" disabled={slot.places >= MAX_PLACES} onClick={() => change(slot, { places: slot.places + 1 })}><Plus aria-hidden className="size-4" /></button>
                     </div>
                   )}
                   <button
@@ -281,7 +314,7 @@ function Visitor({ booking, gym, gymName, showToast }: { booking: Booking; gym: 
       <span className="min-w-0 break-words"><strong className="font-semibold">{member.name}</strong>{trainer && ` with ${trainer}`}</span>
       {!isPast(booking.date, booking.time, todayInIndia(), timeInIndia()) && (
         <a
-          className="btn px-3 text-emerald-300 hover:bg-white/10" target="_blank" rel="noreferrer" aria-label={`Send visit reminder to ${member.name}`}
+          className="btn px-3 text-emerald-800 hover:bg-ink/10" target="_blank" rel="noreferrer" aria-label={`Send visit reminder to ${member.name}`}
           href={whatsappLink(visitReminder(member, booking, trainer, gymName), member.phone)} onClick={() => showToast("WhatsApp message ready")}
         >
           <BellRing aria-hidden className="size-4" />Remind
@@ -316,7 +349,7 @@ function Trainers({ gym, showToast }: Shared) {
     const coming = gym.bookings.filter((b) => b.trainerId === trainer.id && !isPast(b.date, b.time, today, now)).length;
     if (coming) return showToast(`${trainer.name} still has ${coming} ${coming === 1 ? "booking" : "bookings"} to come.`);
     store.set({ ...gym, trainers: gym.trainers.filter((t) => t.id !== trainer.id) });
-    showToast(`${trainer.name} removed`);
+    showToast(`${trainer.name} removed`, () => store.update((now) => ({ ...now, trainers: [...now.trainers, trainer] })));
   }
 
   const open = (who: Trainer | "new") => { setTimesError(""); setEditing(who); };
@@ -339,7 +372,7 @@ function Trainers({ gym, showToast }: Shared) {
               <p className="border-t border-line px-4 py-3 text-sm text-quiet">{trainer.times.map(formatTime).join(", ")}</p>
               <div className="mt-auto flex gap-2 px-4 pb-4">
                 <button type="button" aria-label={`Edit ${trainer.name}`} className="btn btn-outline flex-1" onClick={() => open(trainer)}><Pencil aria-hidden className="size-4" />Edit profile</button>
-                <button type="button" aria-label={`Remove ${trainer.name}`} className="btn px-3 text-late hover:bg-late/10" onClick={() => remove(trainer)}><Trash2 aria-hidden className="size-4" /></button>
+                <button type="button" aria-label={`Remove ${trainer.name}`} className="btn w-11 px-0 text-late hover:bg-late/10" onClick={() => remove(trainer)}><Trash2 aria-hidden className="size-4" /></button>
               </div>
             </li>
           ))}
@@ -380,15 +413,7 @@ function Payments({ gym }: Shared) {
   const owed = gym.members.reduce((total, m) => total + dues(gym, m, today).total, 0);
   return (
     <>
-      <Heading title="Payments" />
-      <dl className="mt-4 grid grid-cols-3 divide-x divide-line border-y border-line py-4">
-        {[["Received today", sum(today)], ["This month", sum(`${today.slice(0, 7)}-01`)], ["Still to collect", owed]].map(([label, value]) => (
-          <div key={label} className="flex flex-col-reverse justify-end px-3 first:pl-0">
-            <dt className="text-sm text-quiet">{label}</dt>
-            <dd className="display text-lg sm:text-3xl ">{inr(Number(value))}</dd>
-          </div>
-        ))}
-      </dl>
+      <Heading title={`${inr(sum(today))} received today`} text={`${inr(sum(`${today.slice(0, 7)}-01`))} this month. ${inr(owed)} still to collect.`} />
       {gym.payments.length === 0 ? <div className="mt-4"><EmptyState text="No payments yet." /></div> : (
         <ul className="card mt-4 divide-y divide-line">
           {gym.payments.toReversed().map((payment) => (
@@ -460,12 +485,12 @@ function MemberScreen({ gym, member, choose, pay, showToast }: Shared & { member
           <ul className="card mt-2 divide-y divide-line">
             {mine.map((b) => (
               <li key={b.id} className="flex items-center gap-3 p-4">
-                <CalendarCheck aria-hidden className="size-6 shrink-0 text-brand" />
+                <CalendarCheck aria-hidden className="size-6 shrink-0" />
                 <p className="min-w-0 flex-1"><strong className="block font-bold">{formatDate(b.date)}, {formatTime(b.time)}</strong>{b.trainerId !== null && <span className="text-sm text-quiet">With {trainerName(gym, b)}, {b.fee === 0 ? "free" : `${inr(b.fee)} ${b.paid ? "paid" : "due"}`}</span>}</p>
                 {b.paid && b.fee > 0 ? <span className="max-w-28 text-right text-sm text-quiet">Ask the gym to cancel</span> : (
                   <button
                     type="button" className="btn px-3 text-late hover:bg-late/10" aria-label={`Cancel ${formatDate(b.date)}, ${formatTime(b.time)}`}
-                    onClick={() => { store.set({ ...gym, bookings: gym.bookings.filter((other) => other.id !== b.id) }); showToast("Booking cancelled"); }}
+                    onClick={() => { store.set({ ...gym, bookings: gym.bookings.filter((other) => other.id !== b.id) }); showToast("Booking cancelled", () => store.update((now) => ({ ...now, bookings: [...now.bookings, b] }))); }}
                   >
                     Cancel
                   </button>
@@ -487,7 +512,7 @@ function MemberScreen({ gym, member, choose, pay, showToast }: Shared & { member
             return (
               <button
                 key={slot.time} type="button" disabled={!!problem} aria-pressed={time === slot.time} onClick={() => pick(slot.time)}
-                className="min-h-14 rounded-(--control-radius) border border-edge bg-surface px-3 py-2 text-left hover:border-brand disabled:border-line disabled:bg-ink/5 disabled:text-quiet aria-pressed:border-brand aria-pressed:ring-2 aria-pressed:ring-brand"
+                className="min-h-14 rounded-(--control-radius) border border-edge bg-surface px-3 py-2 text-left hover:border-ink disabled:border-line disabled:bg-ink/5 disabled:text-quiet aria-pressed:border-ink aria-pressed:ring-2 aria-pressed:ring-ink"
               >
                 <strong className="block font-bold">{formatTime(slot.time)}</strong>
                 <span className="text-sm">{problem || `${left} ${left === 1 ? "place" : "places"} left`}</span>
@@ -503,7 +528,7 @@ function MemberScreen({ gym, member, choose, pay, showToast }: Shared & { member
               {[null, ...trainers].map((trainer) => (
                 <button
                   key={trainer?.id ?? 0} type="button" aria-pressed={trainerId === (trainer?.id ?? null)} onClick={() => setTrainerId(trainer?.id ?? null)}
-                  className="flex min-h-14 items-center gap-3 overflow-hidden rounded-(--control-radius) border border-edge pr-3 text-left hover:border-brand aria-pressed:border-brand aria-pressed:ring-2 aria-pressed:ring-brand"
+                  className="flex min-h-14 items-center gap-3 overflow-hidden rounded-(--control-radius) border border-edge pr-3 text-left hover:border-ink aria-pressed:border-ink aria-pressed:ring-2 aria-pressed:ring-ink"
                 >
                   {trainer ? <span aria-hidden className="display grid size-14 shrink-0 place-items-center rounded-full bg-line text-xl">{trainer.name[0]}</span> : null}
                   <span className={`min-w-0 flex-1 ${trainer ? "" : "pl-3"}`}>
