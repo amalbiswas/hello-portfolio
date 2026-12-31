@@ -10,9 +10,9 @@ const STEPS = [
 ];
 
 const PARTNERS = [
-  { title: "CAs and tax consultants", text: "Give the businesses you already advise an app for their daily work." },
-  { title: "IT and hardware suppliers", text: "Add a ready app to the computers, printers and networks you install." },
-  { title: "Consultants and trade associations", text: "Bring us a problem your members share, and we build the app around it." },
+  { title: "CAs and tax consultants", text: "See how clients could send their papers on time, without repeated calls." },
+  { title: "IT and hardware suppliers", text: "Try the demos on the phones and computers your customers already use." },
+  { title: "Consultants and trade associations", text: "Tell us about a problem your members share. It could become the next demo." },
 ];
 
 export default function Home() {
@@ -41,9 +41,9 @@ export default function Home() {
         <section id="partners" aria-labelledby="partners-title">
           <div className={`${WIDE} grid gap-8 py-14 lg:grid-cols-[1fr_1.4fr] lg:gap-16 lg:py-20`}>
             <div>
-              <h2 id="partners-title" className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">Do you serve small businesses? Offer these apps with us.</h2>
-              <p className="mt-3 max-w-md text-lg text-quiet">You know the customers and their problems. We build the app, adapt it and put the right name on it.</p>
-              <a href="#talk" className="btn btn-primary mt-6 bg-ink">Talk about partnering</a>
+              <h2 id="partners-title" className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">Do you work with small businesses? We&apos;d like to hear from you.</h2>
+              <p className="mt-3 max-w-md text-lg text-quiet">You see their daily problems up close. Try the demos and tell us what would help them.</p>
+              <a href="#talk" className="btn btn-primary mt-6 bg-ink">Share your thoughts</a>
             </div>
             <dl className="divide-y divide-line border-y border-line">
               {PARTNERS.map(({ title, text }) => (
