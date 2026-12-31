@@ -25,34 +25,31 @@ export default function Home() {
         <Catalogue />
 
         <section id="how" aria-labelledby="how-title" className="border-t border-line bg-white">
-          <div className={`${WIDE} py-14 lg:py-20`}>
-            <h2 id="how-title" className="text-2xl font-bold tracking-tight sm:text-3xl">From demo to your own app</h2>
-            <ol className="mt-8 grid gap-8 md:grid-cols-3">
+          <div className={`${WIDE} py-12 lg:py-16`}>
+            <h2 id="how-title" className="text-2xl font-bold tracking-tight">From demo to your own app</h2>
+            <ol className="mt-6 grid gap-6 md:grid-cols-3 md:gap-10">
               {STEPS.map(({ title, text }, i) => (
-                <li key={title} className="border-t-2 border-ink pt-4">
+                <li key={title}>
                   <h3 className="text-lg font-bold">{i + 1}. {title}</h3>
-                  <p className="mt-1 max-w-sm text-quiet">{text}</p>
+                  <p className="mt-1 text-quiet">{text}</p>
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        <section id="partners" aria-labelledby="partners-title">
-          <div className={`${WIDE} grid gap-8 py-14 lg:grid-cols-[1fr_1.4fr] lg:gap-16 lg:py-20`}>
-            <div>
-              <h2 id="partners-title" className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">Do you work with small businesses? We&apos;d like to hear from you.</h2>
-              <p className="mt-3 max-w-md text-lg text-quiet">You see their daily problems up close. Try the demos and tell us what would help them.</p>
-              <a href="#talk" className="btn btn-primary mt-6 bg-ink">Share your thoughts</a>
-            </div>
-            <dl className="divide-y divide-line border-y border-line">
+        <section id="partners" aria-labelledby="partners-title" className="bg-[#e3edf3]">
+          <div className={`${WIDE} py-12 lg:py-16`}>
+            <h2 id="partners-title" className="max-w-2xl text-2xl font-bold tracking-tight text-pretty">Do you work with small businesses? We&apos;d like to hear from you.</h2>
+            <dl className="mt-6 grid gap-6 md:grid-cols-3 md:gap-10">
               {PARTNERS.map(({ title, text }) => (
-                <div key={title} className="grid gap-x-6 gap-y-1 py-5 sm:grid-cols-[1fr_1.5fr]">
-                  <dt className="font-bold">{title}</dt>
-                  <dd className="text-quiet">{text}</dd>
+                <div key={title}>
+                  <dt className="text-lg font-bold">{title}</dt>
+                  <dd className="mt-1 text-quiet">{text}</dd>
                 </div>
               ))}
             </dl>
+            <a href="#talk" className="btn btn-outline mt-7">Share your thoughts</a>
           </div>
         </section>
 

@@ -25,6 +25,24 @@ const CUSTOMER = {
   "property-bingo": ["#view/1"],
   "dues-diplomat": ["#claim/1"],
 };
+// The three steps on each app's page: the address, the buttons to press, then words to bring to the top.
+const STEPS = {
+  "quote-engine": [["", ["Paste an enquiry", "Use a sample"]], [""], ["#send"]],
+  "order-desk": [["#new"], ["#order/ORD-1042", [], "Papers for this dispatch"], ["#papers"]],
+  "ca-doc-bot": [[""], ["#upload"], ["#bills", ["Sharma Engineering"]]],
+  "clinic-desk": [["#times"], ["#reminders"], [""]],
+  "gym-desk": [[""], ["#payments"], ["#slots"]],
+  "garage-desk": [["#job/1", [], "Condition at check-in"], ["#customer/2", ["Do it"]], ["#job/4"]],
+  "fleet-pod": [["#trip/3"], ["#driver/3", ["Use a sample slip"]], ["#trip/2"]],
+  "visit-rooster": [["#trades"], ["#visit/2"], ["#calls"]],
+  "my-tuition-batches": [["", ["2Bhavna"]], ["#test/3"], ["#parents"]],
+  "property-bingo": [["", ["New", "Use a sample"]], ["", ["Compare 3"], "Comparing 3"], ["#customer/2", [], "Site visits"]],
+  "dues-diplomat": [[""], ["#today/1", [], "What was said"], ["#today/1", [], "Next message to"]],
+};
+// How far down the phone screen each app's main object starts, for its picture on the main page.
+const TILE = { "quote-engine": 232, "order-desk": 145, "ca-doc-bot": 280, "clinic-desk": 118, "gym-desk": 200, "garage-desk": 119, "fleet-pod": 66, "visit-rooster": 228, "my-tuition-batches": 125, "property-bingo": 271, "dues-diplomat": 66 };
+/** Under the app's own bar, and above its bottom menu. */
+const STEP_CROP = { left: 0, top: 57 * 2, width: 390 * 2, height: 440 * 2 };
 // `npm run screenshots visit-rooster` retakes one app only.
 const ONLY = process.argv.slice(2);
 
@@ -54,7 +72,7 @@ const morning = Date.parse(`${new Date().toLocaleDateString("en-CA", { timeZone:
 const CLOCK = `{ const Real = Date, ahead = ${morning} - Real.now(); Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + ahead); } static now() { return Real.now() + ahead; } }; }`;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function shoot(path, [width, height, deviceScaleFactor], presses = []) {
+async function shoot(path, [width, height, deviceScaleFactor], presses = [], top = "") {
   // A context of its own, so every picture starts from fresh sample data.
   const { browserContextId } = await send("Target.createBrowserContext");
   const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
@@ -74,11 +92,12 @@ async function shoot(path, [width, height, deviceScaleFactor], presses = []) {
   }
   await pause(800);
   for (const label of presses) {
-    await run(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(${JSON.stringify(label)})).click()`);
+    await run(`[...document.querySelectorAll("button, main a")].find((b) => b.textContent.trim().startsWith(${JSON.stringify(label)})).click()`);
     await pause(400);
   }
-  // Leave out the website's own bar, the demo notice and the development badge.
-  await run(`document.querySelector("nav[aria-label=Portfolio]")?.remove(); document.querySelector(".masthead + div")?.remove(); document.querySelector("nextjs-portal")?.remove(); scrollTo(0, 0); document.fonts.ready.then(() => 1)`);
+  // Leave out the development badge.
+  await run(`document.querySelector("nextjs-portal")?.remove(); document.activeElement.blur(); scrollTo(0, 0); document.fonts.ready.then(() => 1)`);
+  if (top) await run(`scrollTo({ top: [...document.querySelectorAll("main *")].findLast((e) => e.textContent.trim().startsWith(${JSON.stringify(top)})).getBoundingClientRect().top - 72, behavior: "instant" })`);
   await pause(300);
   const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
   await send("Target.disposeBrowserContext", { browserContextId });
@@ -93,10 +112,13 @@ try {
     const [laptop, phone, customer] = await Promise.all([
       shoot(`/demos/${slug}`, LAPTOP), shoot(`/demos/${slug}`, PHONE), shoot(`/demos/${slug}${hash}`, PHONE, presses),
     ]);
+    const steps = await Promise.all(STEPS[slug].map(([to, press, top]) => shoot(`/demos/${slug}${to}`, PHONE, press, top)));
     await Promise.all([
       sharp(laptop).webp({ quality: 82 }).toFile(join(folder, "laptop.webp")),
       sharp(phone).webp({ quality: 82 }).toFile(join(folder, "phone.webp")),
       sharp(customer).webp({ quality: 82 }).toFile(join(folder, "customer.webp")),
+      sharp(phone).extract({ left: 0, top: TILE[slug] * 2, width: 390 * 2, height: 260 * 2 }).webp({ quality: 82 }).toFile(join(folder, "tile.webp")),
+      ...steps.map((step, i) => sharp(step).extract(STEP_CROP).webp({ quality: 80 }).toFile(join(folder, `step-${i + 1}.webp`))),
       sharp(laptop).resize(1200, 630, { position: "top" }).jpeg({ quality: 80 }).toFile(join(folder, "share.jpg")),
     ]);
     console.log(slug);
