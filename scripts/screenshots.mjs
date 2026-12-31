@@ -23,6 +23,7 @@ const CUSTOMER = {
   "visit-rooster": ["#customer/1", "AC technician"],
   "my-tuition-batches": ["#parent/1"],
   "property-bingo": ["#view/1"],
+  "dues-diplomat": ["#claim/1"],
 };
 // Buttons to press before the owner's own pictures.
 const OWNER = { "visit-rooster": ["AC technician"] };
