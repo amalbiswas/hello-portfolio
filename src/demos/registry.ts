@@ -102,12 +102,12 @@ export const demos: Demo[] = [
     needs: ["Missed appointments", "Late payments"],
     keywords: "doctor dentist appointment booking patient queue reception salon parlour slot reminder upi advance",
     features: [
-      { title: "The whole day on one page", text: "Free, booked, arrived and completed slots each have their own colour." },
+      { title: "See who is next", text: "Who is with the dentist, who is waiting and who comes later. One tap calls the next patient." },
       { title: "Patients book for themselves", text: "They choose the treatment, day and time. Taken slots can't be picked." },
       { title: "Advances by UPI", text: "Show a QR code at the desk or send the payment link." },
       { title: "Reminders the day before", text: "A WhatsApp message with the time and treatment, ready to send." },
     ],
-    steps: ["The patient picks a time.", "They pay an advance by UPI.", "Reception sends a reminder.", "Mark them as arrived, then completed."],
+    steps: ["The patient picks a time.", "They pay an advance by UPI.", "Reception sends a reminder.", "On the day, one tap calls the next patient."],
     change: [
       { now: "Bookings are taken by phone and written in a diary", then: "Patients book their own slot" },
       { now: "People forget, and the chair stays empty", then: "They get a reminder and have paid an advance" },

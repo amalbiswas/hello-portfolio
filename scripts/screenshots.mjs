@@ -16,7 +16,7 @@ const CUSTOMER = {
   "quote-engine": ["", "2. Live Preview"],
   "order-desk": ["#buyer/ORD-1042"],
   "ca-doc-bot": ["#upload", "Purchase Bills"],
-  "clinic-desk": ["", "Patient Booking", "Teeth Cleaning"],
+  "clinic-desk": ["#book", "Teeth Cleaning"],
   "gym-desk": ["", "Member"],
   "garage-desk": ["#customer/2"],
   "fleet-pod": ["#driver/3"],
@@ -51,6 +51,9 @@ const send = (method, params = {}, sessionId) => new Promise((resolve, reject) =
   waiting.set(++last, { resolve, reject });
   socket.send(JSON.stringify({ id: last, method, params, sessionId }));
 });
+// The page's clock starts at 10:35 this morning in India, so the pictures don't depend on when they are taken.
+const morning = Date.parse(`${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}T10:35:00+05:30`);
+const CLOCK = `{ const Real = Date, ahead = ${morning} - Real.now(); Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + ahead); } static now() { return Real.now() + ahead; } }; }`;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function shoot(path, [width, height, deviceScaleFactor], presses = []) {
@@ -64,6 +67,8 @@ async function shoot(path, [width, height, deviceScaleFactor], presses = []) {
     return result.value;
   };
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: width < 600 }, sessionId);
+  await send("Page.enable", {}, sessionId);
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: CLOCK }, sessionId);
   await send("Page.navigate", { url: SITE + path }, sessionId);
   for (let tries = 0; !(await run("!!document.querySelector('.trade h1')").catch(() => false)); tries++) {
     if (tries > 100) throw new Error(`${path} didn't open`);
@@ -75,7 +80,7 @@ async function shoot(path, [width, height, deviceScaleFactor], presses = []) {
     await pause(400);
   }
   // Leave out the website's own bar, the demo notice and the development badge.
-  await run(`document.querySelector("nav[aria-label=Portfolio]")?.remove(); document.querySelector(".masthead + div").remove(); document.querySelector("nextjs-portal")?.remove(); scrollTo(0, 0); document.fonts.ready.then(() => 1)`);
+  await run(`document.querySelector("nav[aria-label=Portfolio]")?.remove(); document.querySelector(".masthead + div")?.remove(); document.querySelector("nextjs-portal")?.remove(); scrollTo(0, 0); document.fonts.ready.then(() => 1)`);
   await pause(300);
   const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
   await send("Target.disposeBrowserContext", { browserContextId });

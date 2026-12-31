@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Off when a phone is held sideways, where bars that stay put would cover the page. */
+@custom-variant tall (@media (min-height: 28rem));
+
 :root {
   --brand-primary: #2563eb;
   --brand-accent: #d97706;
@@ -37,6 +40,11 @@ html {
   font-size: max(100%, 0.95vw);
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+}
+
+/* Keeps a focused control clear of the bars at the bottom of a phone. */
+html:has([data-shell="slim"]) {
+  scroll-padding-bottom: 9rem;
 }
 
 body {
