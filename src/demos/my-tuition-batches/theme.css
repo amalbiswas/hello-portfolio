@@ -1,0 +1,20 @@
+/* An attendance register: a pale blue cover, ruled lines and ink. */
+[data-trade="my-tuition-batches"] {
+  --body-font: var(--font-lexend);
+  --display-weight: 600;
+  --masthead: #bfe0f5;
+  --on-masthead: #0b2a3c;
+  --ink: #0b2a3c;
+  --quiet: #4a6373;
+  --canvas: #f3f8fb;
+  --line: #d3e2ec;
+  --edge: #7892a3;
+  --late: #b42318;
+  --radius: 0.5rem;
+  --control-radius: 0.5rem;
+
+  .logo {
+    background: #0b2a3c;
+    color: #fff;
+  }
+}

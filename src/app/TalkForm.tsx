@@ -2,7 +2,7 @@
 
 import { MessageCircle } from "lucide-react";
 import type { FormEvent } from "react";
-import { demos, planned } from "@/demos/registry";
+import { demos } from "@/demos/registry";
 import { OWNER_WHATSAPP, whatsappLink } from "@/shared/whatsapp";
 
 const ROLES = ["I run a business", "I serve businesses and want to partner", "I'm just looking"];
@@ -31,7 +31,7 @@ export function TalkForm({ app }: { app?: string }) {
           App you&apos;re interested in
           <select className="field" name="app" defaultValue={app}>
             {!app && <option>Not sure yet</option>}
-            {[...demos, ...planned].map(({ title }) => <option key={title}>{title}</option>)}
+            {demos.map(({ title }) => <option key={title}>{title}</option>)}
             <option>Something new</option>
           </select>
         </label>
