@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useState } from "react";
-import { demos, planned, type Demo } from "@/demos/registry";
+import { demos, type Demo } from "@/demos/registry";
 import { AppTile } from "./AppTile";
 import { AskButton } from "./AskButton";
 import { WIDE } from "./Site";
@@ -21,7 +21,6 @@ export function Catalogue() {
   const [sector, setSector] = useState(SECTORS[0]);
   const wanted = query.trim();
   const shown = demos.filter((d) => (sector === SECTORS[0] || d.sector === sector) && matches(words(d), wanted));
-  const coming = sector === SECTORS[0] ? planned.filter((p) => matches(`${p.title} ${p.audience} ${p.pain}`, wanted)) : [];
   const search = (text: string) => { setQuery(text); setSector(SECTORS[0]); };
 
   return (
@@ -69,7 +68,7 @@ export function Catalogue() {
           <p role="status" className="text-quiet">{shown.length} {shown.length === 1 ? "app" : "apps"}{wanted && ` for "${wanted}"`}</p>
         </div>
         {shown.length > 0 && <ul className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">{shown.map((app) => <AppTile key={app.slug} app={app} />)}</ul>}
-        {shown.length + coming.length === 0 && (
+        {shown.length === 0 && (
           <div className="mt-6 rounded-lg border border-line bg-white p-6 sm:p-8">
             <p className="text-lg font-bold">We don&apos;t have that app yet.</p>
             <p className="mt-1 max-w-xl text-quiet">Tell us about the job, and we can talk about building it.</p>
@@ -77,21 +76,6 @@ export function Catalogue() {
               <AskButton about={wanted ? `no app for "${wanted}"` : "the apps"} label="Ask for this app" />
               <button type="button" className="btn btn-outline" onClick={() => search("")}>Show all apps</button>
             </div>
-          </div>
-        )}
-        {coming.length > 0 && (
-          <div className="mt-14">
-            <h2 className="text-2xl font-bold tracking-tight">Planned next</h2>
-            <p className="mt-1 text-quiet">Need one of these sooner? Your way of working can shape it.</p>
-            <ul className="mt-5 divide-y divide-line rounded-lg border border-line bg-white">
-              {coming.map((app) => (
-                <li key={app.title} className="grid items-center gap-x-6 gap-y-2 px-5 py-4 md:grid-cols-[14rem_1fr_auto]">
-                  <h3 className="font-bold">{app.title}<span className="block text-sm font-normal text-quiet">{app.audience}</span></h3>
-                  <p>{app.pain}</p>
-                  <AskButton about={app.title} label="Ask about it" className="btn-outline max-md:justify-self-start" />
-                </li>
-              ))}
-            </ul>
           </div>
         )}
       </section>

@@ -183,12 +183,5 @@ export const demos: Demo[] = [
   },
 ];
 
-export const planned = [
-  { title: "Realty CRM", audience: "Real estate brokers", pain: "Qualify leads and schedule site visits." },
-  { title: "Coaching Fees", audience: "Coaching centres", pain: "Track batches and remind parents about fees." },
-  { title: "COD Guard", audience: "Online sellers", pain: "Confirm cash-on-delivery orders before shipping." },
-  { title: "Solar BOQ", audience: "Solar installers", pain: "Estimate a rooftop system and track payments." },
-];
-
 /** Set NEXT_PUBLIC_STANDALONE_DEMO to a demo's slug to show only that demo. */
 export const standaloneDemo = demos.find((d) => d.slug === process.env.NEXT_PUBLIC_STANDALONE_DEMO);
