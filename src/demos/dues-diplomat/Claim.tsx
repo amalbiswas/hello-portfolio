@@ -40,7 +40,7 @@ export function ClaimFile({ bill, buyer, firm, brand }: { bill: Bill; buyer: Buy
         {bill.log.length === 0 ? <p className="mt-2">Nothing noted yet.</p> : <ul className="mt-2 border-t border-line">{newestFirst(bill.log).toReversed().map((e) => <li key={e.id} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 border-b border-line py-1.5"><span className="text-quiet">{formatDate(e.on)}</span><span className="break-words">{describe(e)}</span></li>)}</ul>}
         <h2 className="mt-6 text-xl font-semibold">Keep these with it</h2>
         <ul className="mt-2 list-disc pl-5"><li>The bill and the purchase order</li><li>The signed challan or other proof of delivery</li><li>The WhatsApp messages and emails about payment</li><li>Your Udyam certificate</li></ul>
-        {!outside && <p className="mt-4 text-sm">Registered micro and small firms file new claims on the government&apos;s MSME ODR portal, <a className="font-semibold underline" href="https://odr.msme.gov.in" target="_blank" rel="noreferrer">odr.msme.gov.in</a>.</p>}
+        {!outside && <p className="mt-4 text-sm">Registered micro and small firms file new claims on the government&apos;s MSME ODR portal, <a className="-my-3 inline-block py-3 font-semibold underline" href="https://odr.msme.gov.in" target="_blank" rel="noreferrer">odr.msme.gov.in</a>.</p>}
       </article>
     </div>
   );

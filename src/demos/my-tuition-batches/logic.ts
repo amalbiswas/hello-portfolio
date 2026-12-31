@@ -86,6 +86,13 @@ export function needsAttention(school: School, today: string): { student: Studen
     .toSorted((a, b) => b.reasons.length - a.reasons.length || byName(a.student, b.student));
 }
 
+/** The class to mark: one that has started and isn't saved yet, or else the next to start. */
+export function classToMark(school: School, date: string, now: string): Batch | undefined {
+  const classes = school.batches.filter((b) => b.days.includes(weekday(date))).toSorted((a, b) => a.time.localeCompare(b.time));
+  const left = classes.filter((b) => !school.sessions.some((s) => s.batchId === b.id && s.date === date));
+  return left.findLast((b) => b.time <= now) ?? left[0] ?? classes[0] ?? school.batches[0];
+}
+
 /** Marks the whole batch. Someone who has since moved to another batch keeps their record. */
 export function saveAttendance(school: School, batchId: number, date: string, absent: number[]): School {
   const ids = inBatch(school, batchId).map((s) => s.id);

@@ -1,27 +1,34 @@
 "use client";
 
-import { ArrowLeft, BellRing, Camera, Check, Clock, Copy, ExternalLink, IndianRupee, MessageCircle, Plus, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, BellRing, CalendarClock, Camera, Check, Clock, Copy, ExternalLink, IndianRupee, MessageCircle, Plus, Send, Trash2, Wrench } from "lucide-react";
 import { Overpass } from "next/font/google";
 import { useEffect, useEffectEvent, useState, type ChangeEvent, type FormEvent } from "react";
 import { formatDate, inr, todayInIndia } from "@/shared/format";
-import { createLocalStore, parseAs, useHash } from "@/shared/localStore";
-import { DemoShell, EmptyState, Modal, Segmented, useToast } from "@/shared/ui/kit";
+import { createLocalStore, parseAs, put, useHash } from "@/shared/localStore";
+import { AppShell, MainAction } from "@/shared/ui/AppShell";
+import { EmptyState, Modal, useToast } from "@/shared/ui/kit";
 import { QrCode, UpiModal } from "@/shared/ui/UpiModal";
 import { upiLink } from "@/shared/upi";
 import { indianMobile, whatsappLink } from "@/shared/whatsapp";
 import { CORNERS, DAMAGES, defaultConfig, MAX_ITEMS, MAX_PRICE, REPAIRS, SERVICE_KM } from "./config";
 import { EstimateAnswer, Notice, SharedEstimate } from "./Customer";
 import {
-  answer, approvedItems, bill, estimateMessage, isAnswered, nextStage, readyMessage, sampleJobs, serviceDue, serviceMessage, serviceStatus, STAGES,
+  answer, approvedItems, bill, estimateMessage, isAnswered, needsYou, nextStage, readyMessage, sampleJobs, serviceDue, serviceMessage, serviceStatus, STAGES,
   type Corner, type Damage, type Job,
 } from "./logic";
-import { BillTotal, CarMap, Plate } from "./parts";
+import { BillTotal, CarMap, DamageList, Plate, StageBar } from "./parts";
 import { readEstimates, shareEstimate, type Estimate } from "./shared";
 import "./theme.css";
 
 const overpass = Overpass({ subsets: ["latin"], variable: "--font-overpass" });
 
 type Config = typeof defaultConfig;
+type Toast = (text: string, undo?: () => void) => void;
+
+const TABS = [
+  { hash: "", label: "Workshop", icon: Wrench },
+  { hash: "#service", label: "Service due", icon: CalendarClock },
+];
 
 const store = createLocalStore<Job[]>(
   "garage-desk-demo",
@@ -35,12 +42,13 @@ const store = createLocalStore<Job[]>(
   () => sampleJobs(todayInIndia()),
 );
 
+const save = (job: Job) => put(store, job);
+
 const CHECK_EVERY = 4000;
 
 export default function GarageDesk({ config = defaultConfig }: { config?: Config }) {
   const jobs = store.use();
   const [view, id] = useHash().slice(1).split("/");
-  const [tab, setTab] = useState<"floor" | "service">("floor");
   const [toast, showToast] = useToast();
   const waiting = (jobs ?? []).filter((j) => j.token && j.stage === "Estimate Sent" && !isAnswered(j)).map((j) => j.token).join();
 
@@ -71,103 +79,108 @@ export default function GarageDesk({ config = defaultConfig }: { config?: Config
     };
   }, [waiting]);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [view, id]);
-
   if (!jobs) return <p className="p-8">Opening the garage…</p>;
 
   const job = jobs.find((j) => String(j.id) === id);
-  const update = (changed: Job) => store.set(jobs.map((j) => (j.id === changed.id ? changed : j)));
+  const priced = job?.items.length ? job : jobs.find((j) => j.stage === "Estimate Sent");
 
   let screen;
   if (view === "estimate") screen = <SharedEstimate key={id} token={id ?? ""} garage={config.companyName} />;
   else if (view === "customer" && job?.items.length)
     screen = (
-      <>
-        <a href={`#job/${job.id}`} className="btn btn-outline mb-4"><ArrowLeft aria-hidden className="size-4" />Back to the garage&apos;s view</a>
-        <EstimateAnswer
-          key={job.id} car={job.car} plate={job.plate} damage={job.corners.map((c) => c.damage)} items={job.items}
-          approved={isAnswered(job) ? job.items.map((i) => !!i.approved) : null} garage={config.companyName} send={(approved) => update(answer(job, approved))}
-        />
-      </>
+      <EstimateAnswer
+        key={job.id} car={job.car} plate={job.plate} damage={job.corners.map((c) => c.damage)} items={job.items}
+        approved={isAnswered(job) ? job.items.map((i) => !!i.approved) : null} garage={config.companyName} send={(approved) => { save(answer(job, approved)); }}
+      />
     );
-  else if (view === "job" && job) screen = <JobPage key={job.id} job={job} config={config} update={update} showToast={showToast} />;
+  else if (view === "job" && job) screen = <JobPage key={job.id} job={job} config={config} showToast={showToast} />;
+  else if (view === "service") screen = <ServiceList jobs={jobs} garage={config.companyName} />;
   else if (view)
     screen = <Notice title="This car isn't in the demo" text="It may have been cleared when the sample data was loaded again."><a href="#" className="btn btn-primary mt-4">Back to the garage</a></Notice>;
-  else if (tab === "service") screen = <ServiceList jobs={jobs} garage={config.companyName} />;
-  else screen = <Floor jobs={jobs} />;
+  else screen = <Floor jobs={jobs} showToast={showToast} />;
 
   const forCustomer = view === "estimate";
   return (
-    <DemoShell
+    <AppShell
       brand={config}
       trade="garage-desk"
       fonts={overpass.variable}
-      tagline={forCustomer ? "Repair estimate" : "Job cards and repair approvals"}
+      tabs={forCustomer || view === "customer" ? [] : TABS}
+      at={view === "job" ? (job?.stage === "Handed over" ? "#service" : "") : undefined}
+      other={forCustomer ? undefined : view === "customer" ? { label: "Garage", hash: job ? `#job/${job.id}` : "" } : priced && { label: "Customer", hash: `#customer/${priced.id}` }}
       onSample={forCustomer ? undefined : () => {
         store.reset();
         window.location.hash = "";
         showToast("Sample data loaded");
       }}
-      controls={!view && <Segmented label="Section" onDark value={tab} onChange={setTab} options={[{ value: "floor", label: "Workshop" }, { value: "service", label: "Service due" }]} />}
     >
       {screen}
       {toast}
-    </DemoShell>
+    </AppShell>
   );
 }
 
-function Floor({ jobs }: { jobs: Job[] }) {
+function Floor({ jobs, showToast }: { jobs: Job[]; showToast: Toast }) {
   const [adding, setAdding] = useState(false);
+  const here = jobs.filter((j) => j.stage !== "Handed over").toSorted((a, b) => Number(needsYou(b)) - Number(needsYou(a)) || STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage));
+  const waiting = here.filter(needsYou).length;
+  const first = waiting ? here[0] : undefined;
+  const others = first ? here.slice(1) : here;
   return (
-    <div>
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl leading-tight">Cars in the workshop</h1>
-        <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><Plus aria-hidden className="size-4" />Check in a car</button>
+    <>
+      <h1 className="text-2xl leading-tight lg:text-3xl">{waiting ? `${waiting} ${waiting === 1 ? "car is" : "cars are"} waiting for you` : "No car is waiting for you"}</h1>
+      <div className="mt-3 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:gap-8">
+        {first && (
+          <section aria-label={first.car} className="card p-4 lg:p-6">
+            <div className="flex items-center gap-5 lg:gap-8">
+              <CarMap damage={first.corners.map((c) => c.damage)} paint={first.id} className="h-52 shrink-0 lg:h-80" />
+              <div className="min-w-0">
+                <Plate large>{first.plate}</Plate>
+                <h2 className="title mt-2 text-2xl leading-tight break-words lg:text-3xl">{first.car}</h2>
+                <p className="mb-3 text-quiet">{first.customer}, {first.km.toLocaleString("en-IN")} km</p>
+                <DamageList damage={first.corners.map((c) => c.damage)} />
+              </div>
+            </div>
+            <a href={`#job/${first.id}`} className="btn btn-primary mt-4 min-h-12 w-full text-base">{first.stage === "Check-In" ? "Write the estimate" : `See ${first.customer}'s answer`}<ArrowRight aria-hidden className="size-5" /></a>
+          </section>
+        )}
+        <section aria-labelledby="others" className={first ? "" : "lg:col-span-2"}>
+          <h2 id="others" className="title text-lg">{first ? "Others in the workshop" : "In the workshop"}</h2>
+          {others.length === 0 ? <p className="mt-2 text-quiet">No other cars here.</p> : (
+            <ul className="mt-2 divide-y divide-line border-y border-line bg-surface max-lg:-mx-4 lg:overflow-hidden lg:rounded-(--radius) lg:border">
+              {others.map((job) => (
+                <li key={job.id}>
+                  <a href={`#job/${job.id}`} className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-4 px-4 py-3 hover:bg-ink/5">
+                    <CarMap damage={job.corners.map((c) => c.damage)} paint={job.id} className="h-20 w-10" />
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><Plate>{job.plate}</Plate><JobStatus job={job} /></span>
+                      <span className="mt-1 block break-words"><strong className="font-bold">{job.car}</strong>, {job.customer}</span>
+                      <span className="mt-2 block"><StageBar stage={job.stage} /></span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <MainAction><button type="button" className={`btn min-h-12 w-full text-base ${first ? "btn-outline" : "btn-primary"}`} onClick={() => setAdding(true)}><Plus aria-hidden className="size-5" />Check in a car</button></MainAction>
+        </section>
       </div>
-      <div className="mt-6 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {STAGES.slice(0, 4).map((stage) => {
-          const cars = jobs.filter((j) => j.stage === stage);
-          return (
-            <section key={stage} aria-labelledby={stage} className="rounded-(--radius) bg-ink/6 p-2 xl:min-h-96">
-              <h2 id={stage} className="flex justify-between px-1.5 pt-1 font-bold">{stage}<span className="text-quiet">{cars.length}</span></h2>
-              {cars.length === 0 && <p className="px-1.5 py-6 text-sm text-quiet">No cars here.</p>}
-              <ul className="mt-2 grid gap-2">
-                {cars.map((job) => (
-                  <li key={job.id}>
-                    <a href={`#job/${job.id}`} className="card flex items-center gap-4 p-3 transition-shadow hover:border-edge hover:shadow-md">
-                      <CarMap damage={job.corners.map((c) => c.damage)} paint={job.id} className="h-28 shrink-0" />
-                      <span className="min-w-0">
-                        <strong className="block leading-tight font-bold break-words">{job.car}</strong>
-                        <span className="mt-1 block"><Plate>{job.plate}</Plate></span>
-                        <span className="mt-1.5 block text-sm">{job.customer}</span>
-                        <JobPill job={job} />
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-      {adding && <CheckIn jobs={jobs} close={() => setAdding(false)} />}
-    </div>
+      {adding && <CheckIn jobs={jobs} close={() => setAdding(false)} showToast={showToast} />}
+    </>
   );
 }
 
-function JobPill({ job }: { job: Job }) {
-  const [text, tone] =
-    job.stage === "Check-In" ? ["Needs an estimate", "bg-slate-200 text-slate-800"]
-    : job.stage === "Estimate Sent" ? (isAnswered(job) ? ["Customer answered", "bg-emerald-100 text-emerald-900"] : ["Waiting for customer", "bg-amber-100 text-amber-900"])
-    : job.stage === "In Bay" ? [`${approvedItems(job).length} to repair`, "bg-sky-100 text-sky-900"]
-    : job.paid || !approvedItems(job).length ? [job.paid ? "Paid" : "Nothing to pay", "bg-emerald-100 text-emerald-900"]
-    : [`${inr(bill(approvedItems(job)).total)} due`, "bg-rose-100 text-rose-800"];
-  return <span className={`pill mt-2 ${tone}`}>{text}</span>;
+function JobStatus({ job }: { job: Job }) {
+  const work = approvedItems(job);
+  const text =
+    job.stage === "Check-In" ? "Needs an estimate"
+    : job.stage === "Estimate Sent" ? (isAnswered(job) ? "Customer answered" : "With the customer")
+    : job.stage === "In Bay" ? `${work.length} ${work.length === 1 ? "repair" : "repairs"} to do`
+    : job.paid ? "Paid" : work.length ? `${inr(bill(work).total)} due` : "Nothing to pay";
+  return <span className={`text-sm ${needsYou(job) ? "font-bold" : "text-quiet"}`}>{text}</span>;
 }
 
-function CheckIn({ jobs, close }: { jobs: Job[]; close: () => void }) {
+function CheckIn({ jobs, close, showToast }: { jobs: Job[]; close: () => void; showToast: Toast }) {
   const [phoneError, setPhoneError] = useState("");
 
   function add(event: FormEvent<HTMLFormElement>) {
@@ -182,6 +195,7 @@ function CheckIn({ jobs, close }: { jobs: Job[]; close: () => void }) {
       corners: CORNERS.map(() => ({ damage: "None", photo: "" })), items: [], token: "", paid: false, handedOver: "",
     }]);
     window.location.hash = `job/${id}`;
+    showToast("Car checked in", () => { store.update((all) => all.filter((j) => j.id !== id)); window.location.hash = ""; });
   }
 
   return (
@@ -206,46 +220,43 @@ function TextField({ name, label, max, placeholder }: { name: string; label: str
   return <label className="label">{label}<input className="field" name={name} required maxLength={max} placeholder={placeholder} pattern=".*\S.*" title="Please fill this in" /></label>;
 }
 
-type JobProps = { job: Job; config: Config; update: (job: Job) => void; showToast: (text: string) => void };
+type JobProps = { job: Job; config: Config; showToast: Toast };
 
-function JobPage({ job, config, update, showToast }: JobProps) {
+function JobPage({ job, config, showToast }: JobProps) {
   const [paying, setPaying] = useState(false);
-  const step = STAGES.indexOf(job.stage);
   const next = nextStage(job);
   const work = approvedItems(job);
   const { total } = bill(work);
+  const checkingIn = job.stage === "Check-In";
 
   function move() {
     if (!next) return;
-    update({ ...job, stage: next, handedOver: next === "Handed over" ? todayInIndia() : "" });
-    showToast(`${job.car} moved to ${next}`);
+    const undo = save({ ...job, stage: next, handedOver: next === "Handed over" ? todayInIndia() : "" });
+    showToast(next === "Handed over" ? `${job.car} handed over` : `${job.car} moved to ${next}`, undo);
   }
 
   return (
     <>
-      <a href="#" className="btn -ml-3 px-3 text-quiet hover:bg-ink/10"><ArrowLeft aria-hidden className="size-4" />All cars</a>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="text-3xl leading-tight tracking-tight break-words">{job.car}</h1>
+      <a href={job.stage === "Handed over" ? "#service" : "#"} className="btn -mt-2 -ml-3 px-3 text-quiet hover:bg-ink/10"><ArrowLeft aria-hidden className="size-4" />{job.stage === "Handed over" ? "Service due" : "All cars"}</a>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="text-2xl leading-tight break-words lg:text-3xl">{job.car}</h1>
         <Plate>{job.plate}</Plate>
         <p className="text-quiet">{job.customer}, {job.km.toLocaleString("en-IN")} km</p>
       </div>
-      <ol className="mt-4 grid grid-cols-4 gap-1.5">
-        {STAGES.slice(0, 4).map((stage, i) => (
-          <li key={stage} aria-current={i === step ? "step" : undefined} className={`border-t-6 pt-1.5 text-sm ${i <= step ? "border-brand font-bold" : "border-edge text-quiet"}`}>{stage}</li>
-        ))}
-      </ol>
+      <div className="mt-3"><StageBar stage={job.stage} names /></div>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-[1.2fr_1fr]">
-        <Corners job={job} update={update} showToast={showToast} />
-        <div className="grid gap-6">
-          {job.stage === "Check-In" ? <EstimateBuilder job={job} update={update} showToast={showToast} /> : (
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-6 2xl:grid-cols-[1.2fr_1fr]">
+        <div className={checkingIn ? "" : "max-lg:order-last"}><Corners job={job} showToast={showToast} /></div>
+        <div className="grid gap-4">
+          {job.stage === "Handed over" && <p className="card p-4">Handed over on {formatDate(job.handedOver)}. Next service by <strong className="font-bold">{formatDate(serviceDue(job))}</strong> or {(job.km + SERVICE_KM).toLocaleString("en-IN")} km.</p>}
+          {checkingIn ? <EstimateBuilder job={job} showToast={showToast} /> : (
             <section aria-labelledby="work" className="card p-4">
-              <h2 id="work" className="text-lg font-bold">{isAnswered(job) ? "Customer's answer" : "Estimate"}</h2>
+              <h2 id="work" className="text-lg font-bold">{isAnswered(job) ? `${job.customer}'s answer` : "Estimate"}</h2>
               <ul className="my-3 grid gap-2">
                 {job.items.map((item, i) => (
                   <li key={i} className="flex items-start gap-2">
                     {item.approved ? <Check aria-hidden className="mt-1 size-4 shrink-0 text-emerald-700" /> : <Clock aria-hidden className="mt-1 size-4 shrink-0 text-quiet" />}
-                    <span className="min-w-0 flex-1 break-words">{item.name}<span className="block text-sm text-quiet">{item.approved === null ? "Waiting" : item.approved ? "Approved" : "Deferred"}</span></span>
+                    <span className="min-w-0 flex-1 break-words">{item.name}<span className="block text-sm text-quiet">{item.approved === null ? "Waiting" : item.approved ? "Approved" : "Not now"}</span></span>
                     <span className={item.approved === false ? "text-quiet line-through" : "font-bold"}>{inr(item.price)}</span>
                   </li>
                 ))}
@@ -255,25 +266,26 @@ function JobPage({ job, config, update, showToast }: JobProps) {
           )}
           {job.stage === "Estimate Sent" && !isAnswered(job) && <ShareEstimate job={job} config={config} showToast={showToast} />}
           {job.stage === "Ready" && (
-            <div className="grid gap-2">
-              <a
-                className="btn btn-whatsapp" target="_blank" rel="noreferrer"
-                href={whatsappLink(readyMessage(job, config.companyName, upiLink(config.upiId, config.companyName, total)), job.phone)} onClick={() => showToast("WhatsApp message ready")}
-              >
-                <MessageCircle aria-hidden className="size-4" />Tell customer the car is ready
-              </a>
-              {total > 0 && !job.paid && <button type="button" className="btn btn-outline" onClick={() => setPaying(true)}><IndianRupee aria-hidden className="size-4" />Collect {inr(total)} by UPI</button>}
-              {!next && <p className="text-sm text-quiet">You can hand the car over once the bill is paid.</p>}
-            </div>
+            <a
+              className="btn btn-whatsapp" target="_blank" rel="noreferrer"
+              href={whatsappLink(readyMessage(job, config.companyName, upiLink(config.upiId, config.companyName, total)), job.phone)} onClick={() => showToast("WhatsApp message ready")}
+            >
+              <MessageCircle aria-hidden className="size-4" />Tell {job.customer} the car is ready
+            </a>
           )}
-          {next && <button type="button" className="btn btn-primary min-h-12 text-base" onClick={move}>{next === "In Bay" ? "Move into the bay" : next === "Ready" ? "Mark car ready" : "Hand over the car"}</button>}
-          {job.stage === "Handed over" && <p className="card p-4">Handed over on {formatDate(job.handedOver)}. Next service by <strong className="font-bold">{formatDate(serviceDue(job))}</strong> or {(job.km + SERVICE_KM).toLocaleString("en-IN")} km.</p>}
+          {next && <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base" onClick={move}>{next === "In Bay" ? "Move into the bay" : next === "Ready" ? "Mark car ready" : "Hand over the car"}</button></MainAction>}
+          {job.stage === "Ready" && !next && (
+            <>
+              <p className="text-sm text-quiet">You can hand the car over once the bill is paid.</p>
+              <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base" onClick={() => setPaying(true)}><IndianRupee aria-hidden className="size-4" />Collect {inr(total)} by UPI</button></MainAction>
+            </>
+          )}
         </div>
       </div>
       {paying && (
         <UpiModal
           name={job.customer} phone={job.phone} purpose={`${job.car} repairs`} amount={total} payee={config.companyName} upiId={config.upiId} close={() => setPaying(false)}
-          paid={() => { update({ ...job, paid: true }); setPaying(false); showToast(`${inr(total)} marked as paid`); }}
+          paid={() => { setPaying(false); showToast(`${inr(total)} marked as paid`, save({ ...job, paid: true })); }}
         />
       )}
     </>
@@ -291,9 +303,9 @@ async function shrink(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.7);
 }
 
-function Corners({ job, update, showToast }: Omit<JobProps, "config">) {
+function Corners({ job, showToast }: Omit<JobProps, "config">) {
   const editable = job.stage === "Check-In";
-  const change = (i: number, part: Partial<Corner>) => update({ ...job, corners: job.corners.map((c, n) => (n === i ? { ...c, ...part } : c)) });
+  const change = (i: number, part: Partial<Corner>) => save({ ...job, corners: job.corners.map((c, n) => (n === i ? { ...c, ...part } : c)) });
 
   async function addPhoto(i: number, event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -343,10 +355,10 @@ function Photo({ corner, name }: { corner: Corner; name: string }) {
   return <img src={corner.photo} alt={`${name} of the car at check-in`} className="absolute inset-0 size-full object-cover" />;
 }
 
-function EstimateBuilder({ job, update, showToast }: Omit<JobProps, "config">) {
+function EstimateBuilder({ job, showToast }: Omit<JobProps, "config">) {
   const [sending, setSending] = useState(false);
   const full = job.items.length >= MAX_ITEMS;
-  const add = (name: string, price: number) => update({ ...job, items: [...job.items, { name, price, approved: null }] });
+  const add = (name: string, price: number) => save({ ...job, items: [...job.items, { name, price, approved: null }] });
 
   function addOwn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -363,7 +375,7 @@ function EstimateBuilder({ job, update, showToast }: Omit<JobProps, "config">) {
     } catch {
       showToast("The link couldn't be made. You can still show the estimate on this device.");
     }
-    update({ ...job, token, stage: "Estimate Sent" });
+    save({ ...job, token, stage: "Estimate Sent" });
   }
 
   return (
@@ -387,25 +399,25 @@ function EstimateBuilder({ job, update, showToast }: Omit<JobProps, "config">) {
               {job.items.map((item, i) => (
                 <li key={i} className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 py-2 break-words">{item.name}</span><span className="font-bold">{inr(item.price)}</span>
-                  <button type="button" aria-label={`Remove ${item.name}`} className="grid size-11 place-items-center rounded-(--control-radius) text-late hover:bg-late/10" onClick={() => update({ ...job, items: job.items.filter((_, n) => n !== i) })}><Trash2 aria-hidden className="size-4" /></button>
+                  <button type="button" aria-label={`Remove ${item.name}`} className="grid size-11 place-items-center rounded-(--control-radius) text-late hover:bg-late/10" onClick={() => showToast(`${item.name} removed`, save({ ...job, items: job.items.filter((_, n) => n !== i) }))}><Trash2 aria-hidden className="size-4" /></button>
                 </li>
               ))}
             </ul>
             <BillTotal items={job.items} />
-            <button type="button" className="btn btn-primary mt-4 min-h-12 w-full text-base" onClick={send}><Send aria-hidden className="size-4" />{sending ? "Making the link…" : "Create the customer's link"}</button>
           </>
         )}
+        <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base" disabled={!job.items.length} onClick={send}><Send aria-hidden className="size-4" />{sending ? "Making the link…" : job.items.length ? `Send the ${inr(bill(job.items).total)} estimate` : "Add a repair to send"}</button></MainAction>
       </fieldset>
     </section>
   );
 }
 
-function ShareEstimate({ job, config, showToast }: Omit<JobProps, "update">) {
+function ShareEstimate({ job, config, showToast }: JobProps) {
   if (!job.token)
     return (
       <section className="card p-4">
-        <p className="mb-3">This estimate is on this device only. Open the customer&apos;s view here to approve it.</p>
-        <a href={`#customer/${job.id}`} className="btn btn-primary w-full">Open customer&apos;s view</a>
+        <p>This estimate is on this device only. Open {job.customer}&apos;s page here to answer it.</p>
+        <MainAction><a href={`#customer/${job.id}`} className="btn btn-primary min-h-12 w-full text-base">Open {job.customer}&apos;s page</a></MainAction>
       </section>
     );
 
@@ -421,26 +433,27 @@ function ShareEstimate({ job, config, showToast }: Omit<JobProps, "update">) {
 
   return (
     <section aria-labelledby="share" className="card p-4">
-      <h2 id="share" className="text-lg font-bold">Send it to the customer</h2>
-      <p className="mt-1 mb-3 text-sm text-quiet">Scan this with another phone, or send the link. The answer appears here within a few seconds.</p>
-      <QrCode text={link} label="QR code that opens the estimate" />
-      <div className="mt-4 grid gap-2">
-        <a className="btn btn-whatsapp" target="_blank" rel="noreferrer" href={whatsappLink(estimateMessage(job, config.companyName, link), job.phone)} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-4" />Send on WhatsApp</a>
+      <h2 id="share" className="text-lg font-bold">Send it to {job.customer}</h2>
+      <p className="mt-1 mb-3 text-sm text-quiet"><span className="max-lg:hidden">Scan this with another phone, or send the link. </span>The answer appears here within a few seconds.</p>
+      <div className="max-lg:hidden"><QrCode text={link} label="QR code that opens the estimate" /></div>
+      <MainAction><a className="btn btn-whatsapp min-h-12 w-full text-base" target="_blank" rel="noreferrer" href={whatsappLink(estimateMessage(job, config.companyName, link), job.phone)} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-5" />Send on WhatsApp</a></MainAction>
+      <div className="mt-2 grid grid-cols-2 gap-2">
         <button type="button" className="btn btn-outline" onClick={copy}><Copy aria-hidden className="size-4" />Copy link</button>
-        <a className="btn btn-outline" target="_blank" rel="noreferrer" href={link}><ExternalLink aria-hidden className="size-4" />Open customer&apos;s page</a>
+        <a className="btn btn-outline" target="_blank" rel="noreferrer" href={link}><ExternalLink aria-hidden className="size-4" />Open the page</a>
       </div>
     </section>
   );
 }
 
-const SERVICE_TONES = { Overdue: "bg-rose-100 text-rose-800", "Due soon": "bg-amber-100 text-amber-900", Later: "bg-slate-200 text-slate-800" };
+const SERVICE_TONES = { Overdue: "bg-ink text-white", "Due soon": "bg-amber-100 text-amber-900", Later: "bg-slate-200 text-slate-800" };
 
 function ServiceList({ jobs, garage }: { jobs: Job[]; garage: string }) {
   const today = todayInIndia();
   const cars = jobs.filter((j) => j.stage === "Handed over").toSorted((a, b) => a.handedOver.localeCompare(b.handedOver));
+  const callNow = cars.filter((j) => serviceStatus(j, today) !== "Later").length;
   return (
     <div>
-      <h1 className="text-3xl leading-tight tracking-tight lg:text-4xl">Next service</h1>
+      <h1 className="text-2xl leading-tight lg:text-3xl">{callNow ? `${callNow} ${callNow === 1 ? "car needs" : "cars need"} a service reminder` : "No service reminders due"}</h1>
       <p className="mt-1 text-quiet">Six months or 5,000 km after each car was handed over.</p>
       {cars.length === 0 ? <div className="mt-4"><EmptyState text="Cars appear here after you hand them over." /></div> : (
         <ul className="mt-4 grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
@@ -449,7 +462,7 @@ function ServiceList({ jobs, garage }: { jobs: Job[]; garage: string }) {
             return (
               <li key={job.id} className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
                 <div className="min-w-0 flex-1 basis-60">
-                  <h2 className="font-bold break-words">{job.car} <span className={`pill ml-1 ${SERVICE_TONES[status]}`}>{status}</span></h2>
+                  <h2 className="font-bold break-words"><a href={`#job/${job.id}`} className="-my-2.5 inline-block py-2.5 hover:underline">{job.car}</a> <span className={`pill ml-1 ${SERVICE_TONES[status]}`}>{status}</span></h2>
                   <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-quiet"><Plate>{job.plate}</Plate>{job.customer}</p>
                   <p className="mt-1 text-sm">By {formatDate(serviceDue(job))} or {(job.km + SERVICE_KM).toLocaleString("en-IN")} km</p>
                 </div>

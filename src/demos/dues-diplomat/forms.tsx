@@ -115,14 +115,14 @@ export function ReplyForm({ bill, draft, cancel, saved }: { bill: Bill; draft?: 
   );
 }
 
-export function FirmForm({ firm, close }: { firm: Firm; close: () => void }) {
+export function FirmForm({ firm, close, saved }: { firm: Firm; close: () => void; saved: () => void }) {
   const [small, setSmall] = useState(firm.small ? "yes" : "no");
   const [trader, setTrader] = useState(firm.trader ? "yes" : "no");
   const YES_NO = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }];
   function save(event: FormEvent<HTMLFormElement>) {
     const udyamOn = reader(event)("udyamOn");
     store.update((desk) => ({ ...desk, firm: { small: small === "yes", trader: trader === "yes", udyamOn } }));
-    close();
+    saved();
   }
   return (
     <Modal title="Does the 45-day law cover you?" onClose={close}>

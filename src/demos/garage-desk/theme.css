@@ -1,10 +1,10 @@
-/* A workshop's job board: signal red on cool grey. */
+/* Cool grey and near-black. Red is kept for damage. */
 [data-trade="garage-desk"] {
   --body-font: var(--font-overpass);
   --ink: #1a2125;
   --quiet: #526068;
-  --canvas: #f2f4f5;
-  --line: #dbe0e3;
+  --canvas: #eef1f3;
+  --line: #d8dee1;
   --edge: #86939a;
   --late: #b3201a;
   --radius: 0.5rem;

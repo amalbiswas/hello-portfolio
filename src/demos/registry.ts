@@ -149,7 +149,7 @@ export const demos: Demo[] = [
     keywords: "garage car repair service workshop estimate approval job card vehicle mechanic bill dispute",
     features: [
       { title: "Damage recorded at check-in", text: "Mark scratches and dents on a drawing of the car, and add photos." },
-      { title: "Approval item by item", text: "The customer opens a link and approves or defers each repair." },
+      { title: "Approval item by item", text: "The customer opens a link and answers each repair: do it, or not now." },
       { title: "A bill with no surprises", text: "Only approved work is added, with GST shown separately." },
       { title: "Service reminders after six months", text: "The app lists which cars are due, with a message ready to send." },
     ],

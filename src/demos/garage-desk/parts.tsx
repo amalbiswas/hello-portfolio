@@ -1,12 +1,12 @@
 import { CORNERS } from "./config";
-import { bill, type Damage } from "./logic";
+import { bill, STAGES, type Damage, type Stage } from "./logic";
 import { inr } from "@/shared/format";
 
-const MARKS: Record<Damage, string> = { None: "", Scratch: "#f59e0b", Dent: "#ea580c", Crack: "#dc2626" };
+const DAMAGE_RED = "#c81e1e";
 const PAINTS = ["#9ca3af", "#3b74c4", "#e8eaed", "#b8372f", "#5b6b78", "#d9a514"];
 const SPOTS = [[34, 34], [86, 34], [34, 206], [86, 206]];
 
-/** The car from above, front at the top, with a mark on each damaged corner. */
+/** The car from above, front at the top, with S, D or C on each scratched, dented or cracked corner. */
 export function CarMap({ damage, paint = 0, className }: { damage: Damage[]; paint?: number; className: string }) {
   const found = damage.map((d, i) => (d === "None" ? "" : `${CORNERS[i]}: ${d.toLowerCase()}`)).filter(Boolean).join(", ");
   return (
@@ -18,16 +18,36 @@ export function CarMap({ damage, paint = 0, className }: { damage: Damage[]; pai
       <path d="M27 26l14-9v8l-12 9zM93 26l-14-9v8l12 9z" fill="#fef3c7" /><path d="M26 212l12 9v-7l-11-9zM94 212l-12 9v-7l11-9z" fill="#dc2626" />
       {damage.map((d, i) => d !== "None" && (
         <g key={i} transform={`translate(${SPOTS[i][0]} ${SPOTS[i][1]})`}>
-          <circle r="15" fill={MARKS[d]} stroke="#fff" strokeWidth="3" /><path d="M-6-6L6 6M6-6L-6 6" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+          <circle r="16" fill={DAMAGE_RED} stroke="#fff" strokeWidth="3" /><text y="7" textAnchor="middle" fontSize="20" fontWeight="800" fill="#fff">{d[0]}</text>
         </g>
       ))}
     </svg>
   );
 }
 
-export function Plate({ children }: { children: string }) {
+/** The damage in words, with the same letters as the drawing. */
+export function DamageList({ damage }: { damage: Damage[] }) {
+  if (damage.every((d) => d === "None")) return <p className="text-quiet">No damage marked.</p>;
   return (
-    <span className="inline-flex overflow-hidden rounded-[0.2rem] border-2 border-[#15231d] bg-white text-base font-extrabold tracking-wide whitespace-nowrap text-[#15231d]">
+    <ul className="grid gap-1.5">
+      {damage.map((d, i) => d !== "None" && <li key={i} className="flex items-center gap-2"><span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: DAMAGE_RED }}>{d[0]}</span>{d}, {CORNERS[i].toLowerCase()}</li>)}
+    </ul>
+  );
+}
+
+/** Four short bars, filled up to where the car is now. */
+export function StageBar({ stage, names = false }: { stage: Stage; names?: boolean }) {
+  const step = STAGES.indexOf(stage);
+  return (
+    <ol className="grid grid-cols-4 gap-1">
+      {STAGES.slice(0, 4).map((name, i) => <li key={name} aria-current={i === step ? "step" : undefined} className={`border-t-4 text-sm leading-tight ${names ? "pt-1.5" : ""} ${i <= step ? "border-brand font-bold" : "border-edge/50 text-quiet"}`}><span className={names ? "" : "sr-only"}>{name}</span></li>)}
+    </ol>
+  );
+}
+
+export function Plate({ children, large = false }: { children: string; large?: boolean }) {
+  return (
+    <span className={`inline-flex overflow-hidden rounded-[0.2rem] border-2 border-[#15231d] bg-white font-extrabold tracking-wide whitespace-nowrap text-[#15231d] ${large ? "text-base lg:text-2xl" : "text-base"}`}>
       <span aria-hidden className="grid content-end bg-[#1746a2] px-1 pb-0.5 text-[0.5rem] leading-none text-white">IND</span>
       <span className="px-2 pt-0.5">{children}</span>
     </span>

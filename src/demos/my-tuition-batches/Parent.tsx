@@ -17,7 +17,7 @@ export function ParentPage({ school, student, centre, today }: { school: School;
         <p className="display mt-1 text-4xl leading-tight">{held ? `${came} of ${held}` : "No classes yet"}</p>
         <Register classes={classesOf(school, student.id).slice(-10)} />
       </section>
-      <section aria-labelledby="tests" className="card mt-4 p-5"><h2 id="tests" className="font-semibold">Test marks</h2><Results results={resultsOf(school, student.id).slice(-5)} /></section>
+      <section aria-labelledby="tests" className="card mt-4 p-5"><h2 id="tests" className="font-semibold">Test marks</h2><Results results={resultsOf(school, student.id).slice(-5).toReversed()} /></section>
       <section aria-labelledby="fees" className="card mt-4 p-5">
         <h2 id="fees" className="font-semibold">Fees</h2>
         <p className="mt-1">{due.amount ? <><strong className="text-xl font-semibold">{inr(due.amount)} due.</strong> Pay by UPI or at the centre.</> : `Paid until ${formatDate(student.paidUntil)}`}</p>

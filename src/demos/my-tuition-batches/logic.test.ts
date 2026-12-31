@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addDays } from "../../shared/format.ts";
-import { addStudents, classesOf, concernMessage, feeDue, needsAttention, pay, progressNote, readStudents, reasons, removeStudent, sampleSchool, saveAttendance, weekday, type School } from "./logic.ts";
+import { addStudents, classesOf, classToMark, concernMessage, feeDue, needsAttention, pay, progressNote, readStudents, reasons, removeStudent, sampleSchool, saveAttendance, weekday, type School } from "./logic.ts";
 
 const TODAY = "2027-01-31";
 const batch = { id: 1, name: "Maths", days: [1], time: "16:00", fee: 1000 };
@@ -83,4 +83,16 @@ test("messages to parents keep fees apart from worries about the student", () =>
   assert.match(concernMessage(two.students[0], reasons(two, two.students[0], late), late, "Sample"), /₹1,000 is due for Asha's tuition \(1 month\)/);
   const sample = sampleSchool(TODAY);
   assert.match(progressNote(sample, sample.students[0], TODAY, "Sample"), /Aarav's progress[^]*Attendance: \d+ of \d+ classes\nTriangles: 39 out of 50 \(batch average \d+%\)\nTrigonometry/);
+});
+
+test("the page opens on the class to mark", () => {
+  const morning = { ...batch, id: 2, time: "08:00" };
+  const school = { ...two, batches: [batch, morning, { ...batch, id: 3, time: "18:00", days: [2] }] };
+  const monday = "2027-01-04";
+  assert.equal(classToMark(school, monday, "07:30")?.id, 2);
+  assert.equal(classToMark(school, monday, "16:10")?.id, 1);
+  const saved = saveAttendance(school, 2, monday, []);
+  assert.equal(classToMark(saved, monday, "09:00")?.id, 1);
+  assert.equal(classToMark(saveAttendance(saved, 1, monday, []), monday, "17:00")?.id, 2);
+  assert.equal(classToMark(school, "2027-01-06", "09:00")?.id, 1);
 });

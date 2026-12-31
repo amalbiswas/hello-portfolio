@@ -80,12 +80,12 @@ const SIGNATURE = "M30 70L42 38L52 30L56 48L50 78L62 60L76 44L82 62L92 66L104 48
 /** Made-up trips. "00" is not a real district code, so no number plate belongs to anyone. */
 export function sampleTrips(today: string): Trip[] {
   const rows: [string, string, string, string, string, number, number, number, null | [day: number, received: number, note: string, receiver: string], boolean][] = [
-    ["Kolkata", "Patna", "Sample Auto Spares", "WB 00 C 4417", "Auto parts", 48, 18500, -1, [-1, 48, "", "Ramesh (sample)"], false],
-    ["Kolkata", "Ranchi", "Sample Home Stores", "WB 00 D 2086", "Kitchenware", 60, 22000, -1, [-1, 58, "Two cartons missing from the last row.", "Anita (sample)"], false],
+    ["Kolkata", "Patna", "Sample Auto Spares", "WB 00 C 4417", "Auto parts", 48, 18500, -1, [-1, 48, "", "Ramesh"], false],
+    ["Kolkata", "Ranchi", "Sample Home Stores", "WB 00 D 2086", "Kitchenware", 60, 22000, -1, [-1, 58, "Two cartons missing from the last row.", "Anita"], false],
     ["Howrah", "Bhubaneswar", "Sample Textiles", "WB 00 A 7350", "Cotton rolls", 32, 26500, 0, null, false],
     ["Kolkata", "Siliguri", "Sample Tea Traders", "WB 00 K 1192", "Packing material", 110, 14500, -1, null, false],
     ["Durgapur", "Guwahati", "Sample Hardware", "WB 00 F 5628", "Pipe fittings", 75, 41000, 2, null, false],
-    ["Kolkata", "Asansol", "Sample Pharma", "WB 00 B 3904", "Medicine cartons", 24, 9800, -3, [-3, 24, "", "Farhan (sample)"], true],
+    ["Kolkata", "Asansol", "Sample Pharma", "WB 00 B 3904", "Medicine cartons", 24, 9800, -3, [-3, 24, "", "Farhan"], true],
   ];
   return rows.map(([origin, destination, customer, vehicle, goods, packages, freight, due, done, billed], i) => {
     const load = { lr: 4821 + i, origin, destination, customer, vehicle, goods, packages };
