@@ -1,47 +1,12 @@
-/* A painted workshop floor. */
+/* A workshop's job board: signal red on cool grey. */
 [data-trade="garage-desk"] {
   --body-font: var(--font-overpass);
-  --canvas: #eceeeb;
-  --ink: #15231d;
-  --quiet: #4e5c55;
-  --line: #ccd3ce;
-  --edge: #86938c;
+  --ink: #1a2125;
+  --quiet: #526068;
+  --canvas: #f2f4f5;
+  --line: #dbe0e3;
+  --edge: #86939a;
   --late: #b3201a;
   --radius: 0.5rem;
   --control-radius: 0.375rem;
-
-  .masthead {
-    background: #c9241c;
-    color: #fff;
-  }
-  .logo {
-    background: #fff;
-    color: #c9241c;
-    border-radius: 0.375rem;
-  }
-  &:has(.floor) {
-    background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.09) 32%, transparent 45% 60%, rgb(255 255 255 / 0.06) 72%, transparent 84%), #1f6b4f;
-  }
-  .floor {
-    color: #fff;
-  }
-  /* Parking bays: lines on three sides, open at the bottom where the car drives in. */
-  .bay {
-    border: 0.3rem solid #ffe15c;
-    border-bottom-width: 0;
-    transition: background-color 150ms;
-  }
-  .bay:hover {
-    background: rgb(255 255 255 / 0.1);
-  }
-  .drive-in {
-    animation: drive-in 900ms cubic-bezier(0.15, 0.7, 0.25, 1);
-  }
-}
-
-@keyframes drive-in {
-  from {
-    transform: translateY(14rem);
-    opacity: 0;
-  }
 }

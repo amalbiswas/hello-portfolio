@@ -90,7 +90,7 @@ export default function QuoteEngine({ config = defaultConfig }: { config?: Brand
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-white bg-[#0b2350] text-white print:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface shadow-[0_-4px_16px_rgb(15_23_42/0.08)] print:hidden">
         <div className="mx-auto flex max-w-[120rem] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 lg:px-8">
           <p className="flex items-baseline gap-2 max-sm:w-full max-sm:justify-between">
             <span className="text-sm font-semibold">Grand total</span>
@@ -153,10 +153,10 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
           {PRESETS.map((preset) => (
             <button
               key={preset.description} type="button" onClick={() => add(preset)}
-              className="blueprint group grid min-w-0 content-between p-2 text-left text-sm font-semibold hover:bg-[#1a51ad]"
+              className="grid min-w-0 content-between overflow-hidden rounded-(--control-radius) border border-line text-left text-sm font-semibold hover:border-brand"
             >
-              <PartDrawing name={preset.description} className="w-full" />
-              <span className="mt-1 flex items-start gap-1 leading-tight"><Plus aria-hidden className="size-4 shrink-0" />{preset.description.split(",")[0]}</span>
+              <PartDrawing name={preset.description} className="drawing h-20 w-full p-2" />
+              <span className="flex p-2 items-start gap-1 leading-tight"><Plus aria-hidden className="size-4 shrink-0" />{preset.description.split(",")[0]}</span>
             </button>
           ))}
         </div>
@@ -165,8 +165,8 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
         ) : (
           <ul className="grid gap-3">
             {quote.items.map((item, i) => (
-              <li key={item.id} className="grid border-2 border-ink sm:grid-cols-[8.5rem_1fr]">
-                <div className="blueprint grid place-items-center p-3"><PartDrawing name={item.description} className="w-28 sm:w-full" /></div>
+              <li key={item.id} className="grid overflow-hidden rounded-(--control-radius) border border-line sm:grid-cols-[7.5rem_1fr]">
+                <div className="drawing grid place-items-center p-3"><PartDrawing name={item.description} className="w-24 sm:w-full" /></div>
                 <div className="min-w-0 p-3">
                 <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <legend className="sr-only">Item {i + 1}</legend>
@@ -195,7 +195,7 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
             ))}
           </ul>
         )}
-        <button type="button" className="btn btn-primary mt-3 w-full" onClick={() => add(blank)}><Plus aria-hidden className="size-4" />Add item</button>
+        <button type="button" className="btn btn-outline mt-3 w-full" onClick={() => add(blank)}><Plus aria-hidden className="size-4" />Add item</button>
       </section>
 
       <section aria-labelledby="terms" className="card p-4 sm:p-5">
@@ -217,7 +217,7 @@ function Builder({ quote, change, clear }: { quote: Quote; change: (part: Partia
 function Sheet({ quote, brand }: { quote: Quote; brand: Brand }) {
   const { subtotal, taxes, total } = totals(quote);
   return (
-    <article aria-label="Quotation preview" className="flex aspect-[1/1.414] flex-col border border-line bg-surface p-5 text-[0.8125rem] shadow-[0.5rem_0.5rem_0_rgb(4_20_54/0.45)] sm:p-8 print:aspect-auto print:border-0 print:p-0 print:shadow-none">
+    <article aria-label="Quotation preview" className="flex aspect-[1/1.414] flex-col border border-line bg-surface p-5 text-[0.8125rem] shadow-lg shadow-slate-900/10 sm:p-8 print:aspect-auto print:border-0 print:p-0 print:shadow-none">
       <header className="flex items-start justify-between gap-4 border-b-4 border-brand pb-4">
         <div className="min-w-0">
           <p className="text-lg leading-tight font-extrabold">{brand.companyName}</p>

@@ -10,7 +10,7 @@ import { UpiModal } from "@/shared/ui/UpiModal";
 import { indianMobile, whatsappLink } from "@/shared/whatsapp";
 import { defaultConfig, SERVICES, SLOTS } from "./config";
 import { isFree, nextStatus, previousStatus, reminder, sampleVisits, STATUSES, type Status, type Visit } from "./logic";
-import { Arch, ArchKey } from "./parts";
+import { DaySheet } from "./parts";
 import "./theme.css";
 
 const nunito = Nunito({ subsets: ["latin"], variable: "--font-nunito" });
@@ -27,8 +27,8 @@ const store = createLocalStore<Visit[]>(
 );
 
 const TONES: Record<Status, string> = {
-  Booked: "bg-[#8fdcd6] text-[#0c3b40]",
-  Arrived: "bg-[#ffd166] text-[#0c3b40]",
+  Booked: "bg-[#d9f1ef] text-[#0c3b40]",
+  Arrived: "bg-[#ffecb8] text-[#0c3b40]",
   Completed: "bg-[#0b6e74] text-white",
   "No-show": "bg-rose-100 text-rose-800",
 };
@@ -92,7 +92,7 @@ function Queue({ visits, clinic, update, pay, book, showToast }: {
   const [date, setDate] = useState(today);
   const [time, setTime] = useState("");
   const day = visits.filter((v) => v.date === date).sort((a, b) => a.time.localeCompare(b.time));
-  // Until a tooth is tapped, show whoever is waiting, then whoever comes next.
+  // Until a slot is tapped, show whoever is waiting, then whoever comes next.
   const picked = time ? day.find((v) => v.time === time) : day.find((v) => v.status === "Arrived") ?? day.find((v) => v.status === "Booked");
   const go = (days: number) => { setDate(addDays(date, days)); setTime(""); };
   const set = (visit: Visit, status: Status) => {
@@ -108,21 +108,16 @@ function Queue({ visits, clinic, update, pay, book, showToast }: {
           <h1 className="text-center text-xl">{date === today && "Today, "}{formatDate(date)}</h1>
           <button type="button" aria-label="Next day" className="btn btn-outline px-3" onClick={() => go(1)}><ChevronRight aria-hidden className="size-5" /></button>
         </div>
-        <div className="mx-auto mt-4 max-w-lg">
-          <Arch status={(_, t) => day.find((v) => v.time === t)?.status ?? "Free"} value={time || picked?.time} onChange={setTime}>
-            <p aria-live="polite" className="grid gap-0.5">
-              {picked || time ? (
-                <>
-                  <span className="text-2xl leading-none font-extrabold sm:text-4xl">{formatTime(picked?.time ?? time)}</span>
-                  <strong className="mt-1 leading-tight font-extrabold break-words sm:text-xl">{picked?.name ?? "No booking"}</strong>
-                  {picked && <span className="text-sm text-quiet">{picked.service}</span>}
-                  {picked && <span className={`pill mt-1 justify-self-center ${TONES[picked.status]}`}>{picked.status}</span>}
-                </>
-              ) : <span className="text-quiet">No one is waiting</span>}
-            </p>
-          </Arch>
+        <div aria-live="polite" className="my-4 flex min-h-20 items-center gap-4 rounded-(--control-radius) bg-canvas px-4 py-3">
+          {picked || time ? (
+            <>
+              <p className="text-2xl font-extrabold whitespace-nowrap">{formatTime(picked?.time ?? time)}</p>
+              <p className="min-w-0 flex-1 leading-tight"><strong className="block font-extrabold break-words">{picked?.name ?? "No booking"}</strong>{picked && <span className="text-sm text-quiet">{picked.service}</span>}</p>
+              {picked && <span className={`pill ${TONES[picked.status]}`}>{picked.status}</span>}
+            </>
+          ) : <p className="text-quiet">No one is waiting</p>}
         </div>
-        <div className="mt-4"><ArchKey /></div>
+        <DaySheet status={(t) => day.find((v) => v.time === t)?.status ?? "Free"} value={time || picked?.time} onChange={setTime} />
         <dl className="mt-5 grid grid-cols-3 divide-x divide-line border-t border-line pt-4 text-center">
           {[["Booked", day.length], ["Waiting now", day.filter((v) => v.status === "Arrived").length], ["Advances", inr(day.reduce((sum, v) => sum + (v.paid ? v.fee : 0), 0))]].map(([label, value]) => (
             <div key={label} className="flex flex-col-reverse px-2">

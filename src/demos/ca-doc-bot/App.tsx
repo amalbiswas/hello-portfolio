@@ -1,24 +1,22 @@
 "use client";
 
 import { Camera, CircleCheck, FileCheck2, MessageCircle, Search, ShieldCheck, Undo2 } from "lucide-react";
-import { Mukta, Rozha_One } from "next/font/google";
+import { Mukta } from "next/font/google";
 import { useState } from "react";
 import type { Brand } from "@/shared/brand";
 import { formatDate, todayInIndia } from "@/shared/format";
 import { createLocalStore, parseAs, useHash } from "@/shared/localStore";
-import { DemoShell, EmptyState, Segmented, useToast } from "@/shared/ui/kit";
+import { DemoShell, EmptyState, Kpi, Segmented, useToast } from "@/shared/ui/kit";
 import { whatsappLink } from "@/shared/whatsapp";
 import { defaultConfig, FILINGS } from "./config";
 import {
   chaseMessage, dueDate, fileSize, missingDocs, nextGstDue, periodLabel, sampleClients, statusOf, workingPeriod,
   type Client,
 } from "./logic";
-
-import { Stamp } from "./parts";
+import { StatusPill } from "./parts";
 import "./theme.css";
 
-const mukta = Mukta({ subsets: ["latin"], weight: ["400", "600", "800"], variable: "--font-mukta" });
-const rozha = Rozha_One({ subsets: ["latin"], weight: "400", variable: "--font-rozha" });
+const mukta = Mukta({ subsets: ["latin"], weight: ["400", "600", "700", "800"], variable: "--font-mukta" });
 
 const store = createLocalStore<Client[]>(
   "ca-doc-bot-demo",
@@ -46,7 +44,7 @@ export default function CaDocBot({ config = defaultConfig }: { config?: Brand })
     <DemoShell
       brand={config}
       trade="ca-doc-bot"
-      fonts={`${mukta.variable} ${rozha.variable}`}
+      fonts={mukta.variable}
       tagline="Chartered Accountants"
       onSample={() => {
         store.reset();
@@ -92,37 +90,25 @@ function Dashboard({ clients, firm, update, showToast }: {
     filed: inPeriod.filter((c) => c.filed),
   };
   const tabs: { key: Filter; label: string; tone: string }[] = [
-    { key: "all", label: "Total clients", tone: "bg-[#fbfcf6]" },
-    { key: "pending", label: "Pending docs", tone: "bg-[#ffd76a]" },
-    { key: "received", label: "Docs received", tone: "bg-[#a9cdf5]" },
-    { key: "filed", label: "Filed", tone: "bg-[#a5dcb5]" },
+    { key: "all", label: "Total clients", tone: "text-ink" },
+    { key: "pending", label: "Pending docs", tone: "text-amber-700" },
+    { key: "received", label: "Docs received", tone: "text-sky-700" },
+    { key: "filed", label: "Filed", tone: "text-emerald-700" },
   ];
   const wanted = query.trim().toLowerCase();
   const shown = lists[filter].filter((c) => `${c.name} ${c.gstin}`.toLowerCase().includes(wanted));
 
   return (
     <>
-      {/* Paper index tabs stick out of the top of the book. */}
-      <div role="group" aria-label="Show clients" className="mt-1 grid grid-cols-4 gap-1 px-2 sm:gap-2 lg:w-3/4 lg:px-6">
-        {tabs.map(({ key, label, tone }) => (
-          <button
-            key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
-            className={`${tone} mt-3 rounded-t-md px-2 pt-2 pb-3 text-left leading-tight aria-pressed:mt-0 aria-pressed:pb-6 sm:px-4`}
-          >
-            <span className="display block text-3xl leading-none lg:text-4xl">{lists[key].length}</span>
-            <span className="text-sm font-semibold">{label}</span>
-          </button>
-        ))}
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <h1 className="text-3xl leading-tight">Client register</h1>
+        <p><strong className="font-bold">{due.days === 0 ? `${due.filing} is due today` : `${due.days} ${due.days === 1 ? "day" : "days"} to ${due.filing}`}</strong><span className="text-quiet">, due {formatDate(due.date)}</span></p>
       </div>
-      <div className="ledger relative -mt-px px-4 pt-6 pb-8 pl-7 shadow-[0_0.75rem_0_-0.25rem_#7d0d15] sm:pl-10 lg:px-10 lg:pt-8 lg:pl-12">
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <h1 className="text-3xl leading-none lg:text-5xl">Client register</h1>
-        <p className="stamp text-center text-late">
-          <span className="display block text-2xl">{due.days === 0 ? `${due.filing} is due today` : `${due.days} ${due.days === 1 ? "day" : "days"} to ${due.filing}`}</span>
-          Due {formatDate(due.date)}
-        </p>
+      <div role="group" aria-label="Show clients" className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {tabs.map(({ key, label, tone }) => <Kpi key={key} label={label} tone={tone} value={lists[key].length} active={filter === key} onClick={() => setFilter(key)} />)}
       </div>
-      <p className="mt-3 text-sm text-quiet">Next GST due date. Extensions aren&apos;t tracked in this demo.</p>
+      <div className="card mt-4 p-4 sm:p-6">
+      <p className="text-sm text-quiet">Next GST due date. Extensions aren&apos;t tracked in this demo.</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-[14rem_1fr]">
         <label className="label">
@@ -145,7 +131,7 @@ function Dashboard({ clients, firm, update, showToast }: {
           <EmptyState text="No clients match." action="Show all clients" onAction={() => { setFilter("all"); setQuery(""); }} />
         </div>
       ) : (
-        <ul className="mt-5 border-y-2 border-[#e08a8f]">
+        <ul className="mt-5 border-t border-line">
           {shown.map((client) => {
             const status = statusOf(client, today);
             const missing = missingDocs(client);
@@ -156,7 +142,7 @@ function Dashboard({ clients, firm, update, showToast }: {
                 className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 border-t border-line py-4 first:border-0 lg:grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)_7rem_20rem] lg:items-center"
               >
                 <div className="min-w-0">
-                  <h2 className="title text-xl leading-tight break-words">{client.name}</h2>
+                  <h2 className="text-lg leading-tight font-bold break-words">{client.name}</h2>
                   <p className="text-sm text-quiet">{client.gstin}</p>
                 </div>
                 <p className="text-sm max-lg:col-start-1"><strong className="block font-semibold">{client.filing}</strong><span className="text-quiet">Due {formatDate(dueDate(client.filing, client.period))}</span></p>
@@ -164,7 +150,7 @@ function Dashboard({ clients, firm, update, showToast }: {
                   {missing.length === 0 ? <span className="text-quiet">All papers in</span>
                     : <><strong className="font-semibold">{missing.length} missing</strong><span className="block text-quiet">{missing.join(", ")}</span></>}
                 </p>
-                <p className="max-lg:col-start-2 max-lg:row-start-1"><Stamp status={status} /></p>
+                <p className="max-lg:col-start-2 max-lg:row-start-1"><StatusPill status={status} /></p>
                 <div className="flex gap-2 max-lg:col-span-2 lg:justify-end">
                   {!client.filed && missing.length > 0 && (
                     <a
@@ -216,7 +202,7 @@ function Portal({ client, firm, update, showToast }: {
   }
 
   return (
-    <div className="card stitch mx-auto my-3 max-w-xl p-5 sm:p-8">
+    <div className="card mx-auto max-w-xl p-5 sm:p-8">
       <p className="flex items-center gap-2 border-b border-line pb-4 text-sm font-semibold text-brand">
         <ShieldCheck aria-hidden className="size-5" />{firm.companyName}, Chartered Accountants
       </p>

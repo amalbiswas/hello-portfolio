@@ -121,25 +121,25 @@ export default function GarageDesk({ config = defaultConfig }: { config?: Config
 function Floor({ jobs }: { jobs: Job[] }) {
   const [adding, setAdding] = useState(false);
   return (
-    <div className="floor">
+    <div>
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl leading-tight tracking-tight lg:text-4xl">Cars in the workshop</h1>
+        <h1 className="text-3xl leading-tight">Cars in the workshop</h1>
         <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><Plus aria-hidden className="size-4" />Check in a car</button>
       </div>
-      <div className="mt-6 grid items-start gap-x-6 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-6 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
         {STAGES.slice(0, 4).map((stage) => {
           const cars = jobs.filter((j) => j.stage === stage);
           return (
-            <section key={stage} aria-labelledby={stage}>
-              <h2 id={stage} className="flex justify-between text-xl font-extrabold">{stage}<span>{cars.length}</span></h2>
-              {cars.length === 0 && <p className="mt-3 border-3 border-dashed border-white/50 p-6 text-center">This bay is empty.</p>}
-              <ul className="mt-3 grid gap-x-4 gap-y-5 max-xl:grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
+            <section key={stage} aria-labelledby={stage} className="rounded-(--radius) bg-ink/6 p-2 xl:min-h-96">
+              <h2 id={stage} className="flex justify-between px-1.5 pt-1 font-bold">{stage}<span className="text-quiet">{cars.length}</span></h2>
+              {cars.length === 0 && <p className="px-1.5 py-6 text-sm text-quiet">No cars here.</p>}
+              <ul className="mt-2 grid gap-2">
                 {cars.map((job) => (
                   <li key={job.id}>
-                    <a href={`#job/${job.id}`} className="bay flex items-center gap-4 px-4 pt-4 pb-2">
-                      <CarMap damage={job.corners.map((c) => c.damage)} paint={job.id} className="drive-in h-36 shrink-0 2xl:h-40" />
+                    <a href={`#job/${job.id}`} className="card flex items-center gap-4 p-3 transition-shadow hover:border-edge hover:shadow-md">
+                      <CarMap damage={job.corners.map((c) => c.damage)} paint={job.id} className="h-28 shrink-0" />
                       <span className="min-w-0">
-                        <strong className="block text-lg leading-tight font-extrabold break-words">{job.car}</strong>
+                        <strong className="block leading-tight font-bold break-words">{job.car}</strong>
                         <span className="mt-1 block"><Plate>{job.plate}</Plate></span>
                         <span className="mt-1.5 block text-sm">{job.customer}</span>
                         <JobPill job={job} />

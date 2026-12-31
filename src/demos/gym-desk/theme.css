@@ -1,58 +1,27 @@
-/* Black rubber flooring with coloured flecks, and competition weight plates. */
+/* A dark gym floor with one bright colour. */
 [data-trade="gym-desk"] {
   --body-font: var(--font-archivo);
-  --display-weight: 900;
+  --display-weight: 800;
   --on-brand: #17181b;
+  --masthead: #0c0d0f;
   --canvas: #17181b;
   --ink: #f4f4f2;
   --quiet: #b6b8bd;
-  --surface: #26282d;
-  --line: #3d4047;
+  --surface: #222428;
+  --line: #383b41;
   --edge: #6d717a;
   --late: #ff8f8f;
-  --radius: 0.375rem;
+  --radius: 0.5rem;
   --control-radius: 0.375rem;
-  background-image:
-    radial-gradient(#d4343c 1px, transparent 1.4px), radial-gradient(#2f6fd0 1px, transparent 1.4px), radial-gradient(#8b8e95 0.8px, transparent 1.2px);
-  background-size: 7.3rem 6.1rem, 5.9rem 8.3rem, 3.7rem 4.3rem;
-  background-position: 1rem 2rem, 3rem 5rem, 0 0;
   color-scheme: dark;
 
   .display,
   h1 {
-    font-stretch: 125%;
-    letter-spacing: -0.02em;
-  }
-  .masthead {
-    background: #0c0d0f;
-    border-bottom: 0.5rem solid;
-    border-image: linear-gradient(90deg, #d4343c 25%, #2f6fd0 25% 50%, #ffcf1f 50% 75%, #2f9e58 75%) 1;
+    font-stretch: 115%;
+    letter-spacing: -0.015em;
   }
   .logo {
-    background: #d4343c;
-    color: #fff;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 0.25rem #d4343c, inset 0 0 0 0.35rem #fff;
-  }
-  .plate {
-    border-radius: 50%;
-    /* Rim, groove and steel hub of a bumper plate. */
-    background: radial-gradient(circle, #17181b 0 31%, #d9dbde 31.5% 36%, var(--plate) 36.5% 82%, rgb(0 0 0 / 0.35) 82.5% 85%, var(--plate) 85.5%);
-    transition: rotate 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  [aria-pressed="true"] > .plate {
-    rotate: 90deg;
-    outline: 3px solid #fff;
-    outline-offset: 4px;
-  }
-  .disc {
-    animation: load 380ms ease-out backwards;
-  }
-}
-
-@keyframes load {
-  from {
-    transform: translateX(6rem);
-    opacity: 0;
+    background: var(--brand-primary);
+    color: #17181b;
   }
 }

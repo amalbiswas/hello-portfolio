@@ -1,0 +1,18 @@
+import { CalendarCheck2, Dumbbell, FileCheck2, PackageCheck, ReceiptIndianRupee, Wrench, type LucideIcon } from "lucide-react";
+
+/** Each app's icon, with its own colour on tiles and product pages. */
+const LOOKS: Record<string, { Icon: LucideIcon; tone: string }> = {
+  "quote-engine": { Icon: ReceiptIndianRupee, tone: "bg-[#1d4ed8] text-white" },
+  "order-desk": { Icon: PackageCheck, tone: "bg-[#ffc61a] text-[#1d2224]" },
+  "ca-doc-bot": { Icon: FileCheck2, tone: "bg-[#065f46] text-white" },
+  "clinic-desk": { Icon: CalendarCheck2, tone: "bg-[#0b6e74] text-white" },
+  "gym-desk": { Icon: Dumbbell, tone: "bg-[#17181b] text-[#ffcf1f]" },
+  "garage-desk": { Icon: Wrench, tone: "bg-[#b3201a] text-white" },
+};
+
+export const toneOf = (slug: string) => LOOKS[slug].tone;
+
+export function AppIcon({ slug, className = "size-12" }: { slug: string; className?: string }) {
+  const { Icon, tone } = LOOKS[slug];
+  return <span aria-hidden className={`grid shrink-0 place-items-center rounded-xl ${tone} ${className}`}><Icon className="size-1/2" /></span>;
+}

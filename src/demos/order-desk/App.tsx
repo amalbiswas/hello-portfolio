@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Check, Copy, Eye, MessageCircle, Plus, TriangleAlert } from "lucide-react";
-import { Archivo, Big_Shoulders_Stencil } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Brand } from "@/shared/brand";
 import { useHash } from "@/shared/localStore";
@@ -11,12 +11,11 @@ import { defaultConfig, PAPER_STATES, STAGES, startingPapers, type Mode } from "
 import {
   addDays, buyerView, formatDate, hasLeft, isLate, missingPapers, moveTo, nextId, todayInIndia, type Order,
 } from "./logic";
-import { CartonLabel } from "./parts";
+import { OrderCard } from "./parts";
 import { store } from "./store";
 import "./theme.css";
 
 const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo" });
-const stencil = Big_Shoulders_Stencil({ subsets: ["latin"], variable: "--font-stencil" });
 
 const MODES: { value: Mode; label: string }[] = [
   { value: "manufacturer", label: "Manufacturer" },
@@ -62,7 +61,7 @@ export default function OrderDesk({ config = defaultConfig }: { config?: Brand }
     <DemoShell
       brand={config}
       trade="order-desk"
-      fonts={`${archivo.variable} ${stencil.variable}`}
+      fonts={archivo.variable}
       tagline="Orders and dispatch papers"
       onSample={() => {
         store.reset();
@@ -129,7 +128,7 @@ function Board({ mode, orders, add }: { mode: Mode; orders: Order[]; add: (order
   return (
     <>
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-4xl leading-none">Orders</h1>
+        <h1 className="text-3xl leading-tight">Orders</h1>
         <button type="button" className={`btn ${adding ? "btn-outline" : "btn-primary"}`} aria-expanded={adding} onClick={() => setAdding(!adding)}>
           {adding ? "Cancel" : <><Plus aria-hidden className="size-4" />Add order</>}
         </button>
@@ -164,32 +163,31 @@ function Board({ mode, orders, add }: { mode: Mode; orders: Order[]; add: (order
           />
         </div>
       ) : (
-        <div className="-mx-4 mt-6 px-4 max-lg:grid max-lg:gap-8 md:max-lg:grid-cols-2 md:max-lg:gap-x-0 lg:-mx-8 lg:grid lg:auto-cols-fr lg:grid-flow-col lg:px-8">
+        <div className="mt-6 grid gap-3 md:max-lg:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col">
           {STAGES[mode].map((stage) => {
             const here = shown.filter((o) => o.stage === stage);
             return (
-              <section key={stage} aria-labelledby={stage} className={`flex min-w-0 flex-col ${here.length ? "" : "max-lg:hidden"}`}>
-                <h2 id={stage} className="flex items-baseline justify-between gap-2 display px-2 text-2xl leading-none">{stage}<span>{here.length}</span></h2>
-                <ul className="mt-3 grid flex-1 content-end gap-x-3 gap-y-1 px-2 max-lg:grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] lg:min-h-72">
+              <section key={stage} aria-labelledby={stage} className={`min-w-0 rounded-(--radius) bg-ink/6 p-2 ${here.length ? "" : "max-lg:hidden"}`}>
+                <h2 id={stage} className="flex items-baseline justify-between gap-2 px-1.5 pt-1 font-bold">{stage}<span className="text-quiet">{here.length}</span></h2>
+                <ul className="mt-2 grid gap-2 lg:min-h-72 lg:content-start">
                   {here.map((order) => {
                     const missing = missingPapers(order).length;
                     return (
                       <li key={order.id}>
-                        <a href={`#order/${order.id}`} className="carton block p-2.5">
-                          <CartonLabel
+                        <a href={`#order/${order.id}`} className="card block p-3 transition-shadow hover:border-edge hover:shadow-md">
+                          <OrderCard
                             item={`${order.item}, ${order.quantity}`} detail={`${order.id} for ${order.buyer}`}
                             ready={order.papers.filter((p) => p.state === "Ready").length} missing={missing}
                           >
                             <span className="mt-1 block text-sm">
                               {hasLeft(order) ? <span className="text-quiet">Was due {formatDate(order.due)}</span> : <DueDate order={order} today={today} />}
                             </span>
-                          </CartonLabel>
+                          </OrderCard>
                         </a>
                       </li>
                     );
                   })}
                 </ul>
-                <div aria-hidden className="belt" />
               </section>
             );
           })}
@@ -279,7 +277,7 @@ function OrderPage({ order, update, showToast }: {
   return (
     <>
       <a href="#" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand hover:underline"><ArrowLeft aria-hidden className="size-4" />Back to all orders</a>
-      <h1 className="mt-2 text-4xl leading-none break-words">{order.item}, {order.quantity}</h1>
+      <h1 className="mt-2 text-3xl leading-tight break-words">{order.item}, {order.quantity}</h1>
       <p className="mt-1 break-words text-quiet">
         {order.buyer}, {order.id}{order.poNumber && `, PO number ${order.poNumber}`}
       </p>
@@ -403,7 +401,7 @@ function BuyerPage({ order }: { order?: Order }) {
   const seen = buyerView(order);
   return (
     <div className="mx-auto max-w-lg">
-      <h1 className="text-4xl leading-none break-words">{seen.item}, {seen.quantity}</h1>
+      <h1 className="text-3xl leading-tight break-words">{seen.item}, {seen.quantity}</h1>
       <p className="mt-1 text-quiet">Order {seen.id}, due {formatDate(seen.due)}</p>
       <section aria-label="Progress" className="mt-6 card p-5">
         <StageList mode={seen.mode} stage={seen.stage} />

@@ -24,22 +24,24 @@ export function DemoShell({ brand, trade, fonts, tagline, controls, onSample, ch
       className={`trade flex min-h-dvh flex-col bg-canvas text-ink print:bg-white ${fonts}`}
     >
       <header className="masthead print:hidden">
-        <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-6 gap-y-2 px-4 pt-4 pb-2 lg:px-8">
-          <span className="logo grid size-12 shrink-0 place-items-center text-base font-extrabold">{brand.logoMark}</span>
+        <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 lg:px-8">
+          <span className="logo grid size-11 shrink-0 place-items-center text-base font-extrabold">{brand.logoMark}</span>
           <div className="mr-auto min-w-0 flex-1 basis-44">
-            <p className="display text-2xl leading-none lg:text-3xl">{brand.companyName}</p>
-            <p className="mt-1 text-sm">{tagline}</p>
+            <p className="display text-xl leading-tight lg:text-2xl">{brand.companyName}</p>
+            <p className="text-sm">{tagline}</p>
           </div>
           {controls}
-          <div className="flex w-full items-center justify-between gap-3 text-sm">
+        </div>
+      </header>
+      <div className="border-b border-line bg-surface text-quiet print:hidden">
+          <div className="mx-auto flex max-w-[120rem] items-center justify-between gap-3 px-4 py-1 text-sm lg:px-8">
             <p>Demo with made-up data. Please don&apos;t enter real customer details.</p>
             {onSample && <button type="button" onClick={onSample} className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-2 px-2 font-semibold underline underline-offset-4 hover:decoration-2">
               <RotateCcw aria-hidden className="size-4" />
               <span><span className="max-sm:sr-only">Load </span>Sample <span className="max-sm:sr-only">Data</span></span>
             </button>}
           </div>
-        </div>
-      </header>
+      </div>
       <main className="mx-auto w-full max-w-[120rem] flex-1 px-4 py-5 lg:px-8 lg:py-7 print:max-w-none print:p-0">{children}</main>
     </div>
   );
