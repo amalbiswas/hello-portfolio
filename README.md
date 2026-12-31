@@ -30,6 +30,8 @@ Run `npm test` to check the rules behind each demo. Optional settings are listed
 
 The pictures in `public/shots` come from the demos themselves. After you change how a demo looks, keep `npm run dev` running and run `npm run screenshots` in a second terminal. It needs Google Chrome.
 
+The nine homes in `public/homes` are not real places. They were made with AI (FLUX.2 klein 4B on Cloudflare), and PropertyBingo labels each one "Sample picture, made with AI".
+
 ## Add a demo
 
 Create a folder in `src/demos/`, then add one entry to `src/demos/registry.ts`. A demo can use code from its own folder and `src/shared/` only. Its look goes in its own `theme.css`. Then give it an icon in `src/app/AppIcon.tsx`, add it to `scripts/screenshots.mjs` and take its pictures.

@@ -1,6 +1,7 @@
 import { Check, X } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Answer, Cell, Place } from "./logic";
+import { isSamplePicture, SAMPLE_LABEL } from "./store";
 
 const WALLS = [["#d9e6c3", "#5b7a2b"], ["#f4d9c6", "#b4532a"], ["#cfe0ea", "#33657f"], ["#ece0b8", "#86691a"], ["#e3d6e8", "#6f4a80"]];
 
@@ -21,8 +22,17 @@ export function drawing({ id, kind }: Pick<Place, "id" | "kind">): string {
 }
 
 export function Picture({ place, className }: { place: Pick<Place, "id" | "kind" | "photo" | "title">; className: string }) {
-  // eslint-disable-next-line @next/next/no-img-element -- the picture is already small and only on this device
-  return <img src={place.photo || drawing(place)} alt={place.photo ? `Photo of ${place.title}` : ""} className={`object-cover ${className}`} />;
+  return (
+    <span className={`relative block overflow-hidden ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- the picture is already small */}
+      <img src={place.photo || drawing(place)} alt={place.photo ? `Picture of ${place.title}` : ""} loading="lazy" className="size-full object-cover" />
+      <SampleLabel photo={place.photo} />
+    </span>
+  );
+}
+
+export function SampleLabel({ photo }: { photo: string }) {
+  return isSamplePicture(photo) && <span className="absolute top-2 left-2 rounded-md bg-ink/85 px-2 py-0.5 text-xs font-semibold text-white">{SAMPLE_LABEL}</span>;
 }
 
 /** A tick for each need the place meets, and a cross for each it misses. */

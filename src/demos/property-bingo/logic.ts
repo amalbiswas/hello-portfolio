@@ -175,7 +175,7 @@ export const staleMessage = (place: Place, firm: string) =>
 /** Made-up customers and places. */
 export function sampleDesk(today: string): Desk {
   const place = (id: number, title: string, deal: Deal, kind: Kind, bhk: number, sqft: number, area: string, price: number, features: string, ago: number, owner: string): Place => ({
-    id, title, deal, kind, bhk, sqft, area, price, features: features.split(", ").filter(Boolean), photo: "", owner, ownerPhone: "", address: `Made-up address ${id}, ${area}`, confirmedOn: addDays(today, -ago), open: true,
+    id, title, deal, kind, bhk, sqft, area, price, features: features.split(", ").filter(Boolean), photo: `/homes/${id}.webp`, owner, ownerPhone: "", address: `Made-up address ${id}, ${area}`, confirmedOn: addDays(today, -ago), open: true,
   });
   const customer = (id: number, name: string, needs: Partial<Needs>, more: Partial<Customer> = {}): Customer => ({
     id, name, phone: "", note: "", needs: { deal: "Rent", kind: "Flat", bhk: [], sqft: 0, areas: [], budget: 0, must: [], ...needs }, answers: {}, ignored: [], links: [], visits: [], done: false, ...more,

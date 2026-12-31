@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { MainAction } from "@/shared/ui/AppShell";
 import { ANSWERS } from "./config";
 import type { Answer } from "./logic";
-import { AnswerPill, Notice } from "./parts";
+import { AnswerPill, Notice, SampleLabel } from "./parts";
 import { readShortlist, sendAnswer, type Shared } from "./shared";
 
 /** The page a customer opens from the link, on any phone. */
@@ -87,8 +87,11 @@ export function ShortlistPage({ customer, places, answers, answer }: Shared & { 
         )}
       </div>
       <article aria-label={place.title} className="mt-2 lg:grid lg:grid-cols-[3fr_2fr] lg:gap-8">
-        {/* eslint-disable-next-line @next/next/no-img-element -- the photo is already small */}
-        <img src={place.photo} alt={`Picture of ${place.title}`} className="aspect-3/2 w-full object-cover max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:max-w-none lg:rounded-(--radius)" />
+        <div className="relative max-lg:-mx-4">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the photo is already small */}
+          <img src={place.photo} alt={`Picture of ${place.title}`} className="aspect-3/2 w-full object-cover lg:rounded-(--radius)" />
+          <SampleLabel photo={place.photo} />
+        </div>
         <div className="mt-3 lg:mt-0">
           <h2 className="title text-2xl leading-tight break-words">{place.title}</h2>
           <p className="display text-xl">{place.price}</p>

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { addDays } from "../../shared/format.ts";
 import { closeDeal, customersFor, forCustomer, linkOpen, matchesFor, matchPlace, money, priceOf, sameArea, sampleDesk, shortlistMessage, sizeOf, staleMessage, suggestions, takeAnswers, todos, visitMessage, type Customer, type Needs } from "./logic.ts";
@@ -117,4 +118,8 @@ test("the AI's answer is checked against the message", () => {
   assert.equal(draftFrom({ ...read, phone: "9876543210" }, `${message} 98765 43210`)?.phone, "9876543210");
   assert.equal(draftFrom({ ...read, kind: "Unclear", bhk: [], areas: [], amount: "" }, "Happy new year"), null);
   assert.throws(() => draftFrom({ ...read, unit: "dollars" }, message));
+});
+
+test("every sample place has its picture", () => {
+  for (const { photo } of desk.places) assert.ok(existsSync(`public${photo}`), photo);
 });
