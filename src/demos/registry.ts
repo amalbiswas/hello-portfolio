@@ -252,6 +252,31 @@ export const demos: Demo[] = [
     ],
     customerSees: "The shortlist your customer opens",
   },
+  {
+    slug: "dues-diplomat",
+    title: "DuesDiplomat",
+    sector: "Payments",
+    audience: "Small manufacturers and service firms",
+    pain: "See which late payment to follow up first, and what to say, without spoiling the relationship.",
+    banner: "Late payments followed up, politely",
+    needs: ["Late payments", "Chasing people every month"],
+    keywords: "payment collection overdue bill invoice reminder credit outstanding receivable debtor msmed 45 days samadhaan interest udyam promise follow up supplier AI",
+    features: [
+      { title: "The most urgent bill first", text: "Broken promises come first, then the longest wait. Every bill says why it is on today's list." },
+      { title: "Reads the buyer's reply", text: "Paste a WhatsApp reply in English, Hindi or Bengali. AI picks out a promise, a problem or a claim that it is paid. You check it before it is saved." },
+      { title: "The next message, ready", text: "Gentle, clear or firm, in three languages. You can change the words before WhatsApp opens." },
+      { title: "Promises are remembered", text: "A promise pauses the reminders. If the date passes without the money, the bill goes to the top." },
+      { title: "The 45-day law worked out", text: "For registered micro and small firms, see the last day to pay and an estimate of the interest, to check with your CA." },
+      { title: "A claim file on one page", text: "Dates, delivery proof, promises and payments, ready to print for your CA or lawyer." },
+    ],
+    steps: ["Add the bill and its delivery date.", "Open the first bill on today's list.", "Send the message on WhatsApp.", "Paste the reply, and check what was read."],
+    change: [
+      { now: "You remember who promised what", then: "Every promise is saved with its date" },
+      { now: "Asking for money feels rude, so it waits", then: "A polite message is already written" },
+      { now: "Papers are hunted for when a dispute starts", then: "The claim file is ready to print" },
+    ],
+    customerSees: "The claim file you can print",
+  },
 ];
 
 /** Set NEXT_PUBLIC_STANDALONE_DEMO to a demo's slug to show only that demo. */

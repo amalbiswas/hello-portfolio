@@ -16,9 +16,6 @@ export const FEATURES = ["Lift", "Parking", "Furnished", "Balcony", "Power backu
 /** What a customer can say about a place. The database accepts only these. */
 export const ANSWERS = ["Liked", "Too costly", "Too small", "Wrong area", "Other reason"] as const;
 
-/** What an amount can be counted in. */
-export const UNITS = { rupees: 1, thousand: 1000, lakh: 100_000, crore: 10_000_000 };
-
 export const RULES = {
   /** A place this far over the budget is still shown, with a cross. */
   over: 0.1,
