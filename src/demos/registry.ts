@@ -29,12 +29,13 @@ export const demos: Demo[] = [
     needs: ["Slow quotations"],
     keywords: "quote quotation estimate enquiry cnc machine shop fabrication hsn pdf invoice price leads",
     features: [
+      { title: "Reads a pasted enquiry", text: "Paste a WhatsApp message and AI fills in the customer, items and quantities. Rates come from your saved parts, and anything unclear is marked for you to check." },
       { title: "Your regular parts, one tap away", text: "Saved parts fill in the description, HSN code, unit and rate." },
       { title: "GST worked out for you", text: "Choose same state or other state, and CGST, SGST or IGST is added correctly." },
       { title: "A quotation that looks like your firm", text: "Your name, GSTIN and terms on a clean A4 page, ready to save as a PDF." },
       { title: "Sent on WhatsApp", text: "The message is written with the items and total. You check it and press send." },
     ],
-    steps: ["Enter who is asking.", "Tap the parts they want and set the quantities.", "Check the quotation beside the form.", "Save it as a PDF or send it on WhatsApp."],
+    steps: ["Paste the enquiry, or enter who is asking.", "Check the items, or tap the parts they want.", "Check the quotation beside the form.", "Save it as a PDF or send it on WhatsApp."],
     change: [
       { now: "Rates are looked up in old bills and Excel files", then: "Regular parts are saved with their rates" },
       { now: "GST is worked out by hand each time", then: "GST and the total update as you type" },
