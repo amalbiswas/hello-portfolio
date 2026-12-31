@@ -1,6 +1,6 @@
 # FilingNudge reads bills: design
 
-Draft of 31 December 2026, waiting for approval. No screens are built. Only the reading test below has been done.
+Approach A approved and built on 31 December 2026 in `src/demos/ca-doc-bot`. Not published yet. Still to do: real phone photos and real handwriting.
 
 ## Why
 FilingNudge knows whether a client's papers have arrived, but not what is in them. The CA's staff still open each purchase bill and type it out, and find an unreadable GSTIN days later, when the client has moved on. This reads the bill while the client still has it in hand.
@@ -21,7 +21,7 @@ This improves an existing app. It is not a new demo.
 **Not tested:** real handwriting (the test used handwriting-style fonts), real phone photos, and real bills with logos, stamps and crowded layouts.
 
 ## Approaches
-- **A. Read when the client uploads (recommended).** The client gets "Please retake, the GSTIN isn't clear" straight away. Staff approve later. It fixes the problem at the cheapest moment.
+- **A. Read when the client uploads (chosen).** The client gets "Please retake, the GSTIN isn't clear" straight away. Staff approve later. It fixes the problem at the cheapest moment.
 - **B. Read at the CA's desk.** Simpler for the client, but staff still have to chase for a better photo.
 - **C. Approve automatically when all checks pass.** Fastest, but the test shows a wrong bill number can look fine. Not suitable for tax records.
 
@@ -66,6 +66,8 @@ PDF bills (still accepted as files, not read), item lines, HSN codes, matching w
 - Fixes from trying ProofHonk and DuesDiplomat on a real phone.
 
 ## Checks before it is called done
+Done: the 68 pictures through the finished client page. 29 bills had a reading mistake and all 29 got a warning. On two of them, a wrong bill number was not the field marked.
+
 - Tests for every fixed check, including a wrong GSTIN, look-alikes, rounding, a duplicate, another month and a bill of supply.
 - The 68 pictures again through the finished app, with no mistake passing without a warning.
 - At least five photos taken with a real phone of made-up bills, some truly handwritten. **This needs you.** If handwriting reads badly, the app will say it is for printed bills.

@@ -34,7 +34,7 @@ test("status moves from pending to overdue, received and filed", () => {
 test("the reminder names only the missing papers", () => {
   const text = chaseMessage(sharma, "Sample & Associates", "https://example.com");
   assert.match(text, /need: Sales Invoices, Bank Statement\. The due date is 20\/01\/2027/);
-  assert.doesNotMatch(text, /Purchase Register/);
+  assert.doesNotMatch(text, /Purchase Bills/);
 });
 
 test("sample ids are unique", () => {

@@ -4,8 +4,11 @@ const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 export const text = { type: "string" };
 export const object = (properties: Record<string, object>) => ({ type: "object", additionalProperties: false, properties, required: Object.keys(properties) });
 
+/** A photo to read, as a data address, with a line of words before it. */
+export const withPhoto = (words: string, photo: string) => [{ type: "text", text: words }, { type: "image_url", image_url: { url: photo } }];
+
 /** Runs on the server only, because it uses the secret token. Whoever asks must check the answer before using it. */
-export async function askAi(name: string, rules: string, schema: object, message: string): Promise<unknown> {
+export async function askAi(name: string, rules: string, schema: object, message: string | object[]): Promise<unknown> {
   const { CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN } = process.env;
   const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run/${MODEL}`, {
     method: "POST",

@@ -1,32 +1,22 @@
 "use client";
 
-import { Camera, CircleCheck, FileCheck2, MessageCircle, Search, ShieldCheck, Undo2 } from "lucide-react";
+import { FileCheck2, MessageCircle, ReceiptText, Search, Undo2 } from "lucide-react";
 import { Mukta } from "next/font/google";
 import { useState } from "react";
 import type { Brand } from "@/shared/brand";
 import { formatDate, todayInIndia } from "@/shared/format";
-import { createLocalStore, parseAs, useHash } from "@/shared/localStore";
+import { useHash } from "@/shared/localStore";
 import { DemoShell, EmptyState, Kpi, Segmented, useToast } from "@/shared/ui/kit";
 import { whatsappLink } from "@/shared/whatsapp";
-import { defaultConfig, FILINGS } from "./config";
-import {
-  chaseMessage, dueDate, fileSize, missingDocs, nextGstDue, periodLabel, sampleClients, statusOf, workingPeriod,
-  type Client,
-} from "./logic";
+import { defaultConfig } from "./config";
+import { Desk } from "./Desk";
+import { chaseMessage, dueDate, missingDocs, nextGstDue, periodLabel, statusOf, workingPeriod, type Client } from "./logic";
 import { StatusPill } from "./parts";
+import { Portal } from "./Portal";
+import { changeClient, store } from "./store";
 import "./theme.css";
 
 const mukta = Mukta({ subsets: ["latin"], weight: ["400", "600", "700", "800"], variable: "--font-mukta" });
-
-const store = createLocalStore<Client[]>(
-  "ca-doc-bot-demo",
-  parseAs<Client[]>([{
-    id: "string", name: "string", gstin: "string", period: (v: unknown) => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v),
-    filing: (v: unknown) => typeof v === "string" && Object.hasOwn(FILINGS, v), filed: "boolean",
-    uploads: [{ doc: "string", file: "string", size: "number", at: (v: unknown) => typeof v === "string" && !Number.isNaN(Date.parse(v)) }],
-  }]),
-  () => sampleClients(todayInIndia()),
-);
 
 export default function CaDocBot({ config = defaultConfig }: { config?: Brand }) {
   const clients = store.use();
@@ -37,8 +27,8 @@ export default function CaDocBot({ config = defaultConfig }: { config?: Brand })
 
   const [view, id] = hash.slice(1).split("/");
   const uploading = view === "upload";
-  const update = (changed: Client) => store.set(clients.map((c) => (c.id === changed.id ? changed : c)));
-  const client = clients.find((c) => c.id === id) ?? clients.find((c) => !c.filed) ?? clients[0];
+  const chosen = clients.find((c) => c.id === id);
+  const client = chosen ?? clients.find((c) => !c.filed) ?? clients[0];
 
   return (
     <DemoShell
@@ -59,8 +49,9 @@ export default function CaDocBot({ config = defaultConfig }: { config?: Brand })
       }
     >
       {!client ? <EmptyState text="No clients yet." action="Load Sample Data" onAction={store.reset} />
-        : uploading ? <Portal key={client.id} client={client} firm={config} update={update} showToast={showToast} />
-        : <Dashboard clients={clients} firm={config.companyName} update={update} showToast={showToast} />}
+        : uploading ? <Portal key={client.id} client={client} clients={clients} firm={config} showToast={showToast} />
+        : view === "check" && chosen ? <Desk key={chosen.id} client={chosen} clients={clients} firm={config.companyName} showToast={showToast} />
+        : <Dashboard clients={clients} firm={config.companyName} showToast={showToast} />}
       {toast}
     </DemoShell>
   );
@@ -68,10 +59,9 @@ export default function CaDocBot({ config = defaultConfig }: { config?: Brand })
 
 type Filter = "all" | "pending" | "received" | "filed";
 
-function Dashboard({ clients, firm, update, showToast }: {
+function Dashboard({ clients, firm, showToast }: {
   clients: Client[];
   firm: string;
-  update: (client: Client) => void;
   showToast: (text: string) => void;
 }) {
   const today = todayInIndia();
@@ -135,6 +125,8 @@ function Dashboard({ clients, firm, update, showToast }: {
           {shown.map((client) => {
             const status = statusOf(client, today);
             const missing = missingDocs(client);
+            const bills = client.uploads.flatMap((u) => u.bill ?? []);
+            const toCheck = bills.filter((b) => b.state !== "approved").length;
             const link = `${window.location.origin}${window.location.pathname}#upload/${client.id}`;
             return (
               <li
@@ -146,10 +138,16 @@ function Dashboard({ clients, firm, update, showToast }: {
                   <p className="text-sm text-quiet">{client.gstin}</p>
                 </div>
                 <p className="text-sm max-lg:col-start-1"><strong className="block font-semibold">{client.filing}</strong><span className="text-quiet">Due {formatDate(dueDate(client.filing, client.period))}</span></p>
-                <p className="text-sm max-lg:col-span-2">
-                  {missing.length === 0 ? <span className="text-quiet">All papers in</span>
+                <div className="text-sm max-lg:col-span-2">
+                  {missing.length === 0 ? <span className="block text-quiet">All papers in</span>
                     : <><strong className="font-semibold">{missing.length} missing</strong><span className="block text-quiet">{missing.join(", ")}</span></>}
-                </p>
+                  {bills.length > 0 && (
+                    <a href={`#check/${client.id}`} className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand underline underline-offset-4 hover:decoration-2">
+                      <ReceiptText aria-hidden className="size-4" />{toCheck ? `${toCheck} ${toCheck === 1 ? "bill" : "bills"} to check` : `${bills.length} bills approved`}
+                      <span className="sr-only">, {client.name}</span>
+                    </a>
+                  )}
+                </div>
                 <p className="max-lg:col-start-2 max-lg:row-start-1"><StatusPill status={status} /></p>
                 <div className="flex gap-2 max-lg:col-span-2 lg:justify-end">
                   {!client.filed && missing.length > 0 && (
@@ -165,7 +163,7 @@ function Dashboard({ clients, firm, update, showToast }: {
                   <button
                     type="button" className="btn btn-outline px-3 max-lg:flex-1" aria-label={`${client.filed ? "Undo filed" : "Mark filed"}: ${client.name}`}
                     onClick={() => {
-                      update({ ...client, filed: !client.filed });
+                      changeClient(client.id, (c) => ({ ...c, filed: !c.filed }));
                       showToast(client.filed ? `${client.name} reopened` : `${client.name} marked as filed`);
                     }}
                   >
@@ -179,89 +177,5 @@ function Dashboard({ clients, firm, update, showToast }: {
       )}
       </div>
     </>
-  );
-}
-
-function Portal({ client, firm, update, showToast }: {
-  client: Client;
-  firm: Brand;
-  update: (client: Client) => void;
-  showToast: (text: string) => void;
-}) {
-  const docs = FILINGS[client.filing];
-  const missing = missingDocs(client);
-  const [picked, setPicked] = useState(missing[0] ?? docs[0]);
-
-  function add(files: { name: string; size: number }[]) {
-    if (files.length === 0) return showToast("Please choose a photo or a PDF.");
-    const at = new Date().toISOString();
-    const changed = { ...client, uploads: [...client.uploads, ...files.map((f) => ({ doc: picked, file: f.name, size: f.size, at }))] };
-    update(changed);
-    showToast(`${picked} received`);
-    setPicked(missingDocs(changed)[0] ?? picked);
-  }
-
-  return (
-    <div className="card mx-auto max-w-xl p-5 sm:p-8">
-      <p className="flex items-center gap-2 border-b border-line pb-4 text-sm font-semibold text-brand">
-        <ShieldCheck aria-hidden className="size-5" />{firm.companyName}, Chartered Accountants
-      </p>
-      <h1 className="mt-4 text-3xl leading-tight">
-        Hi {client.name}, please upload your {periodLabel(client.period)} {client.filing === "ITR" ? "tax papers" : "GST bills"}.
-      </h1>
-      <p className="mt-1 text-quiet">
-        {missing.length ? `Still needed: ${missing.join(", ")}.` : "We have everything we need. Thank you."}
-      </p>
-
-      <div role="group" aria-label="What are you uploading?" className="mt-4 flex flex-wrap gap-2">
-        {docs.map((doc) => (
-          <button
-            key={doc} type="button" aria-pressed={picked === doc} onClick={() => setPicked(doc)}
-            className="btn rounded-full border-edge bg-surface px-3 aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand"
-          >
-            {!missing.includes(doc) && <CircleCheck aria-label="Received" className="size-4" />}{doc}
-          </button>
-        ))}
-      </div>
-
-      <label className="mt-4 grid min-h-40 cursor-pointer place-content-center justify-items-center gap-2 rounded-(--radius) border-2 border-dashed border-brand bg-brand/5 p-4 text-center font-bold text-brand hover:bg-brand/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
-        <Camera aria-hidden className="size-8" />
-        Tap to Snap Photo or Choose PDF
-        <span className="text-sm font-medium text-quiet">For {picked}</span>
-        <input
-          type="file" accept="image/*,application/pdf" multiple className="sr-only"
-          onChange={(e) => {
-            add([...(e.target.files ?? [])].filter((f) => f.type.startsWith("image/") || f.type === "application/pdf"));
-            e.target.value = "";
-          }}
-        />
-      </label>
-      <button type="button" className="btn btn-outline mt-3 w-full" onClick={() => add([{ name: `sample-${picked.toLowerCase().replace(/ /g, "-")}.pdf`, size: 212_000 }])}>
-        Use a sample file instead
-      </button>
-      <p className="mt-2 text-sm text-quiet">In this demo, files never leave your device. Only the name, size and time are noted.</p>
-
-      {client.uploads.length > 0 && (
-        <ul aria-label="Uploaded files" className="mt-5 space-y-2">
-          {client.uploads.map((upload, i) => (
-            <li key={i} className="flex items-center gap-3 rounded-(--control-radius) border border-emerald-200 bg-emerald-50 py-1 pl-3">
-              <CircleCheck aria-hidden className="size-5 shrink-0 text-emerald-700" />
-              <span className="min-w-0 flex-1 py-1.5 text-sm">
-                <strong className="block truncate font-semibold">{upload.file}</strong>
-                <span className="text-quiet">
-                  {upload.doc}, {fileSize(upload.size)}, {new Date(upload.at).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "short", timeStyle: "short" })}
-                </span>
-              </span>
-              <button
-                type="button" aria-label={`Remove ${upload.file}`} className="btn px-3 text-late hover:bg-late/10"
-                onClick={() => update({ ...client, uploads: client.uploads.filter((_, n) => n !== i) })}
-              >
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }

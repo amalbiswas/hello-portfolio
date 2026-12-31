@@ -1,6 +1,8 @@
-import { FILINGS, type Filing } from "./config.ts";
+import type { Bill } from "./bills.ts";
+import { BILLS, FILINGS, type Filing } from "./config.ts";
+import { SEEDS } from "./samples.ts";
 
-export type Upload = { doc: string; file: string; size: number; at: string };
+export type Upload = { doc: string; file: string; size: number; at: string; /** Only for photos of purchase bills. */ bill?: Bill };
 export type Client = { id: string; name: string; gstin: string; period: string; filing: Filing; uploads: Upload[]; filed: boolean };
 export type Status = "Pending" | "Overdue" | "Received" | "Filed";
 
@@ -64,14 +66,14 @@ export function fileSize(bytes: number): string {
 export function sampleClients(today: string): Client[] {
   const latest = workingPeriod(today);
   const people: [string, string, Filing, number, boolean][] = [
-    ["Sharma Engineering", "19BBBBB1111B1Z6", "GSTR-3B", 1, false],
-    ["Demo Textiles", "19CCCCC2222C1Z7", "GSTR-1", 0, false],
-    ["Sample Foods", "19DDDDD3333D1Z8", "GSTR-3B", 3, false],
-    ["Example Traders", "19EEEEE4444E1Z9", "GSTR-1", 2, true],
-    ["Demo Auto Parts", "19FFFFF5555F1Z1", "GSTR-3B", 2, false],
-    ["Sample Pharma", "19GGGGG6666G1Z2", "GSTR-1", 2, false],
-    ["Example Builders", "19HHHHH7777H1Z3", "ITR", 1, false],
-    ["Demo Stationers", "19JJJJJ8888J1Z4", "GSTR-3B", 3, true],
+    ["Sharma Engineering", "19BBBBB1111B1ZK", "GSTR-3B", 1, false],
+    ["Demo Textiles", "19CCCCC2222C1Z5", "GSTR-1", 0, false],
+    ["Sample Foods", "19DDDDD3333D1ZQ", "GSTR-3B", 3, false],
+    ["Example Traders", "19EEEEE4444E1ZB", "GSTR-1", 2, true],
+    ["Demo Auto Parts", "19FFFFF5555F1ZW", "GSTR-3B", 2, false],
+    ["Sample Pharma", "19GGGGG6666G1ZH", "GSTR-1", 2, false],
+    ["Example Builders", "19HHHHH7777H1Z2", "ITR", 1, false],
+    ["Demo Stationers", "19JJJJJ8888J1ZB", "GSTR-3B", 3, true],
   ];
   return [0, 1, 2].flatMap((back) =>
     people.map(([name, gstin, filing, have, filed], i) => {
@@ -79,9 +81,12 @@ export function sampleClients(today: string): Client[] {
       const complete = back > 0 && i !== back;
       return {
         id: `c${i + 1}-${period}`, name, gstin, period, filing, filed: complete || filed,
-        uploads: FILINGS[filing].slice(0, complete ? undefined : have).map((doc, n) => ({
-          doc, file: `${doc.toLowerCase().replace(/ /g, "-")}-${period}.pdf`, size: 184_000 + 97_000 * n, at: `${today}T05:15:00Z`,
-        })),
+        uploads: FILINGS[filing].slice(0, complete ? undefined : have).flatMap((doc, n) => {
+          const at = `${today}T05:15:00Z`;
+          const bills = back === 0 && doc === BILLS ? SEEDS[name]?.({ name, gstin, period }) : undefined;
+          return bills?.map((bill, b) => ({ doc, file: `bill-${b + 1}.jpg`, size: 96_000 + 11_000 * b, at, bill }))
+            ?? [{ doc, file: `${doc.toLowerCase().replace(/ /g, "-")}-${period}.pdf`, size: 184_000 + 97_000 * n, at }];
+        }),
       };
     }),
   );
