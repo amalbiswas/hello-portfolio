@@ -15,7 +15,7 @@ const PHONE = [390, 780, 2];
 const CUSTOMER = {
   "quote-engine": ["", "2. Live Preview"],
   "order-desk": ["#buyer/ORD-1042"],
-  "ca-doc-bot": ["#upload"],
+  "ca-doc-bot": ["#upload", "Purchase Bills"],
   "clinic-desk": ["", "Patient Booking", "Teeth Cleaning"],
   "gym-desk": ["", "Member"],
   "garage-desk": ["#customer/2"],

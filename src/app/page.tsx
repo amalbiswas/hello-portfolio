@@ -5,7 +5,7 @@ import { SiteHeader, TalkSection, WIDE } from "./Site";
 
 const STEPS = [
   { title: "Test the demo", text: "Try the full workflow with sample data, on your phone or laptop." },
-  { title: "White label It", text: "We add your logo, GSTIN, WhatsApp number and colours, and change the steps to match how you work." },
+  { title: "White label It", text: "Tailor it - add your logo, GSTIN, WhatsApp number and colours, and change the steps to match how you work." },
   { title: "Go live on web and mobile", text: "Your team opens it in a browser and adds it to the home screen. No app store needed." },
 ];
 

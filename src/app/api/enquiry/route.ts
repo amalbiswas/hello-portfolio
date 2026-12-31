@@ -1,5 +1,5 @@
 import { readEnquiry } from "@/demos/quote-engine/reader";
-import { readRoute } from "@/shared/readRoute";
+import { pasted, readRoute } from "@/shared/readRoute";
 
 /** Reads a pasted enquiry for QuotePounce. */
-export const POST = readRoute(readEnquiry);
+export const POST = readRoute(readEnquiry, pasted);

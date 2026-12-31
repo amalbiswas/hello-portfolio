@@ -9,9 +9,16 @@ export const defaultConfig: Brand = {
   whatsappNumber: "",
 };
 
+/** The paper whose photos are read. */
+export const BILLS = "Purchase Bills";
+
+/** In characters. Browser storage is small, so a photo and the number of bills are both limited. */
+export const MAX_PHOTO = 120_000;
+export const MAX_BILLS = 20;
+
 export const FILINGS = {
   "GSTR-1": ["Sales Invoices", "Credit Notes"],
-  "GSTR-3B": ["Purchase Register", "Sales Invoices", "Bank Statement"],
+  "GSTR-3B": [BILLS, "Sales Invoices", "Bank Statement"],
   ITR: ["Bank Statement", "TDS Certificates"],
 };
 
