@@ -1,4 +1,4 @@
-import { CalendarCheck2, Dumbbell, FileCheck2, PackageCheck, ReceiptIndianRupee, Wrench, type LucideIcon } from "lucide-react";
+import { CalendarCheck2, Dumbbell, FileCheck2, PackageCheck, ReceiptIndianRupee, Truck, Wrench, type LucideIcon } from "lucide-react";
 
 /** Each app's icon, with its own colour on tiles and product pages. */
 const LOOKS: Record<string, { Icon: LucideIcon; tone: string }> = {
@@ -8,6 +8,7 @@ const LOOKS: Record<string, { Icon: LucideIcon; tone: string }> = {
   "clinic-desk": { Icon: CalendarCheck2, tone: "bg-[#0b6e74] text-white" },
   "gym-desk": { Icon: Dumbbell, tone: "bg-[#17181b] text-[#ffcf1f]" },
   "garage-desk": { Icon: Wrench, tone: "bg-[#b3201a] text-white" },
+  "fleet-pod": { Icon: Truck, tone: "bg-[#ea580c] text-[#18181b]" },
 };
 
 export const toneOf = (slug: string) => LOOKS[slug].tone;
