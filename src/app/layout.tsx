@@ -8,7 +8,7 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 export const metadata: Metadata = {
   metadataBase: new URL("https://msme-automation-hub.vercel.app"),
   title: standaloneDemo?.title ?? "MSME Automation Hub",
-  description: standaloneDemo?.pain ?? "Working apps for Indian factories, CA firms, clinics, gyms and garages. Try any of them without signing up.",
+  description: standaloneDemo?.pain ?? "Working apps for Indian factories, CA firms, clinics, gyms, garages and transporters. Try any of them without signing up.",
 };
 
 export const viewport: Viewport = { themeColor: "#0f172a" };

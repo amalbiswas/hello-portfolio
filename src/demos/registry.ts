@@ -158,13 +158,35 @@ export const demos: Demo[] = [
     ],
     customerSees: "The estimate your customer approves",
   },
+  {
+    slug: "fleet-pod",
+    title: "Fleet POD",
+    sector: "Transporters",
+    audience: "Transporters and fleet owners",
+    pain: "Get the signed slip from the driver's phone, and bill the freight the same day.",
+    banner: "Signed slips from the driver's phone",
+    needs: ["Late payments", "Missing papers"],
+    keywords: "transport transporter truck lorry fleet logistics driver delivery proof pod lr freight bill challan",
+    features: [
+      { title: "One link for the driver", text: "There is no app to install and no login. The driver opens the link and takes a photo." },
+      { title: "Freight sorted by what holds it up", text: "See how much is ready to bill, needs a call or still waits for proof." },
+      { title: "Short or damaged goods stand out", text: "Those trips wait until you have settled them with the customer." },
+      { title: "Made for a weak signal", text: "The proof stays on the driver's phone until it reaches the office." },
+    ],
+    steps: ["Add the trip and its freight.", "Send the driver a link.", "The driver photographs the signed slip.", "Bill the customer, or call if something is short."],
+    change: [
+      { now: "Slips come back days after the delivery", then: "The office sees the slip within seconds" },
+      { now: "Bills wait because the proof is missing", then: "A complete delivery is ready to bill at once" },
+      { now: "Shortages come up when payment is due", then: "They are recorded at the customer's door" },
+    ],
+    customerSees: "The page your driver opens",
+  },
 ];
 
 export const planned = [
   { title: "Realty CRM", audience: "Real estate brokers", pain: "Qualify leads and schedule site visits." },
   { title: "Coaching Fees", audience: "Coaching centres", pain: "Track batches and remind parents about fees." },
   { title: "COD Guard", audience: "Online sellers", pain: "Confirm cash-on-delivery orders before shipping." },
-  { title: "Fleet POD", audience: "Transporters", pain: "Capture proof of delivery from the driver's phone." },
   { title: "Solar BOQ", audience: "Solar installers", pain: "Estimate a rooftop system and track payments." },
 ];
 

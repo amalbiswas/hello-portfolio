@@ -1,0 +1,14 @@
+/* A transport yard: charcoal and road-sign orange. Dark text on orange stays readable in the sun. */
+[data-trade="fleet-pod"] {
+  --body-font: var(--font-barlow);
+  --masthead: #18181b;
+  --on-brand: #18181b;
+  --ink: #18181b;
+  --quiet: #52525b;
+  --canvas: #f1f1f2;
+  --line: #dcdce0;
+  --edge: #85858f;
+  --late: #b91c1c;
+  --radius: 0.375rem;
+  --control-radius: 0.375rem;
+}

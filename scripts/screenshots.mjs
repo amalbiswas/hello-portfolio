@@ -19,6 +19,7 @@ const CUSTOMER = {
   "clinic-desk": ["", "Patient Booking", "Teeth Cleaning"],
   "gym-desk": ["", "Member"],
   "garage-desk": ["#customer/2"],
+  "fleet-pod": ["#driver/3"],
 };
 
 const profile = await mkdtemp(join(tmpdir(), "shots-"));
