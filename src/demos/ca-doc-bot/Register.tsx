@@ -1,11 +1,10 @@
 "use client";
 
-import { Check, ChevronRight, FileCheck2, MessageCircle, Minus, ReceiptText, Search, Undo2 } from "lucide-react";
+import { CalendarDays, ChevronRight, FileCheck2, MessageCircle, ReceiptText, Search, Undo2 } from "lucide-react";
 import { useState } from "react";
-import { formatDate, todayInIndia } from "@/shared/format";
+import { addDays, formatDate, todayInIndia } from "@/shared/format";
 import { EmptyState, Modal } from "@/shared/ui/kit";
 import { whatsappLink } from "@/shared/whatsapp";
-import { FILINGS } from "./config";
 import { chaseMessage, dueDate, missingDocs, nextGstDue, periodLabel, statusOf, type Client } from "./logic";
 import { changeClient } from "./store";
 
@@ -15,7 +14,7 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 const billsIn = (client: Client) => client.uploads.flatMap((u) => u.bill ?? []);
 const unchecked = (client: Client) => billsIn(client).filter((b) => b.state !== "approved").length;
 
-/** One ruled row for each client, with its papers ticked or not. */
+/** The next due date in its week, then each client with what is missing. */
 export function Register({ clients, firm, filed, period, setPeriod, showToast }: {
   clients: Client[];
   firm: string;
@@ -28,7 +27,6 @@ export function Register({ clients, firm, filed, period, setPeriod, showToast }:
   const today = todayInIndia();
   const periods = [...new Set(clients.map((c) => c.period))].sort().reverse();
   const current = periods.includes(period) ? period : periods[0];
-  const [ready, setReady] = useState(false);
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState("");
   const due = nextGstDue(today);
@@ -38,8 +36,11 @@ export function Register({ clients, firm, filed, period, setPeriod, showToast }:
   const complete = inPeriod.filter((c) => statusOf(c, today) === "Received");
   const done = inPeriod.filter((c) => c.filed);
   const wanted = query.trim().toLowerCase();
-  // A search looks through every client of the month, whichever list is open.
-  const shown = (wanted ? inPeriod : filed ? done : ready ? complete : owing).filter((c) => `${c.name} ${c.gstin}`.toLowerCase().includes(wanted));
+  const found = (list: Client[]) => list.filter((c) => `${c.name} ${c.gstin}`.toLowerCase().includes(wanted));
+  // A search looks through every client of the month, whichever page is open.
+  const groups = ([["Papers to come", owing], ["Ready to file", complete], ["Filed", done]] as const)
+    .filter(([title]) => wanted || (title === "Filed") === filed).map(([title, list]) => ({ title, list: found(list) })).filter((g) => g.list.length);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(due.date, i - ((new Date(due.date).getUTCDay() + 6) % 7)));
   const open = clients.find((c) => c.id === openId);
 
   const setFiled = (client: Client, value: boolean) => {
@@ -48,92 +49,71 @@ export function Register({ clients, firm, filed, period, setPeriod, showToast }:
   };
   const remind = (client: Client, className = "") => (
     <a
-      className={`btn btn-whatsapp px-3 ${className}`} target="_blank" rel="noreferrer" aria-label={`Remind ${client.name} on WhatsApp`}
+      className={`btn note px-3 hover:bg-[#e2e6e0] ${className}`} target="_blank" rel="noreferrer" aria-label={`Remind ${client.name} on WhatsApp`}
       href={whatsappLink(chaseMessage(client, firm, `${window.location.origin}${window.location.pathname}#upload/${client.id}`))}
       onClick={() => { changeClient(client.id, (c) => ({ ...c, remindedOn: today })); showToast("WhatsApp message ready"); }}
     >
-      <MessageCircle aria-hidden className="size-4" />Remind
+      <MessageCircle aria-hidden className="size-4 text-[#128c4a]" />Nudge
     </a>
   );
 
   return (
-    <>
-      <h1 className="text-2xl leading-tight lg:text-3xl">
-        {filed ? `${count(done.length, "return")} filed` : owing.length ? `${count(owing.length, "client still owes", "clients still owe")} papers` : "Every client has sent their papers"}
-      </h1>
-      <p className="mt-0.5 text-quiet">
-        {filed ? `For ${periodLabel(current)}` : <>{due.filing} is due {due.days === 0 ? "today" : `in ${count(due.days, "day")}`}, on {formatDate(due.date)}. Extensions aren&apos;t tracked.</>}
-      </p>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-8">
+      <div className="grid min-w-0 gap-3 lg:sticky lg:top-20">
+        <h1 className={`text-2xl leading-tight ${filed ? "" : "sr-only"}`}>{filed ? `${count(done.length, "return")} filed for ${periodLabel(current)}` : "Papers and due dates"}</h1>
         {!filed && (
-          <div role="group" aria-label="Show clients" className="flex gap-2 max-sm:w-full">
-            {([["Owe papers", owing.length, false], ["Ready to file", complete.length, true]] as const).map(([label, n, value]) => (
-              <button
-                key={label} type="button" aria-pressed={!wanted && ready === value} onClick={() => { setReady(value); setQuery(""); }}
-                className="btn rounded-full border-edge bg-surface px-4 max-sm:flex-1 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
-              >
-                {label} {n}
-              </button>
-            ))}
-          </div>
+          <>
+            <p className="note flex items-center gap-3 p-3 leading-snug font-semibold"><CalendarDays aria-hidden className="size-6 shrink-0" />{due.filing} is due {due.days === 0 ? "today" : `on ${formatDate(due.date)}, ${count(due.days, "day")} left`}</p>
+            <ol aria-label="Week of the due date" className="card grid grid-cols-7 overflow-hidden text-center">
+              {week.map((day) => <li key={day} className="pb-2"><span className="block bg-[#eef0ec] py-1.5 text-sm text-quiet">{new Date(day).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</span><span className={`mx-auto mt-2 grid size-10 place-items-center rounded-md text-lg font-semibold ${day === due.date ? "bg-late text-white" : day === today ? "border-2 border-brand" : ""}`}>{Number(day.slice(8))}</span></li>)}
+            </ol>
+          </>
         )}
-        <select aria-label="Filing month" className="field mt-0 w-auto max-sm:shrink-0" value={current} onChange={(e) => setPeriod(e.target.value)}>
-          {periods.map((p) => <option key={p} value={p}>{periodLabel(p)}</option>)}
-        </select>
-        <span className="relative min-w-0 flex-1 basis-40">
-          <Search aria-hidden className="absolute top-3.5 left-3 size-4 text-quiet" />
-          <input type="search" aria-label="Search by client name or GSTIN" placeholder="Name or GSTIN" className="field mt-0 pl-9" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </span>
+        <div className="flex gap-2 lg:grid">
+          <select aria-label="Filing month" className="field mt-0 w-auto shrink-0" value={current} onChange={(e) => setPeriod(e.target.value)}>
+            {periods.map((p) => <option key={p} value={p}>{periodLabel(p)}</option>)}
+          </select>
+          <span className="relative min-w-0 flex-1">
+            <Search aria-hidden className="absolute top-3.5 left-3 size-4 text-quiet" />
+            <input type="search" aria-label="Search by client name or GSTIN" placeholder="Name or GSTIN" className="field mt-0 pl-9" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </span>
+        </div>
+        {!filed && <p className="bg-canvas text-sm text-quiet max-lg:hidden">Standard due dates. Extensions aren&apos;t tracked.</p>}
       </div>
 
-      {shown.length === 0 ? (
-        <div className="mt-4">
-          <EmptyState text={wanted ? "No clients match." : filed ? "Nothing is filed for this month yet." : "No clients here."} action={wanted ? "Clear the search" : undefined} onAction={() => setQuery("")} />
-        </div>
-      ) : (
-        <ul className="mt-3 border-y border-line bg-surface max-lg:-mx-4 lg:rounded-(--radius) lg:border">
-          {shown.map((client) => {
-            const missing = missingDocs(client);
-            const overdue = statusOf(client, today) === "Overdue";
-            const bills = unchecked(client);
-            return (
-              <li key={client.id} className="border-t border-line first:border-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center">
-                <button type="button" onClick={() => setOpenId(client.id)} className="block w-full px-4 pt-3 pb-1.5 text-left leading-tight hover:bg-canvas lg:py-4">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <strong className="min-w-0 text-lg leading-tight font-bold break-words">{client.name}</strong>
-                    <span className="shrink-0 text-sm">{client.filing}</span>
-                  </span>
-                  <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                    {FILINGS[client.filing].map((doc) => {
-                      const owed = missing.includes(doc);
-                      return (
-                        <span key={doc} className={`inline-flex items-center gap-1 ${owed ? "text-quiet" : "font-semibold text-brand"}`}>
-                          {owed ? <Minus aria-hidden className="size-4" /> : <Check aria-hidden className="size-4" />}{doc}<span className="sr-only">{owed ? " missing" : " received"}</span>
-                        </span>
-                      );
-                    })}
-                  </span>
-                </button>
-                <div className="flex min-h-14 items-center justify-between gap-3 px-4 pb-2 lg:py-2">
-                  <div className="min-w-0 text-sm leading-tight">
-                    {overdue && <span className="block font-semibold text-late">Was due {formatDate(dueDate(client.filing, client.period))}</span>}
-                    {bills > 0 ? (
-                      <a href={`#check/${client.id}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-brand underline underline-offset-4">
-                        <ReceiptText aria-hidden className="size-4 shrink-0" />{count(bills, "bill")} to check<span className="sr-only">, {client.name}</span>
-                      </a>
-                    ) : client.filed ? <span className="text-quiet">Filed</span>
-                      : missing.length > 0 && <span className="text-quiet">{client.remindedOn ? (client.remindedOn === today ? "Reminded today" : `Reminded ${formatDate(client.remindedOn)}`) : "Not reminded yet"}</span>}
-                  </div>
-                  {client.filed ? <button type="button" className="btn btn-outline shrink-0 px-3" aria-label={`Reopen ${client.name}`} onClick={() => setFiled(client, false)}><Undo2 aria-hidden className="size-4" />Reopen</button>
-                    : missing.length ? remind(client, "shrink-0")
-                    : <button type="button" className="btn btn-primary shrink-0 px-3" aria-label={`Mark filed: ${client.name}`} onClick={() => setFiled(client, true)}><FileCheck2 aria-hidden className="size-4" />Mark filed</button>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <div className="grid min-w-0 gap-6">
+        {groups.length === 0 && <EmptyState text={wanted ? "No clients match." : filed ? "Nothing is filed for this month yet." : "No papers to chase and nothing to file."} action={wanted ? "Clear the search" : undefined} onAction={() => setQuery("")} />}
+        {groups.map(({ title, list }) => (
+          <section key={title} aria-labelledby={title.replace(/ /g, "-")}>
+            <h2 id={title.replace(/ /g, "-")} className="title text-lg leading-tight">{title} ({list.length})</h2>
+            <ul className="mt-2 grid gap-2.5 xl:grid-cols-2">
+              {list.map((client) => {
+                const missing = missingDocs(client);
+                const overdue = statusOf(client, today) === "Overdue";
+                const bills = unchecked(client);
+                return (
+                  <li key={client.id} className="card flex flex-wrap items-center gap-x-3 px-4 py-2.5">
+                    <button type="button" onClick={() => setOpenId(client.id)} className="min-h-11 min-w-0 flex-1 text-left leading-snug hover:underline">
+                      <strong className="block text-lg leading-tight font-bold break-words">{client.name}</strong>
+                      <span className={missing.length ? "text-late" : "text-good"}>{client.filed ? `${client.filing} filed` : missing.length ? `Missing ${missing.join(", ")}` : `${client.filing}, all papers in`}</span>
+                    </button>
+                    {client.filed ? <button type="button" className="btn btn-outline shrink-0 px-3" aria-label={`Reopen ${client.name}`} onClick={() => setFiled(client, false)}><Undo2 aria-hidden className="size-4" />Reopen</button>
+                      : missing.length ? remind(client, "shrink-0")
+                      : <button type="button" className="btn btn-pass shrink-0 px-3" aria-label={`Mark filed: ${client.name}`} onClick={() => setFiled(client, true)}><FileCheck2 aria-hidden className="size-4" />Mark filed</button>}
+                    {(overdue || bills > 0 || (missing.length > 0 && client.remindedOn)) && (
+                      <p className="flex w-full flex-wrap items-center gap-x-4 text-sm">
+                        {overdue && <span className="font-semibold text-late">Was due {formatDate(dueDate(client.filing, client.period))}</span>}
+                        {missing.length > 0 && client.remindedOn && <span className="text-quiet">{client.remindedOn === today ? "Nudged today" : `Nudged ${formatDate(client.remindedOn)}`}</span>}
+                        {bills > 0 && <a href={`#check/${client.id}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline underline-offset-4"><ReceiptText aria-hidden className="size-4 shrink-0" />{count(bills, "bill")} to check<span className="sr-only">, {client.name}</span></a>}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
 
       {open && (
         <Modal key={open.id} title={open.name} onClose={() => setOpenId("")}>
@@ -149,7 +129,7 @@ export function Register({ clients, firm, filed, period, setPeriod, showToast }:
           </div>
         </Modal>
       )}
-    </>
+    </div>
   );
 }
 
@@ -162,9 +142,9 @@ export function BillList({ clients }: { clients: Client[] }) {
       <h1 className="text-2xl leading-tight lg:text-3xl">{total ? `${count(total, "bill")} to check` : "No bills to check"}</h1>
       <p className="mt-0.5 text-quiet">AI reads each photo. You compare it and approve.</p>
       {list.length === 0 ? <div className="mt-4"><EmptyState text="No photos of purchase bills yet." /></div> : (
-        <ul className="mt-3 border-y border-line bg-surface max-lg:-mx-4 lg:rounded-(--radius) lg:border">
+        <ul className="mt-3 grid gap-2.5">
           {list.map((client) => (
-            <li key={client.id} className="border-t border-line first:border-0">
+            <li key={client.id} className="card overflow-hidden">
               <a href={`#check/${client.id}`} className="flex min-h-16 items-center gap-3 px-4 py-2 leading-tight hover:bg-canvas">
                 <span className="min-w-0 flex-1">
                   <strong className="block text-lg leading-tight font-bold break-words">{client.name}</strong>

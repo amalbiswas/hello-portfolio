@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { formatTime, timeInIndia } from "../../shared/format.ts";
 import { upiLink } from "../../shared/upi.ts";
-import { callIn, isFree, previousStatus, sampleVisits, slotState } from "./logic.ts";
+import { calendarFile, callIn, isFree, previousStatus, sampleVisits, slotState, token } from "./logic.ts";
 
 const today = "2026-12-31";
 const visits = sampleVisits(today);
@@ -42,4 +42,10 @@ test("times and payment links are formatted correctly", () => {
   assert.deepEqual(["10:30", "12:00", "17:30"].map(formatTime), ["10:30 AM", "12:00 PM", "5:30 PM"]);
   assert.equal(timeInIndia(new Date("2026-12-31T18:35:00Z")), "00:05");
   assert.equal(upiLink("a@example", "A & B", 500), "upi://pay?pa=a%40example&pn=A%20%26%20B&am=500.00&cu=INR");
+});
+
+test("a token follows the time, and the calendar file is in Indian time", () => {
+  const visit = sampleVisits("2027-01-04")[2];
+  assert.equal(token(visit.time), "D-03");
+  assert.match(decodeURIComponent(calendarFile(visit, "Clinic")), /DTSTART:20270104T053000Z\r\nDTEND:20270104T060000Z/);
 });

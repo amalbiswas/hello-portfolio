@@ -86,3 +86,13 @@ test("damaged saved data is rejected", () => {
 test("new order numbers follow the highest one", () => {
   assert.equal(logic.nextId([{ ...order, id: "ORD-1042" }, { ...order, id: "ORD-1040" }]), "ORD-1043");
 });
+
+test("the board shows every order once, and packed orders split by missing papers", () => {
+  const packed = { ...order, stage: "Packed" as const };
+  const all = logic.lanes([{ ...packed, id: "late", due: "2027-01-09" }, { ...packed, id: "soon", due: "2027-01-02" }], "manufacturer");
+  assert.equal(all.length, STAGES.manufacturer.length + 1);
+  const papers = logic.missingPapers(packed).length > 0;
+  assert.deepEqual(all.filter((l) => l.orders.length).map((l) => [l.held, l.orders.map((o) => o.id)]), [[papers, ["soon", "late"]]]);
+  const sample = sampleOrders("2026-12-31").manufacturer;
+  assert.equal(logic.lanes(sample, "manufacturer").flatMap((l) => l.orders).length, sample.length);
+});

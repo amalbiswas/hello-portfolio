@@ -1,13 +1,21 @@
-/* A cafe: chilli red on white. Table colours always come with words. */
+/* A small bistro: cream paper, terracotta and olive, with a soft serif. Table colours always come with words. */
 [data-trade="bistro-beep"] {
   --body-font: var(--font-hanken);
-  --ink: #241512;
-  --quiet: #6b5751;
-  --canvas: #ffffff;
-  --line: #e6dcd9;
-  --edge: #94807a;
+  --display-font: var(--font-lora);
+  --display-weight: 600;
+  --ink: #2c211b;
+  --quiet: #6a5a4e;
+  --canvas: #fbf7ee;
+  --surface: #fffdf8;
+  --line: #e6dac5;
+  --edge: #9a8670;
   --late: #9a1c10;
+  --good: #55622f;
+  --bar: #f1e7d6;
   --radius: 0.75rem;
   --control-radius: 0.5rem;
-  --display-weight: 700;
+
+  .wordmark {
+    font-size: 1.1875rem;
+  }
 }

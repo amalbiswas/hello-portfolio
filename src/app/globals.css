@@ -15,6 +15,8 @@
   --line: #e2e8f0;
   --edge: #94a3b8;
   --late: #be123c;
+  --good: #166534;
+  --warn: #92400e;
   --radius: 0.75rem;
   --control-radius: 0.5rem;
 }
@@ -31,6 +33,8 @@
   --color-line: var(--line);
   --color-edge: var(--edge);
   --color-late: var(--late);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
   --color-saffron: #f97316;
   --color-whatsapp: #25d366;
 }
@@ -90,6 +94,10 @@ button:not(:disabled) {
 
 @layer components {
   .trade {
+    /* The bar across the top. Set here, not on :root, so that it follows the theme's own colours. */
+    --bar: var(--surface);
+    --bar-ink: var(--ink);
+    --bar-quiet: var(--quiet);
     font-family: var(--body-font), system-ui, sans-serif;
   }
   .trade :is(h1, h2.title),
@@ -115,6 +123,10 @@ button:not(:disabled) {
   }
   .pill {
     @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap;
+  }
+  /* A status. Its text colour also tints the background and the border. */
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-(--control-radius) border border-current/45 bg-current/8 px-2 py-0.5 text-sm font-semibold whitespace-nowrap;
   }
   .field {
     @apply mt-1 block min-h-11 w-full min-w-0 rounded-(--control-radius) border border-edge bg-surface px-3 text-base font-normal text-ink;

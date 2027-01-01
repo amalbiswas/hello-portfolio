@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus, Check, Columns3, Copy, ExternalLink, Handshake, Lightbulb, Pencil, Send } from "lucide-react";
+import { CalendarPlus, Check, Copy, ExternalLink, Handshake, Heart, Lightbulb, Pencil, Search, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { addDays, formatDate, formatTime, todayInIndia } from "@/shared/format";
 import { MainAction } from "@/shared/ui/AppShell";
@@ -10,7 +10,7 @@ import { whatsappLink } from "@/shared/whatsapp";
 import { ANSWERS, MAX_PRICE, RULES, type defaultConfig } from "./config";
 import { CustomerForm } from "./forms";
 import { closeDeal, forCustomer, linkOpen, matchesFor, money, nextId, priceOf, shortlistMessage, sizeOf, suggestions, usualBrokerage, visitMessage, type Customer, type Desk, type Match, type Place, type Visit } from "./logic";
-import { AnswerPill, Ticks, Picture } from "./parts";
+import { AnswerPill, Fit, Ticks, Picture } from "./parts";
 import { shareShortlist } from "./shared";
 import { edit, store, type Toast } from "./store";
 import { WhatsApp } from "./WhatsApp";
@@ -20,7 +20,7 @@ type Asking = { what: "edit" | "send" } | { what: "visit" | "deal"; place: Place
 export function CustomerPanel({ customer, desk, config, showToast }: { customer: Customer; desk: Desk; config: typeof defaultConfig; showToast: Toast }) {
   const found = matchesFor(customer, desk.places);
   const [picked, setPicked] = useState<number[] | null>(null);
-  const [comparing, setComparing] = useState(false);
+  const [view, setView] = useState("Photos");
   const [asking, setAsking] = useState<Asking>(null);
   const today = todayInIndia();
   const { needs, name } = customer;
@@ -33,12 +33,9 @@ export function CustomerPanel({ customer, desk, config, showToast }: { customer:
 
   return (
     <section aria-labelledby="customer" className="min-w-0">
-      <div className="flex items-start justify-between gap-3">
-        <h1 id="customer" className="min-w-0 text-2xl leading-tight break-words lg:text-3xl">{customer.done ? `The deal with ${name} is closed` : `${found.length || "No"} ${found.length === 1 ? "place fits" : "places fit"} ${name}`}</h1>
-        <button type="button" className="btn btn-outline shrink-0 px-3" onClick={() => setAsking({ what: "edit" })}><Pencil aria-hidden className="size-4" />Needs</button>
-      </div>
-      {customer.words && <blockquote className="mt-1 max-w-prose break-words">“{customer.words}”</blockquote>}
-      <p className={`mt-1 max-w-prose text-sm break-words text-quiet ${customer.words ? "max-lg:hidden" : ""}`}>{wants}{customer.note && `. ${customer.note}`}</p>
+      <h1 id="customer" className="min-w-0 text-2xl leading-tight break-words lg:text-3xl">{customer.done ? `The deal with ${name} is closed` : `${found.length || "No"} ${found.length === 1 ? "place" : "places"} for ${name}`}</h1>
+      <button type="button" className="mt-3 flex min-h-12 w-full items-center gap-3 rounded-(--control-radius) border border-edge bg-surface px-3 py-2 text-left hover:border-ink" aria-label={`Change what ${name} needs`} onClick={() => setAsking({ what: "edit" })}><Search aria-hidden className="size-5 shrink-0 text-quiet" /><span className="min-w-0 flex-1 leading-snug break-words">{wants}</span><Pencil aria-hidden className="size-4 shrink-0 text-quiet" /></button>
+      {(customer.words || customer.note) && <p className="mt-2 max-w-prose text-sm break-words text-quiet">{customer.words && `“${customer.words}” `}{customer.note}</p>}
 
       {customer.done && <button type="button" className="btn btn-outline mt-3" onClick={() => showToast(`Looking again for ${name}`, edit("customers", customer.id, { done: false }))}>Start looking again</button>}
       {suggestions(customer, desk.places).map((s) => (
@@ -51,27 +48,26 @@ export function CustomerPanel({ customer, desk, config, showToast }: { customer:
 
       {found.length === 0 ? <div className="mt-4"><EmptyState text="No place suits these needs yet. New ones will show up here." action="Edit needs" onAction={() => setAsking({ what: "edit" })} /></div> : (
         <>
-          <div className="mt-3 flex min-h-11 items-center justify-between gap-3">
-            <h2 className="text-quiet">{comparing ? `Comparing ${chosen.length} places` : "Best first"}</h2>
-            {(chosen.length > 1 || comparing) && <button type="button" className="btn px-3 hover:bg-ink/10" onClick={() => setComparing(!comparing)}><Columns3 aria-hidden className="size-4" />{comparing ? "Back to the list" : `Compare ${chosen.length}`}</button>}
+          <div role="group" aria-label="Show as" className="mt-4 flex gap-5 border-b border-line">
+            {["Photos", "Needs", "Compare"].map((v) => <button key={v} type="button" aria-pressed={view === v} className="-mb-px min-h-11 border-b-3 border-transparent font-semibold text-quiet hover:text-ink aria-pressed:border-brand aria-pressed:text-ink" onClick={() => setView(v)}>{v}</button>)}
           </div>
-          {comparing ? <Compare chosen={chosen} /> : (
-            <ol className="mt-1 grid gap-4 xl:grid-cols-2 2xl:grid-cols-3">
+          {view === "Compare" ? chosen.length ? <Compare chosen={chosen} /> : <p className="mt-4 text-quiet">Shortlist the places you want to compare.</p> : view === "Needs" ? <NeedsBeside needs={needs} found={found} /> : (
+            <ol className="mt-4 grid gap-5 xl:grid-cols-2 2xl:grid-cols-3">
               {found.map(({ place, cells, ticks }) => {
                 const on = ids.includes(place.id);
                 const said = customer.answers[place.id];
                 return (
-                  <li key={place.id} className="card flex flex-col overflow-hidden">
+                  <li key={place.id} className="card flex flex-col overflow-hidden shadow-sm">
                     <a href={`#property/${place.id}`} className="group block">
-                      <span className="relative block"><Picture place={place} className="aspect-2/1 w-full" /><strong className="absolute bottom-2 left-2 rounded-md bg-white px-2 py-1 text-sm font-bold text-ink">{ticks === cells.length ? "Fits everything" : `Fits ${ticks} of ${cells.length}`}</strong></span>
-                      <span className="flex items-start justify-between gap-3 px-4 pt-3"><strong className="min-w-0 text-lg leading-tight font-bold break-words group-hover:underline">{place.title}</strong><strong className="shrink-0 text-lg leading-tight font-bold">{money(place.price)}</strong></span>
-                      <span className="block px-4 text-sm text-quiet">{place.area}. {sizeOf(place)}</span>
+                      <span className="relative block"><Picture place={place} className="aspect-3/2 w-full" /><Fit ticks={ticks} of={cells.length} /></span>
+                      <span className="block px-4 pt-3 text-lg leading-snug font-bold"><span className="break-words group-hover:underline">{place.title}</span><span className="block">{priceOf(place)}, {sizeOf(place)}</span></span>
+                      <span className="block px-4 text-quiet">{place.area}</span>
                     </a>
                     <div className="flex flex-1 flex-col px-4 pt-2 pb-3">
                       <Ticks cells={cells} />
                       {said && <p className="mt-2 text-sm text-quiet">{name} said: <AnswerPill answer={said} /></p>}
                       <div className="mt-auto flex flex-wrap items-center gap-1 pt-3">
-                        <button type="button" aria-pressed={on} disabled={!on && ids.length >= RULES.shortlist} onClick={() => setPicked(on ? ids.filter((i) => i !== place.id) : [...ids, place.id])} className="btn mr-auto border-edge px-3 aria-pressed:border-brand aria-pressed:text-brand"><span aria-hidden className={`grid size-5 place-items-center rounded-sm border-2 ${on ? "border-brand bg-brand text-on-brand" : "border-edge"}`}>{on && <Check className="size-3.5" strokeWidth={4} />}</span>Send</button>
+                        <button type="button" aria-pressed={on} disabled={!on && ids.length >= RULES.shortlist} onClick={() => setPicked(on ? ids.filter((i) => i !== place.id) : [...ids, place.id])} className="btn mr-auto border-edge bg-surface px-3 hover:border-ink aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white"><Heart aria-hidden className={`size-4 ${on ? "fill-current" : ""}`} />{on ? "Shortlisted" : "Shortlist"}</button>
                         <button type="button" className="btn px-2.5 hover:bg-ink/10" onClick={() => setAsking({ what: "visit", place })}><CalendarPlus aria-hidden className="size-4" />Visit</button>
                         <button type="button" className="btn px-2.5 hover:bg-ink/10" onClick={() => setAsking({ what: "deal", place })}><Handshake aria-hidden className="size-4" />Close deal</button>
                       </div>
@@ -83,7 +79,7 @@ export function CustomerPanel({ customer, desk, config, showToast }: { customer:
           )}
           {!customer.done && (
             <div className="lg:sticky lg:bottom-0 lg:bg-canvas lg:pb-3"><MainAction>
-              <button type="button" className="btn btn-primary min-h-12 w-full text-base" disabled={!chosen.length} onClick={() => setAsking({ what: "send" })}><Send aria-hidden className="size-5" /><span className="min-w-0 truncate">{chosen.length ? `Send ${chosen.length} ${places} to ${name}` : "Tick up to 3 places to send"}</span></button>
+              <button type="button" className="btn btn-primary min-h-12 w-full text-base" disabled={!chosen.length} onClick={() => setAsking({ what: "send" })}><Send aria-hidden className="size-5" /><span className="min-w-0 truncate">{chosen.length ? `Send ${chosen.length} ${places} to ${name}` : "Shortlist up to 3 places to send"}</span></button>
             </MainAction></div>
           )}
         </>
@@ -94,6 +90,27 @@ export function CustomerPanel({ customer, desk, config, showToast }: { customer:
       {asking?.what === "visit" && <PlanVisit customer={customer} place={asking.place} today={today} close={() => setAsking(null)} showToast={showToast} />}
       {asking?.what === "deal" && <CloseDeal customer={customer} place={asking.place} today={today} close={() => setAsking(null)} showToast={showToast} />}
     </section>
+  );
+}
+
+/** What was asked for on the left, and how far the best three meet it on the right. */
+function NeedsBeside({ needs, found }: { needs: Customer["needs"]; found: Match[] }) {
+  const asked = [[needs.deal === "Rent" ? "To rent" : "To buy", [needs.bhk.length > 0 && `${needs.bhk.join(" or ")} BHK`, needs.kind].filter(Boolean).join(" ") || "Any kind"], ["Location", needs.areas.join(" or ")], ["Budget", needs.budget > 0 && `Up to ${money(needs.budget)}`], ["Size", needs.sqft > 0 && `${needs.sqft.toLocaleString("en-IN")} sq ft or more`], ["Must have", needs.must.join(", ")]].filter(([, value]) => value);
+  return (
+    <div className="mt-4 grid grid-cols-2 lg:grid-cols-[1fr_2fr]">
+      <section aria-labelledby="asked" className="pr-4"><h2 id="asked" className="font-bold">What they need</h2>
+        <dl className="mt-3 grid gap-3">{asked.map(([name, value]) => <div key={String(name)} className="grid grid-cols-[auto_1fr] gap-x-2"><Check aria-hidden className="mt-0.5 size-5 text-brand" /><dt className="text-quiet">{name}</dt><dd className="col-start-2 font-semibold break-words">{value}</dd></div>)}</dl>
+      </section>
+      <section aria-labelledby="best" className="border-l border-line pl-4"><h2 id="best" className="font-bold">Best three places</h2>
+        <ol className="mt-3 divide-y divide-line">
+          {found.slice(0, 3).map(({ place, cells, ticks }, i) => (
+            <li key={place.id} className="py-3 first:pt-0"><p className="leading-snug font-bold break-words">{i + 1}. {place.title}</p><p>{money(place.price)}</p>
+              <p className="text-sm text-quiet">{ticks === cells.length ? `All ${ticks} needs met` : `${ticks} of ${cells.length} needs met. Not met: ${cells.filter((c) => !c.ok).map((c) => c.label).join(", ")}`}</p>
+              <a href={`#property/${place.id}`} className="btn btn-primary mt-2" aria-label={`View ${place.title}`}>View</a></li>
+          ))}
+        </ol>
+      </section>
+    </div>
   );
 }
 

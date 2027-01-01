@@ -3,13 +3,6 @@ import { indianMobile } from "../../shared/whatsapp.ts";
 import { PRESETS, UNITS } from "./config.ts";
 import { blankQuote, isGstin, type Item, type Quote } from "./logic.ts";
 
-export const SAMPLE_ENQUIRY = `Good morning, pls send rate for
-- SS 304 flange 4 inch, 2 dozen
-- MS bracket 500 nos
-- hex bolt M12 x 50, 300 nos
-Need delivery in 10 days. Thanks
-Priya Nair, Demo Fabricators`;
-
 type Read = Pick<Quote, "client" | "company" | "phone" | "gstin" | "delivery"> & {
   asked: string[];
   items: { thing: string; closest: number; spec: string; description: string; qty: string; unit: string; check: string }[];

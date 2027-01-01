@@ -1,11 +1,12 @@
 "use client";
 
 import { Building2, Calculator, CarFront, CircleHelp, Dumbbell, Factory, GraduationCap, House, LayoutGrid, Scissors, Search, Stethoscope, Store, Truck, UtensilsCrossed, Wrench, type LucideIcon } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type KeyboardEvent } from "react";
 import { demos, INDUSTRIES, type Industry } from "@/demos/registry";
 import { AppIcon } from "./AppIcon";
-import { AppTile, TILE, TILES } from "./AppTile";
+import { AppTile, PHONE, TILE, TILES } from "./AppTile";
 import { AskButton } from "./AskButton";
 import { findApps, suggest, type Suggestion } from "./search";
 import { WIDE } from "./Site";
@@ -54,8 +55,9 @@ export function Catalogue() {
   return (
     <>
       <section className="bg-[#e3edf3]">
-        <div className={`${WIDE} pt-7 pb-6 lg:pt-12 lg:pb-9`}>
-          <h1 className="max-w-3xl text-3xl leading-[1.12] font-bold tracking-tight text-balance sm:text-4xl lg:text-5xl">Find an app for your business or community, and try it now.</h1>
+        <div className={`${WIDE} lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]`}>
+        <div className="pt-7 pb-6 lg:self-center lg:py-14">
+          <h1 className="max-w-3xl text-3xl leading-[1.12] font-bold tracking-tight text-balance sm:text-4xl xl:text-5xl">Find an app for your business or community, and try it now.</h1>
           <p className="mt-3 text-lg text-quiet">{demos.length} working demos for Indian small businesses and housing societies. No sign-up.</p>
           <div className="relative mt-5 max-w-2xl" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}>
             <Search aria-hidden className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-quiet" />
@@ -84,6 +86,13 @@ export function Catalogue() {
             </ul>
           </div>
         </div>
+          {/* Three apps that look nothing alike. */}
+          <div aria-hidden className="relative h-full min-h-96 overflow-hidden max-lg:hidden">
+            {[["my-tuition-batches", "left-0 top-24"], ["gym-desk", "right-0 top-24"], ["bistro-beep", "left-1/2 top-9 -translate-x-1/2 shadow-2xl"]].map(([slug, place]) => (
+              <div key={slug} className={`absolute w-[42%] rounded-4xl border-[6px] ${PHONE} ${place}`}><Image src={`/shots/${slug}/phone.webp`} alt="" width={780} height={1560} preload sizes="240px" className="w-full rounded-[1.6rem]" /></div>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section id="apps" aria-labelledby="apps-title" className={`${WIDE} pt-6 pb-12 lg:pt-9 lg:pb-16`}>
@@ -104,7 +113,7 @@ export function Catalogue() {
         <p role="status" className={wanted || industry ? "mt-5 text-quiet" : "sr-only"}>{shown.length} {shown.length === 1 ? "app" : "apps"} for {wanted ? `“${wanted}”` : industry ?? "all industries"}</p>
         <ul className={`mt-4 ${TILES}`}>
           {shown.map((app) => <AppTile key={app.slug} app={app} />)}
-          <li className={`flex flex-col justify-center gap-2 p-5 md:p-7 ${TILE}`}>
+          <li className={`flex flex-col justify-center gap-2 border border-edge bg-white p-5 md:p-7 ${TILE}`}>
             <h3 className="text-lg font-bold">{shown.length ? "Need something else?" : "We don't have that app yet."}</h3>
             <p className="text-quiet">Tell us about the job, and we can talk about building it.</p>
             <AskButton about={wanted && !shown.length ? `no app for "${wanted}"` : "the apps"} label="Ask for an app" className="btn-outline mt-2 self-start" />

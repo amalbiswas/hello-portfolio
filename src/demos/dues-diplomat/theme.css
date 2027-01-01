@@ -1,13 +1,33 @@
-/* White pages and brown ink. Rust means late. */
+/* A private banker's letter desk: navy, cream paper and a little gold. */
 [data-trade="dues-diplomat"] {
   --body-font: var(--font-plex);
   --display-weight: 600;
-  --ink: #241c16;
-  --quiet: #62584f;
-  --canvas: #fff;
-  --line: #dedbd6;
-  --edge: #91877d;
-  --late: #8f3d17;
-  --radius: 0.375rem;
-  --control-radius: 0.375rem;
+  --ink: #14233b;
+  --quiet: #5a6170;
+  --canvas: #fbfaf5;
+  --line: #e2dac6;
+  --edge: #9c917a;
+  --late: #b3261e;
+  --good: #1f6b43;
+  --bar: #14294b;
+  --bar-ink: #fff;
+  --bar-quiet: #c5cede;
+  --mark: #d8b24c;
+  --radius: 0.625rem;
+  --control-radius: 0.5rem;
+  --paper: #f5eedc;
+
+  .wordmark {
+    color: #e0bf63;
+    font-family: var(--font-cormorant), serif;
+    font-size: 1.375rem;
+    line-height: 1.1;
+  }
+  .btn-gold {
+    background: #d8b24c;
+    color: #14233b;
+  }
+  .btn-gold:hover {
+    background: #cba43c;
+  }
 }

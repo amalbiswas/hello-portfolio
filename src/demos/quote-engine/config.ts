@@ -3,8 +3,8 @@ import type { Brand } from "../../shared/brand.ts";
 export const defaultConfig: Brand = {
   companyName: "Sample Precision",
   logoMark: "SP",
-  primaryColor: "#2563eb",
-  accentColor: "#d97706",
+  primaryColor: "#00bfff",
+  accentColor: "#7ee2a8",
   gstin: "19AAAAA0000A1Z5",
   whatsappNumber: "",
 };
@@ -17,3 +17,10 @@ export const PRESETS = [
   { description: "MS Mounting Bracket", hsn: "7326", qty: "250", unit: "Nos", rate: "65" },
   { description: "Machined Shaft, EN8", hsn: "8483", qty: "40", unit: "Nos", rate: "720" },
 ];
+
+export const SAMPLE_ENQUIRY = `Good morning, pls send rate for
+- SS 304 flange 4 inch, 2 dozen
+- MS bracket 500 nos
+- hex bolt M12 x 50, 300 nos
+Need delivery in 10 days. Thanks
+Priya Nair, Demo Fabricators`;

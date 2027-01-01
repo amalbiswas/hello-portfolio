@@ -1,5 +1,5 @@
 import { addDays, addMonths, formatDate, inr } from "../../shared/format.ts";
-import { DAMAGES, SERVICE_KM, SERVICE_MONTHS } from "./config.ts";
+import { BAYS, DAMAGES, SERVICE_KM, SERVICE_MONTHS } from "./config.ts";
 
 export const STAGES = ["Check-In", "Estimate Sent", "In Bay", "Ready", "Handed over"] as const;
 export type Stage = (typeof STAGES)[number];
@@ -7,11 +7,16 @@ export type Damage = (typeof DAMAGES)[number];
 export type Corner = { damage: Damage; photo: string };
 /** Approved stays null until the customer answers. */
 export type Item = { name: string; price: number; approved: boolean | null };
-/** The token opens the estimate in the shared database. It is empty when the estimate exists on this device only. */
+/** The token opens the estimate in the shared database. It is empty when the estimate exists on this device only. The bay is 0 once the car has gone. */
 export type Job = {
-  id: number; plate: string; car: string; km: number; customer: string; phone: string;
+  id: number; bay: number; plate: string; car: string; km: number; customer: string; phone: string;
   stage: Stage; corners: Corner[]; items: Item[]; token: string; paid: boolean; handedOver: string;
 };
+
+/** The lowest free bay, or 0 when every bay has a car. */
+export function freeBay(jobs: Job[]): number {
+  return Array.from({ length: BAYS }, (_, i) => i + 1).find((bay) => !jobs.some((j) => j.bay === bay)) ?? 0;
+}
 
 export function isAnswered(job: Job): boolean {
   return job.items.length > 0 && job.items.every((i) => i.approved !== null);
@@ -32,9 +37,6 @@ export function bill(items: { price: number }[]) {
 export function approvedItems(job: Job): Item[] {
   return job.items.filter((i) => i.approved);
 }
-
-/** The car's next step is the garage's own, not the customer's. */
-export const needsYou = (job: Job) => job.stage === "Check-In" || (job.stage === "Estimate Sent" && isAnswered(job));
 
 /** Null when the job can't move yet. Sending an estimate moves it out of Check-In. */
 export function nextStage(job: Job): Stage | null {
@@ -88,7 +90,7 @@ export function sampleJobs(today: string): Job[] {
     ["WB 00 R 5087", "Mahindra XUV700", 19600, "Rohan", "Handed over", ["None", "None", "None", "None"], [["Wheel alignment and balancing", 1200, true]], true, -20],
   ];
   return rows.map(([plate, car, km, customer, stage, damage, items, paid, days], i) => ({
-    id: i + 1, plate, car, km, customer, phone: "", stage, paid, token: "",
+    id: i + 1, bay: days === null ? i + 1 : 0, plate, car, km, customer, phone: "", stage, paid, token: "",
     corners: damage.map((d) => ({ damage: d, photo: "" })),
     items: items.map(([name, price, approved]) => ({ name, price, approved })),
     handedOver: days === null ? "" : addDays(today, days),

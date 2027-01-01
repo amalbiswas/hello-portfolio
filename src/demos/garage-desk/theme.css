@@ -1,12 +1,27 @@
-/* Cool grey and near-black. Red is kept for damage. */
+/* Workshop steel with service-light yellow. The damage page is ruled like a drawing board. */
 [data-trade="garage-desk"] {
+  color-scheme: dark;
   --body-font: var(--font-overpass);
-  --ink: #1a2125;
-  --quiet: #526068;
-  --canvas: #eef1f3;
-  --line: #d8dee1;
-  --edge: #86939a;
-  --late: #b3201a;
+  --on-brand: #1a1f24;
+  --ink: #f1f4f6;
+  --quiet: #aeb9c1;
+  --canvas: #1a2026;
+  --surface: #28313a;
+  --line: #3f4c57;
+  --edge: #8495a1;
+  --late: #ff938a;
+  --good: #7ddc95;
+  --warn: #f2c230;
+  --bar: #2b353f;
   --radius: 0.5rem;
   --control-radius: 0.375rem;
+
+  .wordmark {
+    color: var(--brand-primary);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .board {
+    background: linear-gradient(#2c3740 1px, transparent 1px) 0 0 / 1.75rem 1.75rem, linear-gradient(90deg, #2c3740 1px, transparent 1px) 0 0 / 1.75rem 1.75rem, #161b20;
+  }
 }

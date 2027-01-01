@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blankQuote, isGstin, quoteMessage, sampleQuote, totals, validUntil } from "./logic.ts";
+import { blankQuote, isGstin, nextNumber, quoteMessage, sampleDesk, sampleQuote, totals, validUntil } from "./logic.ts";
 
 const quote = sampleQuote("2026-12-31");
 const item = quote.items[0];
@@ -35,4 +35,12 @@ test("the message carries the total and GSTINs are checked", () => {
   assert.match(quoteMessage(quote, "Sample Precision Works"), /\*Total: ₹47,200\*/);
   assert.ok(isGstin("19BBBBB1111B1Z6"));
   assert.ok(!isGstin("19BBBBB1111B1"));
+});
+
+test("a new quotation takes the number after the highest one", () => {
+  const { quotes } = sampleDesk("2026-12-31");
+  assert.equal(nextNumber(quotes), "QT-0108");
+  assert.equal(nextNumber(quotes.toReversed()), "QT-0108");
+  assert.equal(nextNumber([{ ...quote, number: "QT-0999" }]), "QT-1000");
+  assert.equal(nextNumber([]), "QT-0101");
 });

@@ -1,25 +1,27 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Demo } from "@/demos/registry";
-import { AppIcon } from "./AppIcon";
+import { boardOf } from "./AppIcon";
 
-export const TILES = "grid max-md:-mx-4 max-md:divide-y max-md:divide-line max-md:border-y max-md:border-line max-md:bg-white md:grid-cols-2 md:gap-6 lg:grid-cols-3";
-export const TILE = "relative overflow-hidden bg-white md:rounded-xl md:border md:border-line md:hover:border-edge";
+export const TILES = "grid gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3";
+export const TILE = "relative overflow-hidden rounded-2xl";
 
-/** A row on a phone. Wider screens add a picture of the app's main object. */
+/** A dark phone edge. The picture inside it is one of public/shots. */
+export const PHONE = "overflow-hidden border-[#0c0f14] bg-[#0c0f14]";
+
+/** The app's own colours and its first screen. Side by side on a phone, and one above the other on wider screens. */
 export function AppTile({ app }: { app: Demo }) {
   return (
-    <li className={`group ${TILE}`}>
-      <Image src={`/shots/${app.slug}/tile.webp`} alt="" width={780} height={520} sizes="(min-width: 1024px) 400px, 50vw" className="aspect-3/2 w-full border-b border-line max-md:hidden" />
-      <div className="flex gap-4 p-4 md:p-5">
-        <AppIcon slug={app.slug} />
-        <div className="min-w-0">
-          <h3 className="text-lg leading-tight font-bold">
-            <Link href={`/apps/${app.slug}`} className="group-hover:underline after:absolute after:inset-0">{app.title}</Link>
-          </h3>
-          <p className="text-sm text-quiet">{app.audience}</p>
-          <p className="mt-1.5 leading-snug">{app.pain}</p>
-        </div>
+    <li className={`group flex justify-between gap-4 pl-5 md:flex-col md:px-6 ${TILE} ${boardOf(app.slug)}`}>
+      <div className="min-w-0 flex-1 py-5 md:flex-none md:pt-6 md:pb-0">
+        <h3 className="text-xl leading-tight font-bold md:text-2xl">
+          <Link href={`/apps/${app.slug}`} className="group-hover:underline after:absolute after:inset-0">{app.title}</Link>
+        </h3>
+        <p className="text-sm md:text-base">{app.audience}</p>
+        <p className="mt-2.5 leading-snug md:min-h-[4.125rem]">{app.pain}</p>
+      </div>
+      <div className={`mt-6 mr-4 max-h-56 w-[36%] max-w-44 shrink-0 self-end rounded-t-2xl border-4 border-b-0 md:mx-auto md:mt-0 md:max-h-80 md:w-60 md:max-w-none md:rounded-t-3xl md:border-[6px] md:border-b-0 ${PHONE}`}>
+        <Image src={`/shots/${app.slug}/phone.webp`} alt="" width={780} height={1560} sizes="(min-width: 768px) 240px, 36vw" className="w-full rounded-t-xl md:rounded-t-[1.1rem]" />
       </div>
     </li>
   );

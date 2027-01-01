@@ -23,8 +23,6 @@ export type Demo = {
   /** Three steps. Their pictures are listed in scripts/screenshots.mjs. */
   steps: { title: string; text: string }[];
   change: { now: string; then: string }[];
-  /** What the picture of the customer's side shows. */
-  customerSees: string;
   /** What the AI does with what you give it. Left out when the app has none. */
   ai?: string;
   /** The app never opens WhatsApp. */
@@ -55,14 +53,13 @@ export const demos: Demo[] = [
     steps: [
       { title: "Paste the enquiry", text: "AI fills in the customer, items and quantities. You can also type them yourself." },
       { title: "Check the quotation", text: "Tap any line to change it. GST and the total update as you type." },
-      { title: "Send it during the call", text: "Save it as a PDF, or open WhatsApp with the message ready." },
+      { title: "Send it during the call", text: "This is what your buyer sees. Save it as a PDF, or open WhatsApp with the message ready." },
     ],
     change: [
       { now: "Rates are looked up in old bills and Excel files", then: "Regular parts are saved with their rates" },
       { now: "GST is worked out by hand each time", then: "GST and the total update as you type" },
       { now: "The quotation goes out in the evening", then: "It goes out during the call" },
     ],
-    customerSees: "The quotation your buyer receives",
     ai: "The message you paste goes to Cloudflare's AI to be read. It can make mistakes, so you check every item before it is used.",
     real: "One saved list of customers, parts and rates, so everyone in your firm quotes the same price.",
   },
@@ -82,16 +79,15 @@ export const demos: Demo[] = [
       { title: "Fits making or trading", text: "Choose manufacturer or wholesaler in the menu to see the right stages and papers." },
     ],
     steps: [
-      { title: "Add the order", text: "Enter the buyer, the item, the quantity and the due date." },
-      { title: "Mark each paper as it is ready", text: "The order shows what is still needed before it can leave." },
-      { title: "Prepare papers together", text: "See every invoice, challan and report still to be made, for all orders." },
+      { title: "See every order", text: "Each one sits under its stage, with the most urgent on top." },
+      { title: "Check its papers", text: "The order shows what is still needed before it can leave." },
+      { title: "The buyer follows it", text: "They open a link instead of phoning you." },
     ],
     change: [
       { now: "Order status lives in a register and people's heads", then: "Anyone can see it on the board" },
       { now: "A missing paper is found at the check post", then: "It is found before the truck is loaded" },
       { now: "Buyers phone to ask where the order is", then: "They open a link" },
     ],
-    customerSees: "The status page your buyer opens",
     real: "Sign-in for staff, and shared records so the office, the factory and the buyer see the same board on their own devices.",
   },
   {
@@ -104,7 +100,7 @@ export const demos: Demo[] = [
     needs: ["Missing papers", "Chasing people every month", "Typing in bills"],
     keywords: "chartered accountant gst gstr return filing itr documents bills invoice scan photo ai data entry reminder client tax compliance",
     features: [
-      { title: "Every client's status at a glance", text: "Each client is one row, with every paper ticked or not. Search, or open what is ready to file." },
+      { title: "Every client's status at a glance", text: "Each client shows what is still missing. Those ready to file are listed separately." },
       { title: "Reminders that name the papers", text: "Each WhatsApp message lists exactly what that client still has to send." },
       { title: "An upload page without a login", text: "Clients take a photo of the bill or choose a PDF from their phone. If a photo isn't clear, they are told straight away." },
       { title: "Purchase bills read by AI", text: "The seller, GSTIN, date and amounts are filled in from the photo. Your staff compare them and approve." },
@@ -112,8 +108,8 @@ export const demos: Demo[] = [
       { title: "The next due date in view", text: "The days left to the next GST date are always at the top." },
     ],
     steps: [
-      { title: "Remind the client", text: "The message names exactly what is missing." },
-      { title: "They send photos", text: "The client opens a link and takes a photo. There is no login or app." },
+      { title: "See who still owes papers", text: "The next due date is on top, and each reminder names what is missing." },
+      { title: "The client sends photos", text: "They open a link and take a photo. There is no login or app." },
       { title: "You compare and approve", text: "The details are filled in from the photo, and doubtful ones are marked." },
     ],
     change: [
@@ -122,7 +118,6 @@ export const demos: Demo[] = [
       { now: "Someone keeps an Excel sheet of who has sent what", then: "The register updates when a client uploads" },
       { now: "Staff type every purchase bill into Excel", then: "They check what was read, then download the list" },
     ],
-    customerSees: "The upload page your client opens",
     ai: "A photo of a purchase bill goes to Cloudflare's AI to be read. It can misread a figure, and handwriting is harder for it, so your staff approve each bill.",
     real: "Private links for each client, and safe storage for their papers.",
   },
@@ -142,16 +137,15 @@ export const demos: Demo[] = [
       { title: "Reminders the day before", text: "A WhatsApp message with the time and treatment, ready to send." },
     ],
     steps: [
-      { title: "Fill a free time", text: "See at once which times are free when someone phones." },
+      { title: "The patient picks a time", text: "They choose the treatment and the day, and see only the free times." },
+      { title: "You call the next patient", text: "One tap finishes this visit and calls whoever is waiting." },
       { title: "Remind tomorrow's patients", text: "Each message has the time and the treatment, ready to send." },
-      { title: "Call the next patient", text: "One tap finishes this visit and calls whoever is waiting." },
     ],
     change: [
       { now: "Bookings are taken by phone and written in a diary", then: "Patients book their own slot" },
       { now: "People forget, and the chair stays empty", then: "They get a reminder and have paid an advance" },
       { now: "Reception flips pages to find a free time", then: "Free slots are visible at once" },
     ],
-    customerSees: "The booking page your patient uses",
     real: "A shared diary, so patients can book from their own phones, and secure storage for their details.",
   },
   {
@@ -171,15 +165,14 @@ export const demos: Demo[] = [
     ],
     steps: [
       { title: "See whose plan has run out", text: "Members are listed by days left, and the reminder is already written." },
-      { title: "Collect and keep a record", text: "Show a UPI code, then mark the fee as paid." },
       { title: "Set a limit for each hour", text: "Open or close a slot, and choose how many people can come." },
+      { title: "Members see their pass", text: "They check the days left, pay and book a slot or a trainer." },
     ],
     change: [
       { now: "Fees are tracked in a notebook", then: "Overdue members are at the top of the list" },
       { now: "Asking for money is awkward", then: "A polite reminder is already written" },
       { now: "Everyone turns up at 7 PM", then: "Each hour has a limit" },
     ],
-    customerSees: "The page your member books on",
     real: "Shared records, so members can book from their own phones, and your own UPI ID.",
   },
   {
@@ -207,7 +200,6 @@ export const demos: Demo[] = [
       { now: "Old scratches turn into arguments", then: "Damage is marked when the car arrives" },
       { now: "Customers come back only when something breaks", then: "They are reminded when service is due" },
     ],
-    customerSees: "The estimate your customer approves",
     saved: "An estimate you share is kept online for 14 days, so it opens on another phone.",
     real: "Sign-in for staff, and your own list of repairs and prices.",
   },
@@ -236,7 +228,6 @@ export const demos: Demo[] = [
       { now: "Bills wait because the proof is missing", then: "A complete delivery is ready to bill at once" },
       { now: "Shortages come up when payment is due", then: "They are recorded at the customer's door" },
     ],
-    customerSees: "The page your driver opens",
     saved: "A trip you share is kept online for about 24 hours, with the photo and the signature.",
     real: "Sign-in for the office, and storage that keeps each slip for as long as you need it.",
   },
@@ -257,7 +248,7 @@ export const demos: Demo[] = [
       { title: "Yearly plans in one go", text: "Set one price, and every visit of the year is booked. You are told before the plan ends." },
     ],
     steps: [
-      { title: "Choose your trade", text: "Services, prices, reminders and things to carry change to match." },
+      { title: "See the day's visits", text: "The next one is on top, with the free hours in between." },
       { title: "Finish the visit", text: "See what to carry, add any parts and collect the money." },
       { title: "Follow the wake-up calls", text: "Missed visits, services due and unpaid balances are on one list." },
     ],
@@ -266,7 +257,6 @@ export const demos: Demo[] = [
       { now: "Customers forget the next service, and so do you", then: "You are told a week before it is due" },
       { now: "Small balances are never collected", then: "They stay on your list until they are paid" },
     ],
-    customerSees: "The page your customer books on",
     real: "A shared diary, so customers can book from their own phones.",
   },
   {
@@ -279,22 +269,21 @@ export const demos: Demo[] = [
     needs: ["Late payments", "Chasing people every month"],
     keywords: "coaching tuition tutor teacher class batch student attendance test marks progress report fee reminder parent dance music school academy",
     features: [
-      { title: "Tap only who is absent", text: "Everyone is present until you tap a name. A message for each absent student's parent is ready when you save." },
+      { title: "Change only who is absent or late", text: "Everyone starts as present. A message for each absent student's parent is ready when you save." },
       { title: "Students who need attention", text: "Missed classes, falling marks and late fees are put together, with the reason in plain words." },
       { title: "Fees without the awkward talk", text: "See who owes what, send a polite reminder and collect by UPI." },
       { title: "Progress parents can see", text: "Send a monthly note with attendance and test marks. Parents have nothing to install." },
     ],
     steps: [
-      { title: "Tap only who is absent", text: "Everyone is present until you tap a name." },
-      { title: "Enter the test marks", text: "Type the whole batch's marks on one page." },
-      { title: "Speak to the right parents", text: "Missed classes, falling marks and late fees are listed with the reason." },
+      { title: "Open today's class", text: "The week is on the board, with the classes still to be marked." },
+      { title: "Mark who is absent", text: "Everyone starts as present, so you change only a few." },
+      { title: "Parents see the progress", text: "Attendance, test marks and fees are on one page." },
     ],
     change: [
       { now: "Attendance is called out and written in a register", then: "You tap two names and save" },
       { now: "You learn a student has left when the fee stops", then: "You see the warning signs weeks earlier" },
       { now: "Parents ask how their child is doing", then: "They get a note every month" },
     ],
-    customerSees: "The progress page a parent opens",
     real: "Sign-in for teachers, and parents' consent before children's details are kept online.",
   },
   {
@@ -309,22 +298,21 @@ export const demos: Demo[] = [
     features: [
       { title: "From message to matches", text: "AI reads the budget, area, size and must-haves from a pasted message. You check them, then see the matches." },
       { title: "A reason for every match", text: "Each need gets a tick or a cross, so you can explain why one place comes before another." },
-      { title: "Answers from their phone", text: "Send up to three places. The customer sees one at a time and taps what they like or why not, and you see it at once." },
+      { title: "Answers from their phone", text: "Send up to three places. The customer swipes through them and says what they like or why not, and you see it at once." },
       { title: "Your owners stay yours", text: "Customers see the area and the photos, never the owner's name, number or exact address." },
       { title: "Works the other way too", text: "Add a property and see which saved customers it suits." },
       { title: "Nothing slips", text: "Visits, brokerage due and properties to confirm again are on one list for the day." },
     ],
     steps: [
-      { title: "Paste the customer's message", text: "AI reads the budget, area, size and must-haves. You check them first." },
-      { title: "Compare the best matches", text: "Each need gets a tick or a cross, so the reason is clear." },
-      { title: "Plan the visit", text: "Note what the customer said, and the next step follows from it." },
+      { title: "See the best matches", text: "Each place shows how much of the customer's list it meets." },
+      { title: "Compare with their needs", text: "What they asked for is beside the three best places." },
+      { title: "The customer answers", text: "They swipe through the photos and say what interests them." },
     ],
     change: [
       { now: "Needs are lost in a long chat", then: "They are saved and matched to every new property" },
       { now: "You send the same photos to everyone", then: "Each customer gets a short list that fits" },
       { now: "You visit, then learn the place is gone", then: "You are told to ask the owner every 14 days" },
     ],
-    customerSees: "The shortlist your customer opens",
     ai: "The message you paste goes to Cloudflare's AI to be read. It can make mistakes, so you check the needs before they are saved. The pictures of homes were also made with AI.",
     saved: "A shortlist you share is kept online for about 24 hours, without the owners' details.",
     real: "Sign-in for your staff, and your own photos of each property.",
@@ -348,7 +336,7 @@ export const demos: Demo[] = [
     ],
     steps: [
       { title: "Start with the most urgent bill", text: "Broken promises come first, then the longest wait." },
-      { title: "Paste what the buyer replied", text: "AI picks out a promise, a problem or a payment. You check it before it is saved." },
+      { title: "Read the story so far", text: "Every message, promise and payment is there with its date." },
       { title: "Send the next message", text: "Gentle, clear or firm, in English, Hindi or Bengali." },
     ],
     change: [
@@ -356,7 +344,6 @@ export const demos: Demo[] = [
       { now: "Asking for money feels rude, so it waits", then: "A polite message is already written" },
       { now: "Papers are hunted for when a dispute starts", then: "The claim file is ready to print" },
     ],
-    customerSees: "The claim file you can print",
     ai: "The reply you paste goes to Cloudflare's AI to be read. It can misunderstand, so you confirm what it read.",
     real: "Your own bills, brought in from your accounting software. Your CA should also check the legal dates and the interest.",
   },
@@ -376,16 +363,15 @@ export const demos: Demo[] = [
       { title: "A bill that adds itself up", text: "GST is a setting. The service charge stays off unless the customer agrees to it." },
     ],
     steps: [
-      { title: "An order comes in from a table", text: "The customer scans the table's code, or a waiter takes the order. You accept it." },
+      { title: "Customers scan and order", text: "Each table has its own code, and nothing is cooked until you accept." },
+      { title: "See every table", text: "Who is eating, who is waiting and who wants the bill." },
       { title: "The kitchen cooks in turn", text: "The oldest order is on top, with any note from the customer." },
-      { title: "Take the payment", text: "Show the UPI code or take cash. Mark it as paid, and the table is free." },
     ],
     change: [
       { now: "Orders are shouted or written on slips", then: "Each order has its table, its time and its notes" },
       { now: "The kitchen guesses what came first", then: "The oldest order is always on top" },
       { now: "The bill is added up by hand", then: "It is ready, with GST if you charge it" },
     ],
-    customerSees: "The menu your customer opens",
     noWhatsApp: true,
     saved: "If you turn on ordering by phone, the menu and orders are kept online for about 24 hours. No name or phone number is asked for.",
     real: "Sign-in for your staff, a kitchen screen on its own device, and a printer if you need one. Your CA should confirm the GST setting. The app can't check your bank, so staff confirm each payment.",
@@ -416,7 +402,6 @@ export const demos: Demo[] = [
       { now: "Notices get lost in the group chat", then: "They stay on top of the calendar" },
       { now: "New residents are written in a register", then: "Management approves each name and flat" },
     ],
-    customerSees: "The booking page a resident opens",
     noWhatsApp: true,
     saved: "If you share the residents' link, the calendar, notices and requests are kept online for about 24 hours, with the name and flat each person types. Only management's screen shows those.",
     real: "Sign-in for each person, so that everyone sees only their own screens, and real phone numbers kept safely. The app can't check your bank, so management confirms each payment.",

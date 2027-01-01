@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addDays } from "../../shared/format.ts";
-import { addStudents, classesOf, classToMark, concernMessage, feeDue, needsAttention, pay, progressNote, readStudents, reasons, removeStudent, sampleSchool, saveAttendance, weekday, type School } from "./logic.ts";
+import { addStudents, classesOf, classToMark, concernMessage, feeDue, needsAttention, pay, progressNote, readStudents, reasons, removeStudent, sampleSchool, saveAttendance, weekday, weekOf, type School } from "./logic.ts";
 
 const TODAY = "2027-01-31";
 const batch = { id: 1, name: "Maths", days: [1], time: "16:00", fee: 1000 };
@@ -95,4 +95,11 @@ test("the page opens on the class to mark", () => {
   assert.equal(classToMark(saved, monday, "09:00")?.id, 1);
   assert.equal(classToMark(saveAttendance(saved, 1, monday, []), monday, "17:00")?.id, 2);
   assert.equal(classToMark(school, "2027-01-06", "09:00")?.id, 1);
+});
+
+test("a late student counts as present, and the week starts on Monday", () => {
+  const saved = saveAttendance(two, 1, TODAY, [1], [2]);
+  assert.deepEqual(saved.sessions, [{ batchId: 1, date: TODAY, present: [2], absent: [1], late: [2] }]);
+  assert.deepEqual(removeStudent(saved, 2).sessions[0].late, []);
+  assert.deepEqual([weekOf(TODAY)[0], weekOf("2027-02-01")[0]], ["2027-01-25", "2027-02-01"]);
 });

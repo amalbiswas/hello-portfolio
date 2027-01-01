@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, FileText, IndianRupee, MessageCircle, MessageSquareReply, Pencil, X } from "lucide-react";
+import { ArrowLeft, Check, ClipboardCheck, FileText, IndianRupee, Mail, MessageCircle, MessageSquareReply, Pencil, X } from "lucide-react";
 import { useState } from "react";
 import { formatDate, inr, todayInIndia } from "@/shared/format";
 import { MainAction } from "@/shared/ui/AppShell";
@@ -8,15 +8,15 @@ import { Modal } from "@/shared/ui/kit";
 import { MAX_MESSAGE, whatsappLink } from "@/shared/whatsapp";
 import { LANGUAGES } from "./config";
 import { BillForm, PaymentForm, ReplyForm } from "./forms";
-import { entry, habits, interest, notCovered, stateOf, type Bill, type Buyer, type Desk, type Entry, type Language } from "./logic";
+import { count, entry, habits, interest, notCovered, outcome, received, stateOf, type Bill, type Buyer, type Desk, type Entry, type Language, type State } from "./logic";
 import { choices, readyMade, suggested, type Letter } from "./messages";
-import { Habits, Timeline } from "./parts";
+import { Habits } from "./parts";
 import { answerFor, draftFrom, SAMPLE_REPLY, type Draft } from "./replies";
 import { edit, store } from "./store";
 
 type Advice = { words: string; language: Language };
 
-export function BillPanel({ bill, buyer, desk, firmName, back, showToast }: { bill: Bill; buyer: Buyer; desk: Desk; firmName: string; back: string; showToast: (text: string, undo?: () => void) => void }) {
+export function BillPanel({ bill, buyer, desk, firmName, tab, writing, showToast }: { bill: Bill; buyer: Buyer; desk: Desk; firmName: string; tab: "bills" | "today"; /** A phone shows the letter on a page of its own. */ writing: boolean; showToast: (text: string, undo?: () => void) => void }) {
   const [open, setOpen] = useState<"edit" | "payment" | "reply" | null>(null);
   const [advice, setAdvice] = useState<Advice | null>(null);
   const today = todayInIndia();
@@ -24,56 +24,59 @@ export function BillPanel({ bill, buyer, desk, firmName, back, showToast }: { bi
   const added = interest(bill, desk.firm, today);
   const settle = (kind: Entry["kind"]) => edit(bill.id, (b) => ({ log: b.log.map((e) => (e.kind === kind && !e.closed ? { ...e, closed: today } : e)) }));
   const undo = () => { store.set(desk); setAdvice(null); };
+  const here = `#${tab}/${bill.id}`;
   const settled = state.kind === "settled";
   /** Something only the owner can answer comes before the next message. */
   const decide = state.kind === "problem" || state.kind === "check";
   const letter: Letter = { bill, buyer, firm: desk.firm, state, from: firmName, today };
 
   return (
-    <article className="grid max-w-3xl grid-cols-1 gap-5">
-      <header>
-        <a href={back} className="btn -mt-2 -ml-3 px-3 text-quiet hover:bg-ink/10 lg:hidden"><ArrowLeft aria-hidden className="size-4" />{back === "#" ? "Today" : "All bills"}</a>
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="title text-2xl leading-tight break-words">{buyer.name}</h2>
-            <p className="text-quiet">Bill {bill.no}, {inr(bill.amount)}</p>
+    <article className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+      <div className={`grid min-w-0 gap-5 ${writing ? "max-lg:hidden" : ""}`}>
+        <section aria-labelledby="buyer" className="card overflow-hidden max-lg:-mx-4 max-lg:-mt-4 max-lg:rounded-none max-lg:border-x-0 max-lg:border-t-0">
+          <header className="flex items-center gap-2 px-4 py-3">
+            <a href={tab === "today" ? "#" : "#bills"} aria-label={tab === "today" ? "Back to today" : "Back to all bills"} className="-ml-2 grid size-11 shrink-0 place-items-center rounded-md hover:bg-ink/10 lg:hidden"><ArrowLeft aria-hidden className="size-5" /></a>
+            <div className="min-w-0"><h2 id="buyer" className="title text-xl leading-tight break-words">{buyer.name}</h2><p className="text-sm text-quiet"><Habits {...habits(desk, buyer.id, today)} /></p></div>
+          </header>
+          <p className="border-y border-line bg-(--paper) px-4 py-3 text-center text-xl font-semibold">{settled ? `${inr(bill.amount)} paid in full` : `${inr(state.owed)} unpaid`}</p>
+          <div className="px-4 py-5">
+            <Story bill={bill} state={state} today={today} remove={(e) => { edit(bill.id, (b) => ({ log: b.log.filter((x) => x.id !== e.id) })); showToast("Removed from the history", undo); }} />
+            {!settled && <p className="mt-5 flex gap-3 rounded-(--radius) border border-line bg-(--paper) p-3"><ClipboardCheck aria-hidden className="size-6 shrink-0 text-accent" /><span><strong className="block font-semibold">Next step</strong>{decide ? state.reason : state.kind === "promised" ? `Wait. ${state.reason}.` : `Send a ${choices(state)[0].toLowerCase()} message to ${buyer.contact}.`}</span></p>}
+            {decide ? (
+              <MainAction>
+                <div className="mt-3 flex gap-2">
+                  {state.kind === "problem" ? <button type="button" className="btn btn-primary min-h-12 flex-1 text-base" onClick={() => { settle("problem"); showToast("Problem marked as settled", undo); }}><Check aria-hidden className="size-5" />Problem is settled</button> : (
+                    <>
+                      <button type="button" className="btn btn-outline min-h-12 flex-1 px-2" onClick={() => { settle("paid"); showToast("Marked as not in the bank", undo); }}>Not in the bank</button>
+                      <button type="button" className="btn btn-primary min-h-12 flex-1 px-2" onClick={() => setOpen("payment")}><IndianRupee aria-hidden className="size-4" />Money received</button>
+                    </>
+                  )}
+                </div>
+              </MainAction>
+            ) : !settled && <div className="lg:hidden"><MainAction><a href={`${here}/write`} className="btn btn-gold min-h-12 w-full text-base"><Mail aria-hidden className="size-5" />Write to {buyer.contact}</a></MainAction></div>}
+            {decide && <a href={`${here}/write`} className="btn btn-outline mt-3 w-full lg:hidden">Write to {buyer.contact}</a>}
           </div>
-          <p className="shrink-0 text-right"><strong className="display block text-2xl leading-tight">{inr(state.owed)}</strong><span className="text-quiet">unpaid</span></p>
-        </div>
-        <p className={`mt-2 text-lg font-semibold ${state.kind === "broken" ? "text-late" : ""}`}>{state.reason}</p>
-        {decide && (
-          <MainAction>
-            <div className="flex gap-2">
-              {state.kind === "problem" ? <button type="button" className="btn btn-primary min-h-12 flex-1 text-base" onClick={() => { settle("problem"); showToast("Problem marked as settled", undo); }}><Check aria-hidden className="size-5" />Problem is settled</button> : (
-                <>
-                  <button type="button" className="btn btn-outline min-h-12 flex-1 px-2" onClick={() => { settle("paid"); showToast("Marked as not in the bank", undo); }}>Not in the bank</button>
-                  <button type="button" className="btn btn-primary min-h-12 flex-1 px-2" onClick={() => setOpen("payment")}><IndianRupee aria-hidden className="size-4" />Money received</button>
-                </>
-              )}
-            </div>
-          </MainAction>
-        )}
-        <div className="mt-4"><Timeline full bill={bill} state={state} today={today} /></div>
-      </header>
+        </section>
 
-      <section aria-labelledby="talk" className="card p-4 sm:p-5">
-        <h2 id="talk" className="title text-xl">What was said</h2>
-        <Thread bill={bill} remove={(e) => { edit(bill.id, (b) => ({ log: b.log.filter((x) => x.id !== e.id) })); showToast("Removed from the history", undo); }} />
-        {!settled && <Composer key={`${bill.log.at(-1)?.id}-${state.kind}-${state.late}-${state.owed}-${buyer.language}`} letter={letter} advice={advice} main={!decide} replied={() => setOpen("reply")} sent={(what) => { edit(bill.id, (b) => ({ log: [...b.log, entry(b, today, "sent", { text: what })] })); setAdvice(null); showToast("Marked as sent", undo); }} />}
-      </section>
+        <section aria-labelledby="about" className="card p-4">
+          <h2 id="about" className="title text-lg">About this bill</h2>
+          <p className="mt-1">{state.due.on ? `Last day to pay: ${state.due.why}` : state.due.why}</p>
+          {added > 0 && <p className="mt-1"><strong className="font-semibold">About {inr(added)} in legal interest so far.</strong> <span className="text-quiet">This is an estimate. Check it with your CA or lawyer.</span></p>}
+          {notCovered(desk.firm, bill) && <p className="mt-1 text-quiet">No legal interest is shown. {notCovered(desk.firm, bill)}</p>}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {!settled && state.kind !== "check" && <button type="button" className="btn btn-outline px-3" onClick={() => setOpen("payment")}><IndianRupee aria-hidden className="size-4" />Money received</button>}
+            <a className="btn btn-outline px-3" href={`#claim/${bill.id}`}><FileText aria-hidden className="size-4" />Claim file</a>
+            <button type="button" className="btn btn-outline px-3" onClick={() => setOpen("edit")}><Pencil aria-hidden className="size-4" />Edit</button>
+          </div>
+        </section>
+      </div>
 
-      <section aria-labelledby="about" className="card p-4 sm:p-5">
-        <h2 id="about" className="title text-xl">About this bill</h2>
-        <p className="mt-2">{state.due.on ? `Last day to pay: ${state.due.why}` : state.due.why}</p>
-        {added > 0 && <p className="mt-1"><strong className="font-semibold">About {inr(added)} in legal interest so far.</strong> <span className="text-quiet">This is an estimate. Check it with your CA or lawyer.</span></p>}
-        {notCovered(desk.firm, bill) && <p className="mt-1 text-quiet">No legal interest is shown. {notCovered(desk.firm, bill)}</p>}
-        <p className="mt-1 text-quiet"><Habits {...habits(desk, buyer.id, today)} /></p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {!settled && state.kind !== "check" && <button type="button" className="btn btn-outline" onClick={() => setOpen("payment")}><IndianRupee aria-hidden className="size-4" />Money received</button>}
-          <a className="btn btn-outline" href={`#claim/${bill.id}`}><FileText aria-hidden className="size-4" />Claim file</a>
-          <button type="button" className="btn btn-outline" onClick={() => setOpen("edit")}><Pencil aria-hidden className="size-4" />Edit</button>
-        </div>
-      </section>
+      {!settled && (
+        <section aria-labelledby="talk" className={`card min-w-0 p-4 max-lg:border-0 max-lg:bg-transparent max-lg:p-0 ${writing ? "" : "max-lg:hidden"}`}>
+          <header className="flex items-center gap-1"><a href={here} aria-label="Back to the bill" className="-ml-2 grid size-11 shrink-0 place-items-center rounded-md hover:bg-ink/10 lg:hidden"><ArrowLeft aria-hidden className="size-5" /></a><h2 id="talk" className="title text-xl leading-tight break-words">Message to {buyer.contact}</h2></header>
+          <Composer key={`${bill.log.at(-1)?.id}-${state.kind}-${state.late}-${state.owed}-${buyer.language}`} letter={letter} advice={advice} replied={() => setOpen("reply")} sent={(what) => { edit(bill.id, (b) => ({ log: [...b.log, entry(b, today, "sent", { text: what })] })); setAdvice(null); if (writing) window.location.hash = here; showToast("Marked as sent", undo); }} />
+        </section>
+      )}
       {open === "edit" && <BillForm desk={desk} bill={bill} close={() => setOpen(null)} saved={() => { setOpen(null); showToast("Bill saved", undo); }} />}
       {open === "payment" && <PaymentForm bill={bill} close={() => setOpen(null)} saved={(amount) => { setOpen(null); setAdvice(null); showToast(`${inr(amount)} recorded`, undo); }} />}
       {open === "reply" && <Modal title={`What did ${buyer.contact} say?`} onClose={() => setOpen(null)}><Reply bill={bill} onSaved={(next) => { setOpen(null); setAdvice(next); showToast("Saved. The next message has changed to match.", undo); }} /></Modal>}
@@ -126,7 +129,7 @@ function Reply({ bill, onSaved }: { bill: Bill; onSaved: (advice: Advice | null)
   );
 }
 
-function Composer({ letter, advice, main, replied, sent }: { letter: Letter; advice: Advice | null; main: boolean; replied: () => void; sent: (what: string) => void }) {
+function Composer({ letter, advice, replied, sent }: { letter: Letter; advice: Advice | null; replied: () => void; sent: (what: string) => void }) {
   const fromReply = advice && suggested(letter, advice.words, advice.language);
   const options = [...(fromReply ? (["Suggested"] as const) : []), ...choices(letter.state)];
   const [choice, setChoice] = useState(options[0]);
@@ -137,14 +140,14 @@ function Composer({ letter, advice, main, replied, sent }: { letter: Letter; adv
   const buttons = (
     <div className="flex gap-2">
       <button type="button" className="btn btn-outline min-h-12 px-3" onClick={replied}><MessageSquareReply aria-hidden className="size-4 max-[23.5rem]:hidden" />They replied</button>
-      {text.trim() && <a className="btn btn-whatsapp min-h-12 flex-1 px-2" target="_blank" rel="noreferrer" href={whatsappLink(text, letter.buyer.phone)} onClick={() => sent(choice)}><MessageCircle aria-hidden className="size-4" />Send on WhatsApp</a>}
+      {text.trim() && <a className="btn btn-gold min-h-12 flex-1 px-2" target="_blank" rel="noreferrer" href={whatsappLink(text, letter.buyer.phone)} onClick={() => sent(choice)}><MessageCircle aria-hidden className="size-4" />Send on WhatsApp</a>}
     </div>
   );
 
   return (
-    <div className="mt-4 border-t border-line pt-4">
-      <label htmlFor="next" className="font-semibold">Next message to {letter.buyer.contact}</label>
-      {letter.state.kind === "promised" && <p className="text-quiet">No reminder is needed until the promised date has passed.</p>}
+    <div className="mt-3">
+      <p className="rounded-(--control-radius) border border-line bg-surface px-3 py-2"><span className="text-quiet">To </span>{letter.buyer.contact}, {letter.buyer.name}</p>
+      {letter.state.kind === "promised" && <p className="mt-2 text-quiet">No reminder is needed until the promised date has passed.</p>}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         {options.length > 1 ? (
           <div role="group" aria-label="Kind of message" className="flex flex-wrap gap-1.5">
@@ -153,9 +156,9 @@ function Composer({ letter, advice, main, replied, sent }: { letter: Letter; adv
         ) : <span />}
         {choice !== "Suggested" && <select aria-label="Language" className="field mt-0! w-auto!" value={language} onChange={(e) => { setLanguage(e.target.value as Language); setTyped(null); }}>{LANGUAGES.map((l) => <option key={l}>{l}</option>)}</select>}
       </div>
-      <textarea id="next" className="field mt-2! rounded-xl rounded-br-none bg-[#f3ede6] py-2.5 leading-relaxed" rows={7} maxLength={MAX_MESSAGE} value={text} onChange={(e) => setTyped(e.target.value)} />
+      <textarea aria-label="Message" className="field mt-2! border-line! bg-surface p-4! leading-relaxed shadow-sm" rows={11} maxLength={MAX_MESSAGE} value={text} onChange={(e) => setTyped(e.target.value)} />
       {choice === "Suggested" && <p className="mt-1 text-sm text-quiet">AI wrote the wording. The app added the bill number and amount.</p>}
-      {main ? <MainAction>{buttons}</MainAction> : <div className="mt-3">{buttons}</div>}
+      <MainAction><div className="lg:mt-3">{buttons}</div></MainAction>
     </div>
   );
 }
@@ -166,25 +169,35 @@ const heading = (e: Entry) => [TITLES[e.kind], e.amount ? ` ${inr(e.amount)}` : 
 const ending = (e: Entry) => e.closed && `${e.kind === "problem" ? "Settled" : "Checked"} on ${formatDate(e.closed)}`;
 export const describe = (e: Entry) => [heading(e), e.text ? `: ${e.text}` : "", e.closed ? `. ${ending(e)}` : ""].join("");
 
-/** The history as a conversation: the owner's messages on the right, the buyer's on the left, money in the middle. */
-function Thread({ bill, remove }: { bill: Bill; remove: (e: Entry) => void }) {
-  if (!bill.log.length) return <p className="mt-2 text-quiet">Nothing sent or heard yet.</p>;
+/** The bill from delivery to today, oldest first, with where it stands now at the end. */
+function Story({ bill, state, today, remove }: { bill: Bill; state: State; today: string; remove: (e: Entry) => void }) {
+  const overdue = state.late > 0 && state.owed > 0;
+  const got = received(bill);
+  const said = (e: Entry) => {
+    const kept = e.kind === "promise" ? outcome(bill, e, today) : "waiting";
+    return [e.kind === "sent" ? e.text && `${e.text} message` : e.text, kept === "broken" ? "Not kept" : kept === "kept" ? "Kept" : "", ending(e)].filter(Boolean).join(". ");
+  };
+  const rows = [
+    { on: bill.delivered, title: `Bill ${bill.no} delivered`, text: inr(bill.amount), entry: undefined as Entry | undefined },
+    ...newestFirst(bill.log).toReversed().map((e) => ({ on: e.on, title: heading(e), text: said(e), entry: e })),
+    ...(state.due.on && state.due.on <= today ? [{ on: state.due.on, title: "Payment was due", text: "", entry: undefined }] : []),
+  ].toSorted((a, b) => a.on.localeCompare(b.on));
+  const row = "relative grid grid-cols-[5.25rem_1.25rem_minmax(0,1fr)_auto] gap-x-2";
   return (
-    <ol className="mt-3 grid gap-3">
-      {newestFirst(bill.log).toReversed().map((e) => {
-        const ours = e.kind === "sent";
-        const money = e.kind === "payment";
-        return (
-          <li key={e.id} className={`flex max-w-[92%] items-start rounded-xl py-2 pl-3 ${ours ? "justify-self-end rounded-br-none bg-[#f3ede6]" : money ? "justify-self-center border border-line" : "justify-self-start rounded-bl-none bg-[#eef0f2]"}`}>
-            <div className="min-w-0">
-              {!ours && !money && e.text && <p className="break-words">{e.text}</p>}
-              <p className={ours || money || !e.text ? "font-semibold" : "text-sm font-semibold"}>{ours ? describe(e) : !money && e.text ? `Read as: ${heading(e).toLowerCase()}` : heading(e)}</p>
-              <p className="text-sm text-quiet">{formatDate(e.on)}{e.closed && `. ${ending(e)}`}</p>
-            </div>
-            <button type="button" aria-label={`Remove: ${describe(e)}`} className="-my-1 grid size-11 shrink-0 place-items-center rounded-md text-quiet hover:text-ink" onClick={() => remove(e)}><X aria-hidden className="size-4" /></button>
-          </li>
-        );
-      })}
+    <ol aria-label="What happened">
+      {rows.map(({ on, title, text, entry: e }) => (
+        <li key={e?.id ?? title} className={`${row} pb-4`}>
+          <span className="text-sm leading-6 text-quiet">{formatDate(on)}</span>
+          <span aria-hidden className="relative"><span className="absolute top-3 -bottom-7 left-1/2 w-px bg-[#cdbd94]" /><span className="absolute top-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full bg-[#cdb377]" /></span>
+          <span className="min-w-0"><strong className="block leading-6 font-semibold break-words">{title}</strong>{text && <span className="block break-words text-quiet">{text}</span>}</span>
+          {e && <button type="button" aria-label={`Remove: ${describe(e)}`} className="-my-2 -mr-2 grid size-11 place-items-center rounded-md text-quiet hover:text-ink" onClick={() => remove(e)}><X aria-hidden className="size-4" /></button>}
+        </li>
+      ))}
+      <li className={row}>
+        <span className="text-sm leading-6 text-quiet">Today</span>
+        <span aria-hidden className={`mx-auto mt-1 size-4 rounded-full ${overdue ? "bg-late" : "bg-good"}`} />
+        <span className="min-w-0"><strong className={`block leading-6 font-semibold ${overdue ? "text-late" : ""}`}>{overdue ? `${count(state.late, "day")} late` : state.owed === 0 ? "Paid in full" : state.due.on ? `Due on ${formatDate(state.due.on)}` : "Waiting for the problem to be settled"}</strong><span className="text-quiet">{got ? `${inr(got)} received` : "No money received yet"}</span></span>
+      </li>
     </ol>
   );
 }

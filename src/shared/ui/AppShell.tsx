@@ -17,7 +17,9 @@ export type Tab = {
 };
 
 /** One slim bar on top, with the app's places at the bottom of a phone and in the bar on a laptop. */
-export function AppShell({ brand, trade, fonts, tabs = [], at, other, viewAs, extra, onSample, children }: {
+export function AppShell({ name, brand, trade, fonts, tabs = [], at, other, viewAs, extra, onSample, children }: {
+  /** The app's own name, set in its theme's lettering in place of the logo tile. */
+  name?: string;
   brand: Brand;
   /** The demo's slug. It also picks the look in the demo's theme.css. */
   trade: string;
@@ -47,17 +49,17 @@ export function AppShell({ brand, trade, fonts, tabs = [], at, other, viewAs, ex
       style={{ "--brand-primary": brand.primaryColor, "--brand-accent": brand.accentColor, "--tabs": tabs.length ? "4rem" : "0rem", "--toast-bottom": "calc(var(--tabs) + 5.5rem)" } as CSSProperties}
       className={`trade flex min-h-dvh flex-col bg-canvas text-ink print:bg-white ${fonts}`}
     >
-      <header className="sticky top-0 z-30 border-b border-line bg-surface print:hidden">
+      <header className="sticky top-0 z-30 border-b border-line bg-(--bar) text-(--bar-ink) print:hidden">
         <div className="mx-auto flex h-14 max-w-[120rem] items-center gap-3 px-3 lg:px-8">
-          <span className="grid size-10 shrink-0 place-items-center rounded-(--control-radius) bg-brand font-extrabold text-on-brand">{brand.logoMark}</span>
+          {!name && <span className="grid size-10 shrink-0 place-items-center rounded-(--control-radius) bg-brand font-extrabold text-on-brand">{brand.logoMark}</span>}
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="display truncate">{brand.companyName}</p>
-            <p className="truncate text-sm text-quiet">Sample data</p>
+            <p className={`display truncate ${name ? "wordmark" : ""}`}>{name ?? brand.companyName}</p>
+            <p className="truncate text-sm text-(--bar-quiet)">{name ? `${brand.companyName} demo` : "Sample data"}</p>
           </div>
           {tabs.length > 0 && (
             <nav aria-label="Places" className="flex gap-1 self-stretch max-lg:hidden">
               {tabs.filter((tab) => !tab.phoneOnly).map(({ hash: to, label, icon: Icon }) => (
-                <a key={to} href={to || "#"} aria-current={(at ?? hash) === to ? "page" : undefined} className="flex items-center gap-2 border-b-3 border-transparent px-4 font-semibold text-quiet hover:text-ink aria-[current]:border-brand aria-[current]:text-ink">
+                <a key={to} href={to || "#"} aria-current={(at ?? hash) === to ? "page" : undefined} className="flex items-center gap-2 border-b-3 border-transparent px-4 font-semibold text-(--bar-quiet) hover:text-(--bar-ink) aria-[current]:border-(--mark,var(--brand-primary)) aria-[current]:text-(--bar-ink)">
                   <Icon aria-hidden className="size-5" />{label}
                 </a>
               ))}
@@ -69,7 +71,7 @@ export function AppShell({ brand, trade, fonts, tabs = [], at, other, viewAs, ex
               {viewAs.options.map((o) => <option key={o.hash} value={o.hash}>{o.label}</option>)}
             </select>
           )}
-          <button type="button" aria-label="Menu" aria-haspopup="dialog" className="-mx-2 grid size-11 shrink-0 place-items-center rounded-(--control-radius) hover:bg-ink/10" onClick={() => setMenu(true)}>
+          <button type="button" aria-label="Menu" aria-haspopup="dialog" className="-mx-2 grid size-11 shrink-0 place-items-center rounded-(--control-radius) hover:bg-current/15" onClick={() => setMenu(true)}>
             <EllipsisVertical aria-hidden className="size-5" />
           </button>
         </div>

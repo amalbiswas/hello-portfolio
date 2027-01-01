@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, Copy, ExternalLink, Link2, MessageCircle, Phone, Plus, Printer, ReceiptIndianRupee, Truck } from "lucide-react";
+import { ArrowLeft, Check, CircleCheck, Copy, ExternalLink, Link2, MessageCircle, Package, Phone, Plus, Printer, ReceiptIndianRupee, TriangleAlert, Truck } from "lucide-react";
 import { Barlow } from "next/font/google";
 import { useEffect, useEffectEvent, useState, type FormEvent } from "react";
 import { inr, todayInIndia } from "@/shared/format";
@@ -12,7 +12,7 @@ import { whatsappLink } from "@/shared/whatsapp";
 import { defaultConfig, MAX_FREIGHT, MAX_PACKAGES } from "./config";
 import { Delivery, SharedDelivery } from "./Driver";
 import { billMessage, deliver, deliveredAt, driverMessage, dueText, freightIn, linkOpen, problem, sampleTrips, status, type Proof, type Status, type Trip } from "./logic";
-import { Notice, Route, Signature, TONES } from "./parts";
+import { Notice, Signature, Stops, TONES } from "./parts";
 import { PROOF, readProofs, shareTrip } from "./shared";
 import "./theme.css";
 
@@ -94,15 +94,19 @@ export default function FleetPod({ config = defaultConfig }: { config?: Config }
     );
   else if (view && view !== "bill" && !trip)
     screen = <Notice title="This trip isn't in the demo" text="It may have been cleared when the sample data was loaded again."><a href="#" className="btn btn-primary mt-4">Back to all trips</a></Notice>;
-  else screen = <Office trips={trips} open={trip} bill={view === "bill"} config={config} showToast={showToast} />;
+  else if (view === "bill") screen = <Billing trips={trips} config={config} showToast={showToast} />;
+  else if (trip) screen = <TripPage key={trip.id} trip={trip} config={config} showToast={showToast} />;
+  else screen = <Trips trips={trips} showToast={showToast} />;
 
   const forDriver = view === "deliver";
+  const driving = forDriver || view === "driver";
   return (
     <AppShell
+      name={driving ? "ProofHonk driver" : "ProofHonk"}
       brand={config}
       trade="fleet-pod"
       fonts={barlow.variable}
-      tabs={forDriver || view === "driver" ? [] : TABS}
+      tabs={driving ? [] : TABS}
       at={view === "trip" && trip ? (BILLING.includes(status(trip)) ? "#bill" : "") : undefined}
       other={forDriver ? undefined : view === "driver" ? { label: "Office", hash: trip ? `#trip/${trip.id}` : "" } : onRoad && { label: "Driver", hash: `#driver/${onRoad.id}` }}
       onSample={forDriver ? undefined : () => {
@@ -111,7 +115,7 @@ export default function FleetPod({ config = defaultConfig }: { config?: Config }
         showToast("Sample data loaded");
       }}
     >
-      {screen}
+      {driving ? <div data-driver>{screen}</div> : screen}
       {toast}
     </AppShell>
   );
@@ -119,113 +123,129 @@ export default function FleetPod({ config = defaultConfig }: { config?: Config }
 
 type OfficeProps = { config: Config; showToast: Toast };
 
-function Office({ trips, open, bill, ...rest }: OfficeProps & { trips: Trip[]; open?: Trip; bill: boolean }) {
+/** Only what the office really knows: no live location is made up. */
+function stopsOf(trip: Trip, today: string): Parameters<typeof Stops>[0]["stops"] {
+  const { proof } = trip;
+  const sent = !!trip.token || !!proof;
+  const late = !proof && trip.due < today;
+  return [
+    { name: trip.origin, text: `${trip.packages} packages loaded`, state: "done" },
+    { name: "On the road", text: proof ? trip.vehicle : late ? dueText(trip, today).replace("Due", "Was due") : dueText(trip, today), state: proof ? "done" : "now", late },
+    { name: trip.destination, text: proof ? `Delivered ${deliveredAt(proof)}` : trip.customer, state: proof ? "done" : "next" },
+    { name: "Proof", text: proof ? problem(trip, proof) || "Photo and count are in" : sent ? "The driver has the link" : "Driver's link not sent yet", state: proof ? (status(trip) === "Needs a call" ? "now" : "done") : "next", late: !!proof && status(trip) === "Needs a call" },
+  ];
+}
+
+/** Every trip that can't be billed yet, as a card with its road down the middle. */
+function Trips({ trips, showToast }: { trips: Trip[]; showToast: Toast }) {
   const [adding, setAdding] = useState(false);
   const today = todayInIndia();
-  const billing = open ? BILLING.includes(status(open)) : bill;
-  const groups = (billing ? BILLING : HELD).map((name) => ({ name, list: trips.filter((t) => status(t) === name).toSorted(byDue) })).filter((g) => g.list.length);
-  // A wide screen has room for a trip beside the list, so it never starts empty.
-  const beside = open ?? groups[0]?.list[0];
-
+  const open = HELD.flatMap((name) => trips.filter((t) => status(t) === name).toSorted(byDue));
+  const held = HELD.reduce((sum, name) => sum + freightIn(trips, name), 0);
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(24rem,30rem)] lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_36rem] print:block">
-      <div className={`min-w-0 print:hidden ${open ? "max-lg:hidden" : ""}`}>
-        {billing ? <h1 className="text-2xl leading-tight lg:text-3xl">{inr(freightIn(trips, "Ready to bill"))} of freight ready to bill</h1> : <HeldFreight trips={trips} />}
-        {!billing && <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base" onClick={() => setAdding(true)}><Plus aria-hidden className="size-5" />New trip</button></MainAction>}
-        {groups.length === 0 && <div className="mt-4"><EmptyState text={billing ? "Trips come here once the proof arrives." : "No trips are waiting."} /></div>}
-        {groups.map(({ name, list }) => (
-          <section key={name} aria-labelledby={name} className="mt-5">
-            <h2 id={name} className="title flex items-center gap-2 text-lg">{TONES[name].bar && <span aria-hidden className={`size-3 rounded-xs ${TONES[name].bar}`} />}{name}</h2>
-            <ul className="mt-2 divide-y divide-line border-y border-line bg-surface max-lg:-mx-4 lg:overflow-hidden lg:rounded-(--radius) lg:border">
-              {list.map((trip) => <li key={trip.id}><TripRow trip={trip} today={today} open={trip === beside} /></li>)}
-            </ul>
-          </section>
-        ))}
-      </div>
-      {beside && <div className={open ? "min-w-0" : "min-w-0 max-lg:hidden"}><TripPanel key={beside.id} trip={beside} today={today} back={billing ? "#bill" : "#"} {...rest} /></div>}
-      {adding && <NewTrip trips={trips} today={today} close={() => setAdding(false)} showToast={rest.showToast} />}
+    <>
+      <h1 className="text-2xl leading-tight lg:text-3xl">{open.length} {open.length === 1 ? "trip" : "trips"} to finish</h1>
+      <p className="mt-0.5 text-quiet">{held ? `${inr(held)} of freight can't be billed until the proof is in.` : "All freight can be billed."}</p>
+      {open.length === 0 && <div className="mt-4"><EmptyState text="No trips are waiting." /></div>}
+      <ul className="mt-4 grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {open.map((trip) => {
+          const call = status(trip) === "Needs a call";
+          return (
+            <li key={trip.id}>
+              <a href={`#trip/${trip.id}`} className="block overflow-hidden rounded-(--radius) border border-line bg-surface shadow-sm hover:border-accent">
+                <h2 className="flex flex-wrap justify-between gap-x-3 bg-accent px-4 py-3 font-bold text-white"><span>LR {trip.lr}</span><span>{trip.vehicle}</span></h2>
+                <div className="p-4"><Stops stops={stopsOf(trip, today)} /></div>
+                <p className="mx-4 flex items-center gap-2.5 border-t border-line py-3"><Package aria-hidden className="size-6 shrink-0 text-brand" /><span className="min-w-0 flex-1 leading-tight break-words">{trip.goods}</span><strong className="text-lg font-bold">{inr(trip.freight)}</strong></p>
+                <p className={`flex items-center gap-2.5 border-t px-4 py-3 font-semibold ${call ? "border-late/40 bg-red-50 text-late" : "border-[#f0b46a] bg-[#fff6e8] text-warn"}`}>{call ? <Phone aria-hidden className="size-5 shrink-0" /> : <TriangleAlert aria-hidden className="size-5 shrink-0" />}{call ? `Call the customer: ${problem(trip, trip.proof!).toLowerCase()}` : "Waiting for proof of delivery"}</p>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base lg:mx-auto lg:mt-6 lg:flex lg:w-96" onClick={() => setAdding(true)}><Plus aria-hidden className="size-5" />New trip</button></MainAction>
+      {adding && <NewTrip trips={trips} today={today} close={() => setAdding(false)} showToast={showToast} />}
+    </>
+  );
+}
+
+/** Three figures, then a row for each delivered trip with its bill one press away. */
+function Billing({ trips, config, showToast }: OfficeProps & { trips: Trip[] }) {
+  const ready = trips.filter((t) => status(t) === "Ready to bill").toSorted(byDue);
+  const billed = trips.filter((t) => t.billed).toSorted(byDue);
+  const figures = [["Trips ready to bill", ready.length], ["Freight to bill", inr(freightIn(trips, "Ready to bill"))], ["Short or damaged", trips.filter((t) => status(t) === "Needs a call").length]];
+  const rows = (list: Trip[]) => (
+    <ul className="divide-y divide-line">
+      {list.map((trip) => (
+        <li key={trip.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 lg:grid-cols-[7rem_1.4fr_1.4fr_8rem_9rem]">
+          <a href={`#trip/${trip.id}`} className="-my-2 flex min-h-11 items-center text-lg font-bold underline underline-offset-4">LR {trip.lr}</a>
+          <strong className="text-right text-lg font-bold lg:order-4">{inr(trip.freight)}</strong>
+          <p className="max-lg:col-span-2"><strong className="block font-semibold">{trip.origin} to {trip.destination}</strong><span className="text-quiet">{trip.customer}</span></p>
+          <p className="text-quiet max-lg:col-span-2">Delivered {deliveredAt(trip.proof!)}<span className="flex items-center gap-1.5 font-semibold text-good"><CircleCheck aria-hidden className="size-4" />{trip.proof!.signature ? "Photo and signature in" : "Photo in"}</span></p>
+          {trip.billed ? <span className="chip w-fit text-quiet lg:order-5 lg:justify-self-end">Billed</span>
+            : <a className="btn btn-primary px-3 max-lg:col-span-2 lg:order-5" target="_blank" rel="noreferrer" aria-label={`Send the bill for LR ${trip.lr}`} href={whatsappLink(billMessage(trip, trip.proof!, config.companyName))} onClick={() => showToast(`LR ${trip.lr} marked as billed`, save({ ...trip, billed: true }))}><MessageCircle aria-hidden className="size-4" />Send the bill</a>}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="mx-auto max-w-7xl">
+      <h1 className="text-2xl leading-tight lg:text-3xl">Ready to bill</h1>
+      <dl className="mt-4 grid gap-3 max-sm:grid-cols-2 sm:grid-cols-3 lg:gap-5">{figures.map(([name, value], i) => <div key={name} className={`card p-4 shadow-sm ${i === 1 ? "max-sm:order-first max-sm:col-span-2" : ""}`}><dt className="text-quiet">{name}</dt><dd className="text-3xl leading-tight font-extrabold">{value}</dd></div>)}</dl>
+      <section aria-labelledby="ready" className="card mt-5 overflow-hidden shadow-sm">
+        <h2 id="ready" className="border-b border-line bg-canvas px-4 py-3 font-bold">Delivered, with proof</h2>
+        {ready.length ? rows(ready) : <p className="p-4 text-quiet">Trips come here once the proof arrives.</p>}
+      </section>
+      {billed.length > 0 && <section aria-labelledby="billed" className="card mt-5 overflow-hidden"><h2 id="billed" className="border-b border-line bg-canvas px-4 py-3 font-bold">Already billed</h2>{rows(billed)}</section>}
     </div>
   );
 }
 
-/** The freight not billable yet, split by what is holding it up. */
-function HeldFreight({ trips }: { trips: Trip[] }) {
-  const parts = HELD.toReversed().map((name) => ({ name, amount: freightIn(trips, name) }));
-  const total = parts.reduce((sum, part) => sum + part.amount, 0);
-  return (
-    <div className="rounded-(--radius) bg-ink p-4 text-white lg:p-5">
-      <h1 className="font-(family-name:--body-font) text-base font-semibold">Freight you can&apos;t bill yet<span className="display block text-4xl leading-tight font-extrabold lg:text-5xl">{inr(total)}</span></h1>
-      {total > 0 && <div aria-hidden className="mt-2 flex h-3 gap-1 overflow-hidden rounded-xs">{parts.map(({ name, amount }) => amount > 0 && <span key={name} className={`min-w-2 basis-0 ${TONES[name].bar}`} style={{ flexGrow: amount }} />)}</div>}
-      <ul className="mt-2 flex flex-wrap gap-x-5 text-sm">{parts.map(({ name, amount }) => <li key={name} className="flex items-center gap-1.5"><span aria-hidden className={`size-2.5 rounded-xs ${TONES[name].bar}`} />{name} <strong className="font-bold">{inr(amount)}</strong></li>)}</ul>
-    </div>
-  );
-}
-
-function StatusPill({ trip }: { trip: Trip }) {
-  const now = status(trip);
-  return <span className={`pill ${TONES[now].pill}`}>{now === "Needs a call" ? problem(trip, trip.proof!) : now}</span>;
-}
-
-function TripRow({ trip, today, open }: { trip: Trip; today: string; open: boolean }) {
-  const now = status(trip);
-  return (
-    <a href={`#trip/${trip.id}`} aria-current={open ? "true" : undefined} className="block px-4 py-3 hover:bg-ink/5 lg:aria-current:bg-brand/10">
-      <Route load={trip} done={!!trip.proof} />
-      <span className="mt-1 flex items-end justify-between gap-3">
-        <span className="min-w-0 text-quiet">LR {trip.lr}, {trip.packages} packages<span className="block break-words">{trip.customer}</span></span>
-        <span className="shrink-0 text-right">
-          <strong className="block text-lg leading-tight font-bold">{inr(trip.freight)}</strong>
-          {now === "Needs a call" ? <span className="font-semibold text-late">{problem(trip, trip.proof!)}</span> : !trip.proof && <span className={trip.due < today ? "font-semibold text-late" : "text-quiet"}>{trip.due < today ? dueText(trip, today).replace("Due", "Was due") : dueText(trip, today)}</span>}
-        </span>
-      </span>
-    </a>
-  );
-}
-
-function TripPanel({ trip, today, back, config, showToast }: OfficeProps & { trip: Trip; today: string; back: string }) {
+function TripPage({ trip, config, showToast }: OfficeProps & { trip: Trip }) {
   const { proof } = trip;
   const now = status(trip);
+  const today = todayInIndia();
+  const back = BILLING.includes(now) ? "#bill" : "#";
   return (
-    <section aria-labelledby="trip">
-      <a href={back} className="btn -mt-2 -ml-3 px-3 text-quiet hover:bg-ink/10 lg:hidden print:hidden"><ArrowLeft aria-hidden className="size-4" />{back === "#" ? "All trips" : "Ready to bill"}</a>
-      <div className="card p-4 lg:p-5 print:border-0 print:p-0">
-        <p className="mb-4 hidden text-2xl font-extrabold print:block">{config.companyName}: proof of delivery</p>
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="trip" className="title text-2xl">LR {trip.lr}</h2><span className="print:hidden"><StatusPill trip={trip} /></span></div>
-        <div className="mt-3"><Route load={trip} done={!!proof} /></div>
-        {now === "Needs a call" && <p className="mt-4 flex items-start gap-2 rounded-(--radius) bg-red-50 p-3 font-bold text-red-900 print:hidden"><Phone aria-hidden className="mt-1 size-4 shrink-0" />Call the customer before you bill</p>}
-        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
-          <Fact name="Customer">{trip.customer}</Fact>
-          <Fact name="Goods">{trip.packages} packages, {trip.goods}</Fact>
-          <Fact name="Vehicle">{trip.vehicle}</Fact>
-          <Fact name="Freight">{inr(trip.freight)}</Fact>
-          {!proof && <Fact name="Delivery"><span className={trip.due < today ? "text-late" : ""}>{dueText(trip, today)}</span></Fact>}
-          {proof && (
+    <div className="mx-auto max-w-6xl">
+      <a href={back} className="btn -mt-2 -ml-3 px-3 text-quiet hover:bg-ink/10 print:hidden"><ArrowLeft aria-hidden className="size-4" />{back === "#" ? "All trips" : "Ready to bill"}</a>
+      <p className="mb-4 hidden text-2xl font-extrabold print:block">{config.companyName}: proof of delivery</p>
+      <div className="grid items-start gap-5 lg:grid-cols-2 lg:gap-8 print:block">
+        <section aria-labelledby="trip" className="card overflow-hidden shadow-sm print:border-0">
+          <h1 id="trip" className="flex flex-wrap justify-between gap-x-3 bg-accent px-4 py-3 text-xl text-white print:bg-white print:px-0 print:text-ink"><span>LR {trip.lr}</span><span>{trip.vehicle}</span></h1>
+          <div className="p-4 print:px-0">
+            <span className={`chip mb-4 print:hidden ${TONES[now]}`}>{now === "Needs a call" ? problem(trip, proof!) : now}</span>
+            <Stops stops={stopsOf(trip, today)} />
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 border-t border-line pt-4">
+              <Fact name="Customer">{trip.customer}</Fact>
+              <Fact name="Goods">{trip.packages} packages, {trip.goods}</Fact>
+              <Fact name="Freight">{inr(trip.freight)}</Fact>
+              {proof && <><Fact name="Received">{proof.received} of {trip.packages} packages</Fact><Fact name="Received by">{proof.receiver}</Fact>{proof.note && <Fact name="Driver's note">{proof.note}</Fact>}</>}
+            </dl>
+          </div>
+        </section>
+        <section aria-label={proof ? "Proof of delivery" : "Driver's link"} className="card p-4 shadow-sm lg:p-5 print:border-0 print:p-0">
+          {proof ? (
             <>
-              <Fact name="Delivered">{deliveredAt(proof)}</Fact>
-              <Fact name="Received">{proof.received} of {trip.packages} packages</Fact>
-              <Fact name="Received by">{proof.receiver}</Fact>
-              {proof.note && <Fact name="Driver's note">{proof.note}</Fact>}
+              {now === "Needs a call" && <>
+                <p className="mb-4 flex items-start gap-2 rounded-(--radius) bg-red-50 p-3 font-bold text-late print:hidden"><Phone aria-hidden className="mt-1 size-4 shrink-0" />Call the customer before you bill</p>
+                <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base" onClick={() => showToast(`LR ${trip.lr} is ready to bill`, save({ ...trip, settled: true }))}><Check aria-hidden className="size-5" />Settled with the customer</button></MainAction>
+              </>}
+              {now === "Ready to bill" && (
+                <>
+                  <MainAction><a className="btn btn-whatsapp min-h-12 w-full text-base" target="_blank" rel="noreferrer" href={whatsappLink(billMessage(trip, proof, config.companyName))} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-5" />Send bill on WhatsApp</a></MainAction>
+                  <button type="button" className="btn btn-outline w-full lg:mt-2 print:hidden" onClick={() => showToast(`LR ${trip.lr} marked as billed`, save({ ...trip, billed: true }))}><Check aria-hidden className="size-4" />Mark as billed</button>
+                </>
+              )}
+              {/* eslint-disable-next-line @next/next/no-img-element -- the photo is already small and has no address of its own */}
+              <img src={proof.photo} alt={`Photo taken when LR ${trip.lr} was delivered`} className="mt-4 w-full rounded-(--radius) border border-line print:mx-auto print:max-h-[110mm] print:w-auto" />
+              {proof.signature && <div className="mt-3 border-b border-edge"><Signature path={proof.signature} /></div>}
+              <p className="mt-1 text-sm text-quiet">{proof.signature ? `Signed by ${proof.receiver}` : "Not signed on the phone."}</p>
+              <button type="button" className="btn btn-outline mt-4 w-full print:hidden" onClick={() => window.print()}><Printer aria-hidden className="size-4" />Print the proof</button>
             </>
-          )}
-        </dl>
-        {proof ? (
-          <>
-            {now === "Needs a call" && <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base" onClick={() => showToast(`LR ${trip.lr} is ready to bill`, save({ ...trip, settled: true }))}><Check aria-hidden className="size-5" />Settled with the customer</button></MainAction>}
-            {now === "Ready to bill" && (
-              <>
-                <MainAction><a className="btn btn-whatsapp min-h-12 w-full text-base" target="_blank" rel="noreferrer" href={whatsappLink(billMessage(trip, proof, config.companyName))} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-5" />Send bill on WhatsApp</a></MainAction>
-                <button type="button" className="btn btn-outline mt-3 w-full lg:mt-2 print:hidden" onClick={() => showToast(`LR ${trip.lr} marked as billed`, save({ ...trip, billed: true }))}><Check aria-hidden className="size-4" />Mark as billed</button>
-              </>
-            )}
-            {/* eslint-disable-next-line @next/next/no-img-element -- the photo is already small and has no address of its own */}
-            <img src={proof.photo} alt={`Photo taken when LR ${trip.lr} was delivered`} className="mt-4 w-full rounded-(--radius) border border-line print:mx-auto print:max-h-[110mm] print:w-auto" />
-            {proof.signature && <div className="mt-3 border-b border-edge"><Signature path={proof.signature} /></div>}
-            <p className="mt-1 text-sm text-quiet">{proof.signature ? `Signed by ${proof.receiver}` : "Not signed on the phone."}</p>
-            <button type="button" className="btn btn-outline mt-4 w-full print:hidden" onClick={() => window.print()}><Printer aria-hidden className="size-4" />Print the proof</button>
-          </>
-        ) : <DriverLink trip={trip} config={config} showToast={showToast} />}
+          ) : <DriverLink trip={trip} config={config} showToast={showToast} />}
+        </section>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -250,7 +270,7 @@ function DriverLink({ trip, config, showToast }: OfficeProps & { trip: Trip }) {
 
   if (!linkOpen(trip))
     return (
-      <div className="mt-5 grid gap-2 border-t border-line pt-4 print:hidden">
+      <div className="grid gap-2">
         <p>{trip.token ? "The driver's link closed after 24 hours. Make a new one to get the proof." : "Send the driver a link. They photograph the signed slip, and it appears here."}</p>
         <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base" disabled={making} onClick={make}><Link2 aria-hidden className="size-5" />{making ? "Making the link…" : "Create the driver's link"}</button></MainAction>
         {here}
@@ -268,8 +288,8 @@ function DriverLink({ trip, config, showToast }: OfficeProps & { trip: Trip }) {
   }
 
   return (
-    <div className="mt-5 border-t border-line pt-4 print:hidden">
-      <h3 className="text-lg font-bold">Send it to the driver</h3>
+    <div>
+      <h2 className="text-lg font-bold">Send it to the driver</h2>
       <p className="mt-1 mb-3 text-quiet"><span className="max-lg:hidden">Scan this with another phone, or send the link. </span>The proof appears here within a few seconds. The link works for 24 hours.</p>
       <div className="max-lg:hidden"><QrCode text={link} label="QR code that opens the driver's page" /></div>
       <MainAction><a className="btn btn-whatsapp min-h-12 w-full text-base" target="_blank" rel="noreferrer" href={whatsappLink(driverMessage(trip, config.companyName, link))} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-5" />Send on WhatsApp</a></MainAction>

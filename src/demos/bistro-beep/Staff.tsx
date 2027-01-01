@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, Plus, QrCode as QrIcon, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Plus, QrCode as QrIcon, TriangleAlert, X } from "lucide-react";
 import { useState } from "react";
 import { inr } from "@/shared/format";
 import { upiLink } from "@/shared/upi";
@@ -26,34 +26,43 @@ export function Tables({ cafe, open, ...rest }: Props & { open?: number }) {
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(24rem,28rem)] lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_34rem]">
       <div className={`min-w-0 ${open ? "max-lg:hidden" : ""}`}>
-        <div className="flex items-start justify-between gap-3">
-          <div><h1 className="text-2xl leading-tight lg:text-3xl" aria-live="polite">{waiting.length ? `${waiting.length} new ${waiting.length === 1 ? "order" : "orders"} to accept` : "No new orders"}</h1><p className="text-quiet">{used} of {cafe.tables} tables are in use</p></div>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl leading-tight lg:text-3xl">Tables</h1>
           <a href="#codes" className="btn btn-outline shrink-0 px-3"><QrIcon aria-hidden className="size-4" />Table codes</a>
         </div>
-        <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3 xl:grid-cols-4">
+        <Strip figures={[["In use", `${used} of ${cafe.tables}`], ["New orders", waiting.length], ["Want the bill", all.filter((t) => stateOf(cafe, t) === "Wants the bill").length]]} />
+        <ul className="mt-5 grid grid-cols-3 gap-x-2 gap-y-5 xl:grid-cols-4 xl:gap-x-5">
           {all.map((table) => <li key={table}><TableTile cafe={cafe} table={table} now={now} chosen={table === beside} /></li>)}
         </ul>
+        {!open && waiting[0] && <div className="lg:hidden"><MainAction><a href={`#table/${waiting[0].table}`} className="btn btn-primary min-h-12 w-full justify-between text-base"><span>Table {waiting[0].table}, {count(waiting[0].lines)} items, {waited(waiting[0].at, now).toLowerCase()}</span><span className="flex items-center gap-1">Open<ArrowRight aria-hidden className="size-5" /></span></a></MainAction></div>}
       </div>
       <div className={open ? "min-w-0" : "min-w-0 max-lg:hidden"}><TablePanel key={beside} cafe={cafe} table={beside} {...rest} /></div>
     </div>
   );
 }
 
-/** A table seen from above, with its chairs. */
+const Strip = ({ figures }: { figures: [string, string | number][] }) => (
+  <dl aria-live="polite" className="mt-3 flex divide-x divide-line rounded-(--radius) border border-line bg-[#f6eedf] py-2 text-center">
+    {figures.map(([name, value]) => <div key={name} className="flex flex-1 flex-col-reverse px-1"><dt className="text-sm text-quiet">{name}</dt><dd className="text-xl leading-tight font-bold">{value}</dd></div>)}
+  </dl>
+);
+
+/** A table seen from above, with its chairs: round for four, or square. */
 function TableTile({ cafe, table, now, chosen }: { cafe: Cafe; table: number; now: number; chosen: boolean }) {
   const state = stateOf(cafe, table);
   const tickets = ticketsAt(cafe, table);
   const cooking = tickets.find((t) => t.state === "Cooking");
   const fresh = tickets.filter((t) => t.state === "New").flatMap((t) => t.lines);
-  const detail = state === "New order" ? `${state}, ${inr(sum(fresh))}` : state === "Cooking" && cooking ? `${state}, ${waited(cooking.at, now).toLowerCase()}` : state === "Free" ? state : `${state}, ${inr(totalOf(billFor(cafe, table, "Cash")))}`;
-  const chairs = <span aria-hidden className="flex justify-center gap-6"><span className={`h-2 w-9 rounded-full ${state === "Free" ? "bg-line" : "bg-edge"}`} /><span className={`h-2 w-9 rounded-full ${state === "Free" ? "bg-line" : "bg-edge"}`} /></span>;
+  const detail = state === "New order" ? inr(sum(fresh)) : state === "Cooking" && cooking ? waited(cooking.at, now) : state === "Free" ? "" : inr(totalOf(billFor(cafe, table, "Cash")));
+  const round = table % 3 === 1;
   return (
-    <a href={`#table/${table}`} aria-current={chosen ? "true" : undefined} className="group block rounded-(--radius) py-1.5">
-      {chairs}
-      <span className={`my-1 flex min-h-20 flex-col justify-center rounded-(--radius) border px-3 py-2 group-hover:brightness-95 lg:min-h-24 lg:group-aria-current:outline-3 lg:group-aria-current:outline-offset-2 lg:group-aria-current:outline-ink ${LOOKS[state]}`}>
-        <strong className="text-lg leading-tight font-bold">Table {table}</strong><span className="text-sm leading-snug">{detail}</span>
+    <a href={`#table/${table}`} aria-current={chosen ? "true" : undefined} className="group relative mx-auto grid aspect-square w-full max-w-44 place-items-center rounded-2xl lg:aria-current:outline-3 lg:aria-current:outline-offset-4 lg:aria-current:outline-ink">
+      {[0, 90, 180, 270].map((turn) => (
+        <span key={turn} aria-hidden className="absolute inset-0" style={{ rotate: `${turn + (round ? 45 : 0)}deg` }}><span className={`absolute left-1/2 h-[12%] w-[34%] -translate-x-1/2 rounded-t-lg rounded-b-sm border ${round ? "-top-[1%]" : "top-0"} ${LOOKS[state]}`} /></span>
+      ))}
+      <span className={`relative grid size-[82%] content-center justify-items-center border-2 p-1 text-center leading-tight group-hover:brightness-95 ${round ? "rounded-full" : "rounded-2xl"} ${LOOKS[state]}`}>
+        <strong className="font-bold lg:text-lg">Table {table}</strong><span className="text-sm leading-tight">{state}</span>{detail && <span className="text-sm leading-tight font-bold">{detail}</span>}
       </span>
-      {chairs}
     </a>
   );
 }
@@ -198,20 +207,23 @@ function WaiterOrder({ cafe, table, close, showToast }: { cafe: Cafe; table: num
 export function Kitchen({ cafe, showToast }: { cafe: Cafe; showToast: Toast }) {
   const now = useNow();
   const tickets = toCook(cafe);
+  const inState = (state: Ticket["state"]) => cafe.tickets.filter((t) => t.state === state).length;
   return (
     <>
-      <h1 className="text-2xl leading-tight lg:text-3xl" aria-live="polite">{tickets.length ? `${tickets.length} ${tickets.length === 1 ? "order" : "orders"} to cook` : "Nothing to cook"}</h1>
-      <p className="mb-4 text-quiet">Oldest first</p>
-      {tickets.length === 0 && <EmptyState text="Orders come here once the staff accept them." />}
-      <ol className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <h1 className="text-2xl leading-tight lg:text-3xl">Kitchen board</h1>
+      <Strip figures={[["To accept", inState("New")], ["Cooking", tickets.length], ["Ready", inState("Ready")]]} />
+      {tickets.length === 0 && <div className="mt-5"><EmptyState text="Orders come here once the staff accept them." /></div>}
+      <ol className="mt-5 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {tickets.map((ticket, i) => {
           const slow = minutesSince(ticket.at, now) >= SLOW;
           return (
-            <li key={ticket.id} className={`rounded-(--radius) border p-4 ${i === 0 ? LOOKS.Cooking : "border-line"}`}>
-              <h2 className="title flex items-baseline justify-between gap-3 text-2xl">Table {ticket.table}<span className="text-base">{waited(ticket.at, now)}{slow && ", slow"}</span></h2>
-              <div className="mt-2 text-xl leading-relaxed text-ink"><Lines lines={ticket.lines} /></div>
-              {ticket.note && <p className="mt-1 text-lg font-bold break-words text-ink">Note: {ticket.note}</p>}
-              <button type="button" className={`btn mt-3 min-h-12 w-full text-base ${i === 0 ? "btn-primary" : "btn-outline"}`} onClick={() => showToast(`Table ${ticket.table} is ready to serve`, save({ ...ticket, state: "Ready" }, ticket))}><Check aria-hidden className="size-5" />Table {ticket.table} is ready</button>
+            <li key={ticket.id} className={`overflow-hidden rounded-(--radius) border-2 bg-surface ${i === 0 ? "border-brand" : "border-accent"}`}>
+              <h2 className={`flex items-center justify-between gap-3 px-4 py-2.5 text-xl font-bold text-white ${i === 0 ? "bg-brand" : "bg-accent"}`}>Table {ticket.table}<span className="flex items-center gap-1.5 text-base font-semibold">{slow && <TriangleAlert aria-hidden className="size-5" />}{waited(ticket.at, now)}{slow && ", slow"}</span></h2>
+              <div className="p-4">
+                <div className="text-xl leading-relaxed"><Lines lines={ticket.lines} /></div>
+                {ticket.note && <p className="mt-1 text-lg font-bold break-words text-late">Note: {ticket.note}</p>}
+                <button type="button" aria-label={`Table ${ticket.table} is ready`} className={`btn mt-4 min-h-12 w-full text-base text-white hover:brightness-90 ${i === 0 ? "bg-brand" : "bg-accent"}`} onClick={() => showToast(`Table ${ticket.table} is ready to serve`, save({ ...ticket, state: "Ready" }, ticket))}><Check aria-hidden className="size-5" />Mark ready</button>
+              </div>
             </li>
           );
         })}

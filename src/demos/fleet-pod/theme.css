@@ -1,13 +1,27 @@
-/* A transport yard: charcoal and road-sign orange. Dark text on orange stays readable in the sun. */
+/* A transport office: slate-blue signs on white. The driver's page turns road-sign orange. */
 [data-trade="fleet-pod"] {
   --body-font: var(--font-barlow);
-  --on-brand: #18181b;
-  --ink: #18181b;
-  --quiet: #52525b;
-  --canvas: #f1f1f2;
-  --line: #dcdce0;
-  --edge: #85858f;
+  --ink: #1b2733;
+  --quiet: #50606f;
+  --canvas: #eef2f5;
+  --line: #d6dee5;
+  --edge: #8495a5;
   --late: #b91c1c;
-  --radius: 0.375rem;
+  --good: #1a7f43;
+  --warn: #8a4b0a;
+  --bar: var(--brand-accent);
+  --bar-ink: #fff;
+  --bar-quiet: #d3dde6;
+  --mark: #ff9d5c;
+  --radius: 0.625rem;
   --control-radius: 0.375rem;
+
+  .wordmark {
+    font-size: 1.125rem;
+    letter-spacing: 0.03em;
+  }
+  &:has([data-driver]) {
+    --bar: var(--brand-primary);
+    --bar-quiet: #fff;
+  }
 }

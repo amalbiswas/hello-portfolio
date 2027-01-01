@@ -45,7 +45,7 @@ export default function OrderDesk({ config = defaultConfig }: { config?: Brand }
 
   return (
     <AppShell
-      brand={config} trade="order-desk" fonts={archivo.variable}
+      name="DispatchShout" brand={config} trade="order-desk" fonts={archivo.variable}
       tabs={buying ? [] : TABS} at={view === "order" ? "" : hash}
       other={buying ? { label: "Office", hash: order ? `#order/${order.id}` : "" } : { label: "Buyer", hash: `#buyer/${(order ?? orders[mode][0])?.id ?? ""}` }}
       extra={buying ? undefined : {
@@ -70,7 +70,7 @@ export default function OrderDesk({ config = defaultConfig }: { config?: Brand }
               showToast(`${added.id} added`);
             }}
           />
-        ) : <OrderList key={mode} mode={mode} orders={orders[mode]} save={save} />}
+        ) : <OrderList key={mode} mode={mode} orders={orders[mode]} />}
       {toast}
     </AppShell>
   );
@@ -79,7 +79,7 @@ export default function OrderDesk({ config = defaultConfig }: { config?: Brand }
 function NotFound() {
   return (
     <>
-      <h1 className="text-2xl font-extrabold">This order isn&apos;t in the demo</h1>
+      <h1 className="text-2xl">This order isn&apos;t in the demo</h1>
       <p className="my-4">It may have been cleared when the sample data was loaded again.</p>
       <a href="#" className="btn btn-primary">Back to all orders</a>
     </>

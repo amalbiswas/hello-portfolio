@@ -34,9 +34,9 @@ export function Places({ desk, showToast }: Omit<Rest, "firm">) {
             return (
               <li key={p.id}>
                 <a href={`#property/${p.id}`} className="card flex h-full flex-col overflow-hidden hover:border-ink">
-                  <Picture place={p} className="aspect-5/2 w-full" />
+                  <Picture place={p} className="aspect-3/2 w-full" />
                   <span className="flex flex-1 flex-col p-4"><strong className="text-lg leading-tight font-bold break-words">{p.title}</strong><span className="text-quiet">{p.area}. {sizeOf(p)}</span><span className="font-bold">{priceOf(p)}</span>
-                    <span className="mt-auto flex flex-wrap gap-2 pt-3">{suits > 0 && <span className="pill bg-lime-100 text-lime-950">Suits {suits} {suits === 1 ? "customer" : "customers"}</span>}{isStale(p, today) && <span className="pill bg-orange-100 text-orange-950">Ask the owner</span>}</span>
+                    <span className="mt-auto flex flex-wrap gap-2 pt-3">{suits > 0 && <span className="chip text-good">Suits {suits} {suits === 1 ? "customer" : "customers"}</span>}{isStale(p, today) && <span className="chip text-late">Ask the owner</span>}</span>
                   </span>
                 </a>
               </li>

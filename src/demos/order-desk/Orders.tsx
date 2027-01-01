@@ -1,111 +1,66 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { ChevronRight, TriangleAlert } from "lucide-react";
+import type { FormEvent } from "react";
 import { EmptyState } from "@/shared/ui/kit";
-import { SHORT, STAGES, startingPapers, type Mode } from "./config";
-import { addDays, formatDate, hasLeft, isLate, missingPapers, nextId, todayInIndia, withPaper, type Order } from "./logic";
-import { DueDate, MoveOn, PaperTick, StageLine, TextField, type Save } from "./parts";
+import { STAGES, startingPapers, type Mode } from "./config";
+import { addDays, formatDate, hasLeft, isLate, lanes, missingPapers, nextId, todayInIndia, withPaper, type Order } from "./logic";
+import { PaperTick, TextField, type Save } from "./parts";
 
 const byDue = (a: Order, b: Order) => a.due.localeCompare(b.due);
-const papersReady = (order: Order) => (missingPapers(order).length ? `Needs ${missingPapers(order).join(", ")}` : "All papers ready");
 
-/** A phone gets one line of stages and a list. A laptop has room for the whole board. */
-export function OrderList({ mode, orders, save }: { mode: Mode; orders: Order[]; save: Save }) {
-  const [stage, setStage] = useState("");
+/** The line from order to delivery. Each stage is a panel, and the one held up by papers is lit. */
+export function OrderList({ mode, orders }: { mode: Mode; orders: Order[] }) {
   const today = todayInIndia();
-  const inHand = orders.filter((o) => !hasLeft(o)).sort(byDue);
-  const sent = orders.filter(hasLeft).sort(byDue);
-  const blocked = inHand.filter((o) => missingPapers(o).length).length;
-  const late = inHand.filter((o) => isLate(o, today)).length;
-  const shown = (list: Order[]) => list.filter((o) => !stage || o.stage === stage);
-  const [first, ...rest] = shown(inHand);
-
+  const all = lanes(orders, mode);
+  const held = all.reduce((sum, lane) => sum + (lane.held ? lane.orders.length : 0), 0);
+  const late = orders.filter((o) => isLate(o, today)).length;
+  if (!orders.length) return <><h1 className="mb-4 text-2xl">No orders yet</h1><EmptyState text="Orders show here by stage, from confirmed to delivered." action="Add order" onAction={() => { window.location.hash = "new"; }} /></>;
   return (
     <>
-      <h1 className="text-2xl leading-tight lg:text-3xl">
-        {blocked ? `${blocked} ${blocked === 1 ? "order" : "orders"} can't leave yet` : inHand.length ? "Every order can leave" : "No orders to send"}
-      </h1>
-      <p className="mt-0.5 text-quiet">{blocked ? "Papers are missing. " : ""}{late ? `${late} ${late === 1 ? "order is" : "orders are"} late.` : "Nothing is late."}</p>
-
-      {orders.length === 0 ? <div className="mt-4"><EmptyState text="No orders yet." action="Add order" onAction={() => { window.location.hash = "new"; }} /></div> : (
-        <>
-          <div className="lg:hidden">
-            <StageLine
-              label="Show one stage"
-              steps={STAGES[mode].map((name) => ({ name, label: SHORT[name] ?? name, mark: orders.filter((o) => o.stage === name).length, on: stage === name }))}
-              onPick={(name) => setStage(stage === name ? "" : name)}
-            />
-            {stage && (
-              <p className="mt-1 flex items-center justify-between gap-3">
-                <strong className="font-bold">{stage}</strong>
-                <button type="button" className="min-h-11 font-semibold underline underline-offset-4" onClick={() => setStage("")}>Show all orders</button>
-              </p>
-            )}
-            {stage && !first && !shown(sent).length && <p className="mt-2 text-quiet">No orders at this stage.</p>}
-            {first && (
-              <section aria-label="Next order" className="card mt-3">
-                <OrderLink order={first} today={today} />
-                <div className="border-t border-line px-3 pt-2 pb-3">
-                  {missingPapers(first).length > 0 && <h2 className="font-bold">Needed before it leaves</h2>}
-                  <ul>
-                    {missingPapers(first).map((name) => (
-                      <li key={name}><PaperTick label={name} tick={() => save(withPaper(first, name, "Ready"), `${name} is ready`)} /></li>
-                    ))}
-                  </ul>
-                  {!missingPapers(first).length && <p className="font-semibold text-emerald-800">All papers ready</p>}
-                  <div className="mt-2"><MoveOn order={first} save={save} /></div>
-                </div>
-              </section>
-            )}
-            {rest.length > 0 && <ul className="mt-3 grid gap-2">{rest.map((o) => <li key={o.id} className="card"><OrderLink order={o} today={today} papers /></li>)}</ul>}
-            {shown(sent).length > 0 && (
-              <section className="mt-5">
-                <h2 className="font-bold">Already sent</h2>
-                <ul className="mt-2 grid gap-2">{shown(sent).map((o) => <li key={o.id} className="card"><OrderLink order={o} today={today} papers={missingPapers(o).length > 0} /></li>)}</ul>
-              </section>
-            )}
-          </div>
-
-          <div className="mt-6 grid auto-cols-fr grid-flow-col gap-3 max-lg:hidden">
-            {STAGES[mode].map((name) => {
-              const here = [...inHand, ...sent].filter((o) => o.stage === name);
-              return (
-                <section key={name} aria-labelledby={name} className="min-w-0 rounded-(--radius) bg-ink/6 p-2">
-                  <h2 id={name} className="flex items-baseline justify-between gap-2 px-1.5 pt-1 font-bold">{name}<span className="text-quiet">{here.length}</span></h2>
-                  <ul className="mt-2 grid min-h-72 content-start gap-2">
-                    {here.map((order) => (
-                      <li key={order.id}>
-                        <a href={`#order/${order.id}`} className="card block p-3 leading-tight hover:border-ink">
-                          <strong className="block font-bold break-words">{order.item}, {order.quantity}</strong>
-                          <span className="mt-1 block text-sm break-words text-quiet">{order.id} for {order.buyer}</span>
-                          <span className="mt-1 block text-sm"><DueDate order={order} today={today} /></span>
-                          <span className={`mt-2.5 block border-t border-line pt-2.5 text-sm font-semibold ${missingPapers(order).length ? "" : "text-emerald-800"}`}>{papersReady(order)}</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
-        </>
-      )}
+      <h1 className="text-2xl leading-tight lg:text-3xl">{held ? `${held} packed ${held === 1 ? "order is" : "orders are"} held up by papers` : "No packed order is held up"}</h1>
+      <p className="mt-0.5 text-quiet">{late ? `${late} ${late === 1 ? "order is" : "orders are"} past the due date.` : "Nothing is late."}</p>
+      <ol className="mt-4 grid items-start gap-3 md:grid-cols-2 lg:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
+        {all.map((lane, i) => {
+          const lit = lane.held && lane.orders.length > 0;
+          return (
+            <li key={lane.name} className={`overflow-hidden rounded-(--radius) border ${lit ? "border-brand bg-[#3b3212]" : "border-line bg-surface"}`}>
+              <h2 className={`flex items-center justify-between gap-3 px-3.5 py-2.5 font-bold ${lit ? "bg-[#574813]" : "bg-[#383838]"}`}>
+                <span>{i + 1}. {lane.name}</span>
+                <span className="flex items-center gap-1.5">{lit && <TriangleAlert aria-hidden className="size-5 text-brand" />}{lane.orders.length}<span className="sr-only"> orders</span></span>
+              </h2>
+              {lane.orders.length > 0 && (
+                <ul className={`divide-y border-t ${lit ? "divide-brand/40 border-brand" : "divide-line border-line"}`}>
+                  {lane.orders.map((o) => (
+                    <li key={o.id}>
+                      <a href={`#order/${o.id}`} className="flex items-start gap-2 p-3.5 hover:bg-white/5">
+                        <span className="min-w-0 flex-1">
+                          <strong className="block text-lg leading-tight font-bold break-words">{o.buyer}</strong>
+                          <span className="mt-0.5 block break-words text-quiet">{o.quantity} {o.item}</span>
+                          <span className="mt-2 flex flex-wrap gap-1.5"><Chip order={o} today={today} /><span className="chip text-quiet">{o.id}</span></span>
+                        </span>
+                        <ChevronRight aria-hidden className="mt-1 size-5 shrink-0 text-quiet" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </>
   );
 }
 
-function OrderLink({ order, today, papers = false }: { order: Order; today: string; papers?: boolean }) {
+function Chip({ order, today }: { order: Order; today: string }) {
+  const missing = missingPapers(order);
   return (
-    <a href={`#order/${order.id}`} className="flex items-center gap-2 rounded-(--radius) p-3 leading-tight hover:bg-canvas">
-      <span className="min-w-0 flex-1">
-        <strong className="block text-lg leading-tight font-bold break-words">{order.item}, {order.quantity}</strong>
-        <span className="mt-1 block text-sm break-words text-quiet">{order.id} for {order.buyer}</span>
-        <span className="mt-1 block text-sm"><strong className="font-bold">{order.stage}</strong>. <DueDate order={order} today={today} /></span>
-        {papers && <span className="mt-1 block text-sm">{papersReady(order)}</span>}
-      </span>
-      <ChevronRight aria-hidden className="size-5 shrink-0 text-quiet" />
-    </a>
+    <>
+      {order.stage === "Packed" && missing.length > 0 && <span className="chip whitespace-normal text-late">Missing {missing.join(", ").toLowerCase()}</span>}
+      {order.stage === "Packed" && !missing.length && <span className="chip text-good">All papers ready</span>}
+      <span className={`chip ${isLate(order, today) ? "text-late" : hasLeft(order) ? "text-quiet" : "text-ink"}`}>{isLate(order, today) ? `Late, was due ${formatDate(order.due)}` : `${hasLeft(order) ? "Was due" : "Due"} ${formatDate(order.due)}`}</span>
+    </>
   );
 }
 
@@ -120,9 +75,9 @@ export function Papers({ orders, save }: { orders: Order[]; save: Save }) {
       <p className="mt-0.5 text-quiet">{total ? "Tick a paper when it's ready. " : ""}Files aren&apos;t uploaded in this demo.</p>
       <div className="mt-4 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {names.map((name) => (
-          <section key={name} aria-label={name} className="card p-3">
-            <h2 className="font-bold">{name}</h2>
-            <ul className="mt-1 divide-y divide-line">
+          <section key={name} aria-label={name} className="card overflow-hidden">
+            <h2 className="bg-[#383838] px-3.5 py-2.5 font-bold">{name}</h2>
+            <ul className="divide-y divide-line px-3.5">
               {waiting.filter((o) => missingPapers(o).includes(name)).map((o) => (
                 <li key={o.id}>
                   <PaperTick

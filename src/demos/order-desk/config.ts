@@ -27,11 +27,8 @@ export function startingPapers(mode: Mode): { name: string; state: PaperState }[
 export const defaultConfig: Brand = {
   companyName: "Sample Industries",
   logoMark: "SI",
-  primaryColor: "#1d2224",
-  accentColor: "#ffc61a",
+  primaryColor: "#f5b800",
+  accentColor: "#f5b800",
   gstin: "19AAAAA0000A1Z5",
   whatsappNumber: "",
 };
-
-/** Shorter names, so that every stage fits on one line of a phone. */
-export const SHORT: Record<string, string> = { "In production": "Making", "Quality check": "Checking", Dispatched: "Sent" };

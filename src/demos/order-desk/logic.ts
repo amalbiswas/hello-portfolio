@@ -31,6 +31,21 @@ export function missingPapers(order: Order): string[] {
   return order.papers.filter((p) => p.state === "Needed").map((p) => p.name);
 }
 
+export type Lane = { name: string; stage: string; held: boolean; orders: Order[] };
+
+/** One lane for each stage, earliest due first. Packed orders split into those held up by papers and those that can leave. */
+export function lanes(orders: Order[], mode: Mode): Lane[] {
+  const sorted = orders.toSorted((a, b) => a.due.localeCompare(b.due));
+  return STAGES[mode].flatMap((stage) => {
+    const here = sorted.filter((o) => o.stage === stage);
+    if (stage !== "Packed") return { name: stage, stage, held: false, orders: here };
+    return [
+      { name: "Packed, papers pending", stage, held: true, orders: here.filter((o) => missingPapers(o).length) },
+      { name: "Ready to dispatch", stage, held: false, orders: here.filter((o) => !missingPapers(o).length) },
+    ];
+  });
+}
+
 export function withPaper(order: Order, name: string, state: PaperState): Order {
   return { ...order, papers: order.papers.map((p) => (p.name === name ? { ...p, state } : p)) };
 }

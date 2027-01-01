@@ -1,12 +1,24 @@
-/* A clinic's appointment book: teal, white and rounder than the rest. */
+/* A clean clinic: white on mint, soft corners, and a house with a cross for a badge. */
 [data-trade="clinic-desk"] {
   --body-font: var(--font-nunito);
-  --ink: #0c3b40;
-  --quiet: #43666a;
-  --canvas: #f2f8f8;
-  --line: #d8e8e8;
-  --edge: #7fa3a3;
+  --ink: #10322f;
+  --quiet: #47635f;
+  --canvas: #e9f6f3;
+  --line: #d3e7e2;
+  --edge: #7fa69e;
   --late: #b42348;
-  --radius: 1rem;
-  --control-radius: 0.75rem;
+  --good: #0b6b4c;
+  --warn: #8a4b0a;
+  --radius: 0.875rem;
+  --control-radius: 0.625rem;
+
+  .wordmark::before {
+    content: "";
+    display: inline-block;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: 0.5rem;
+    vertical-align: -0.35rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231fa58a' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M2 11 12 2l10 9M4 9.5V22h16V9.5'/%3E%3Cpath d='M12 10v8M8 14h8' stroke-width='3.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
 }

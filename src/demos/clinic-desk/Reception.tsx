@@ -8,8 +8,8 @@ import { Modal } from "@/shared/ui/kit";
 import { indianMobile, whatsappLink } from "@/shared/whatsapp";
 import { VisitForm } from "./Booking";
 import { SERVICES, SLOTS } from "./config";
-import { callIn, isFree, previousStatus, reminder, slotState, type Status, type Visit } from "./logic";
-import { DaySheet } from "./parts";
+import { callIn, isFree, previousStatus, reminder, slotState, token, type Status, type Visit } from "./logic";
+import { DaySheet, StatusChip } from "./parts";
 
 type Save = (changed: Visit[], message: string) => void;
 
@@ -19,7 +19,7 @@ const dayName = (iso: string, today: string) => (iso === today ? "Today" : iso =
 export function Reception({ visits, clinic, tab, save, remind, add, pay, showToast }: {
   visits: Visit[];
   clinic: string;
-  /** "#queue", "#times" or "#reminders" */
+  /** "#times", "#reminders", or anything else for the queue */
   tab: string;
   save: Save;
   remind: (visit: Visit) => void;
@@ -88,16 +88,13 @@ export function Reception({ visits, clinic, tab, save, remind, add, pay, showToa
     const left = tomorrow.filter((v) => !v.reminded).length;
     const missed = visits.filter((v) => v.date === today && v.status === "No-show");
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-5xl">
         <h1 className="text-2xl">{left ? `${left} ${left === 1 ? "patient" : "patients"} to remind` : tomorrow.length ? "Everyone has a reminder" : "No one to remind"}</h1>
         <p className="text-quiet">For tomorrow, {weekday(addDays(today, 1))}</p>
         {tomorrow.length > 0 && (
           <ul className="mt-4 grid gap-2">
             {tomorrow.map((visit) => (
-              <li key={visit.id} className="card flex items-center">
-                <Summary visit={visit} open={() => setOpenId(visit.id)} />
-                <Remind visit={visit} clinic={clinic} done={() => remind(visit)} className="mr-3" />
-              </li>
+              <Row key={visit.id} visit={visit} open={() => setOpenId(visit.id)}><Remind visit={visit} clinic={clinic} done={() => remind(visit)} className="" /></Row>
             ))}
           </ul>
         )}
@@ -107,110 +104,83 @@ export function Reception({ visits, clinic, tab, save, remind, add, pay, showToa
     );
   }
 
+  const days = (
+    <div className="flex items-center gap-2">
+      <button type="button" aria-label="Previous day" className="btn btn-outline px-3" onClick={() => setDate(addDays(date, -1))}><ChevronLeft aria-hidden className="size-5" /></button>
+      <p className="flex-1 text-center leading-tight"><strong className="block text-lg font-extrabold">{dayName(date, today)}</strong><span className="text-sm text-quiet">{formatDate(date)}</span></p>
+      <button type="button" aria-label="Next day" className="btn btn-outline px-3" onClick={() => setDate(addDays(date, 1))}><ChevronRight aria-hidden className="size-5" /></button>
+    </div>
+  );
+  const figures = [["Expected", later.length], ["Waiting", waiting.length], ["Done", having("Completed").length]];
+
   return (
-    <>
-      <div className="mx-auto mb-4 flex max-w-xl items-center gap-2">
-        <button type="button" aria-label="Previous day" className="btn btn-outline px-3" onClick={() => setDate(addDays(date, -1))}><ChevronLeft aria-hidden className="size-5" /></button>
-        <div className="flex-1 text-center leading-tight">
-          <h1 className="text-xl">{dayName(date, today)}</h1>
-          <p className="text-sm text-quiet">{weekday(date)}, {formatDate(date)}</p>
+    <div className="grid items-start gap-5 lg:-mt-7 lg:-ml-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
+      <aside aria-label="Queue status" className="lg:sticky lg:top-14 lg:min-h-[calc(100dvh-3.5rem)] lg:border-r lg:border-line lg:bg-surface lg:p-6">
+        {days}
+        <dl className="mt-4 grid grid-cols-3 gap-2 text-center lg:grid-cols-1 lg:gap-0 lg:text-left">
+          {figures.map(([name, number]) => <div key={name} className="rounded-(--control-radius) bg-surface py-2 max-lg:flex max-lg:flex-col-reverse lg:flex lg:items-center lg:justify-between lg:rounded-none lg:border-b lg:border-line lg:py-3"><dt className="text-quiet">{name}</dt><dd className="text-2xl leading-tight font-extrabold">{number}</dd></div>)}
+        </dl>
+        {received > 0 && <p className="mt-4 rounded-(--control-radius) bg-[#dcf4ee] p-3 max-lg:hidden"><strong className="block text-xl font-extrabold">{inr(received)}</strong>received for this day&apos;s visits</p>}
+      </aside>
+
+      <div className="min-w-0 lg:pt-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl lg:text-3xl">{tab === "#times" ? "Times" : "Queue"}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            {free && <button type="button" className="btn btn-outline" onClick={() => setBookTime(free)}><Plus aria-hidden className="size-4" />Book {formatTime(free)}</button>}
+            {tab !== "#times" && main && <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base lg:-mt-3 lg:min-h-11" onClick={main.act}><ArrowRight aria-hidden className="size-5 shrink-0" />{main.text}</button></MainAction>}
+          </div>
         </div>
-        <button type="button" aria-label="Next day" className="btn btn-outline px-3" onClick={() => setDate(addDays(date, 1))}><ChevronRight aria-hidden className="size-5" /></button>
-      </div>
-
-      <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
-        <section aria-label="Queue" className={tab === "#times" ? "max-lg:hidden" : ""}>
-          {inside.map((visit) => (
-            <button key={visit.id} type="button" onClick={() => setOpenId(visit.id)} className="block w-full rounded-(--radius) bg-brand p-4 text-left text-on-brand hover:brightness-95">
-              <span className="block font-semibold">With the dentist now</span>
-              <span className="display block text-3xl leading-tight break-words">{visit.name}</span>
-              <span className="block">{visit.service}, {formatTime(visit.time)}</span>
-              <span className="mt-2 flex items-center gap-1.5 font-bold">
-                {visit.paid ? <Check aria-hidden className="size-4" /> : <IndianRupee aria-hidden className="size-4" />}{visit.paid ? "Paid" : `${inr(visit.fee)} due`}
-              </span>
-            </button>
-          ))}
-          {date === today && !inside.length && <p className="rounded-(--radius) border-2 border-dashed border-edge p-4 font-semibold text-quiet">No one is with the dentist</p>}
-
-          {main && <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base lg:bg-ink lg:text-white" onClick={main.act}><ArrowRight aria-hidden className="size-5 shrink-0" />{main.text}</button></MainAction>}
-
-          {waiting.length > 0 && <Group title={`Waiting, ${waiting.length}`}>{waiting.map(row)}</Group>}
-          {unpaid.length > 0 && (
-            <Group title="Finished, still to pay">
-              {unpaid.map((visit) => (
-                <Row key={visit.id} visit={visit} open={() => setOpenId(visit.id)}>
-                  <button type="button" className="btn btn-outline mr-3 px-3" aria-label={`Collect ${inr(visit.fee)} from ${visit.name}`} onClick={() => pay(visit.id)}>Collect</button>
-                </Row>
-              ))}
-            </Group>
-          )}
-          {later.length > 0 && (
-            <Group title={date === today ? "Later today" : "Booked"}>
-              {later.map((visit) => (
-                <Row key={visit.id} visit={visit} open={() => setOpenId(visit.id)}>
-                  {date === today && <button type="button" className="btn btn-outline mr-3 px-3" aria-label={`Arrived: ${visit.name}`} onClick={() => arrive(visit)}>Arrived</button>}
-                </Row>
-              ))}
-            </Group>
-          )}
-          {!day.length && <p className="mt-6 text-center text-quiet">No visits on this day.</p>}
-          {free && (
-            <button type="button" className="mt-3 flex min-h-14 w-full items-center gap-3 rounded-(--radius) border border-dashed border-edge px-4 text-left hover:border-ink" onClick={() => setBookTime(free)}>
-              <Plus aria-hidden className="size-5 text-brand" /><span className="flex-1">Next free time, <strong>{formatTime(free)}</strong></span><span className="font-bold text-brand underline underline-offset-4">Book</span>
-            </button>
-          )}
-          {closed.length > 0 && (
-            <details className="mt-3">
-              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-quiet underline underline-offset-4">Finished and missed, {closed.length}</summary>
-              <ul className="mt-1 grid gap-2">{closed.map(row)}</ul>
-            </details>
-          )}
-          {received > 0 && <p className="mt-3 text-quiet">{inr(received)} received for this day&apos;s visits.</p>}
-        </section>
-
-        <section aria-label="Times" className={tab === "#times" ? "" : "max-lg:hidden"}>
-          <DaySheet
-            state={(time) => slotState(visits, date, time, today, now)}
-            onPick={(time, visit) => (visit ? setOpenId(visit.id) : setBookTime(time))}
-          />
-        </section>
+        {tab === "#times" ? <div className="card mt-4 p-4 lg:p-6"><DaySheet state={(time) => slotState(visits, date, time, today, now)} onPick={(time, visit) => (visit ? setOpenId(visit.id) : setBookTime(time))} /></div> : (
+          <>
+            {date === today && <Group title="With the dentist">{inside.length ? inside.map(row) : <li className="rounded-(--radius) border-2 border-dashed border-edge p-4 text-quiet">No one is with the dentist</li>}</Group>}
+            {waiting.length > 0 && <Group title={`Waiting, ${waiting.length}`}>{waiting.map((visit, i) => <Row key={visit.id} visit={visit} next={!i} open={() => setOpenId(visit.id)} />)}</Group>}
+            {later.length > 0 && (
+              <Group title={date === today ? "Expected later" : "Booked"}>
+                {later.map((visit) => <Row key={visit.id} visit={visit} open={() => setOpenId(visit.id)}>{date === today && <button type="button" className="btn btn-outline px-3" aria-label={`Check in ${visit.name}`} onClick={() => arrive(visit)}>Check in</button>}</Row>)}
+              </Group>
+            )}
+            {unpaid.length > 0 && <Group title="Finished, still to pay">{unpaid.map((visit) => <Row key={visit.id} visit={visit} open={() => setOpenId(visit.id)}><button type="button" className="btn btn-outline px-3" aria-label={`Collect ${inr(visit.fee)} from ${visit.name}`} onClick={() => pay(visit.id)}>Collect</button></Row>)}</Group>}
+            {closed.length > 0 && <Group title="Finished and missed">{closed.map(row)}</Group>}
+            {!day.length && <p className="mt-6 text-center text-quiet">No visits on this day.</p>}
+          </>
+        )}
       </div>
       {sheets}
-    </>
+    </div>
   );
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-5">
-      <h2 className="font-bold">{title}</h2>
+      <h2 className="font-bold text-quiet">{title}</h2>
       <ul className="mt-2 grid gap-2">{children}</ul>
     </section>
   );
 }
 
-/** Everything about a visit in one tappable strip. */
-function Summary({ visit, open }: { visit: Visit; open: () => void }) {
+/** One line of the queue: token, patient, time, treatment and where they are now. */
+function Row({ visit, next = false, open, children }: { visit: Visit; next?: boolean; open: () => void; children?: ReactNode }) {
   return (
-    <button type="button" onClick={open} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-(--radius) px-3 py-2 text-left hover:bg-canvas">
-      <span className="w-19 shrink-0 font-extrabold whitespace-nowrap">{formatTime(visit.time)}</span>
-      <span className="min-w-0 flex-1 leading-tight">
-        <strong className="block font-bold break-words">{visit.name}</strong>
-        <span className="block text-sm text-quiet">{visit.service}</span>
-        {visit.status === "No-show" ? <span className="block text-sm font-bold text-late">Didn&apos;t come</span> : <Money visit={visit} />}
-      </span>
-    </button>
+    <li className={`flex items-center gap-2 rounded-(--radius) border pr-3 ${next ? "border-brand bg-[#dcf4ee]" : "border-line bg-surface"}`}>
+      <button type="button" onClick={open} className="grid min-h-16 min-w-0 flex-1 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-(--radius) py-2.5 pl-4 text-left leading-tight hover:underline lg:grid-cols-[4rem_1.2fr_6rem_1.3fr_1fr_9.5rem]">
+        <strong className="font-extrabold whitespace-nowrap text-brand">{token(visit.time)}</strong>
+        <strong className="min-w-0 font-bold break-words">{visit.name}<span className="block text-sm font-normal text-quiet lg:hidden">{formatTime(visit.time)}, {visit.service}</span></strong>
+        <span className="whitespace-nowrap max-lg:hidden">{formatTime(visit.time)}</span>
+        <span className="max-lg:hidden">{visit.service}</span>
+        <span className="max-lg:hidden">{visit.status !== "No-show" && <Money visit={visit} />}</span>
+        <span className={`justify-self-end ${children ? "max-lg:hidden" : ""}`}><StatusChip status={visit.status} /></span>
+      </button>
+      {children}
+    </li>
   );
-}
-
-function Row({ visit, open, children }: { visit: Visit; open: () => void; children?: ReactNode }) {
-  return <li className="card flex items-center"><Summary visit={visit} open={open} />{children || <ChevronRight aria-hidden className="mr-3 size-5 shrink-0 text-quiet" />}</li>;
 }
 
 function Money({ visit }: { visit: Visit }) {
   return visit.paid
-    ? <span className="flex items-center gap-1 text-sm font-bold text-emerald-800"><Check aria-hidden className="size-4" />Paid</span>
-    : <span className="block text-sm font-bold text-amber-800">{inr(visit.fee)} due</span>;
+    ? <span className="flex items-center gap-1 text-sm font-bold text-good"><Check aria-hidden className="size-4" />Paid</span>
+    : <span className="block text-sm font-bold text-warn">{inr(visit.fee)} due</span>;
 }
 
 function Remind({ visit, clinic, done, className }: { visit: Visit; clinic: string; done: () => void; className: string }) {

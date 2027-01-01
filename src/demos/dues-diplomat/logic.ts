@@ -128,6 +128,13 @@ export function stateOf(bill: Bill, firm: Firm, today: string): State {
 export type Row = { bill: Bill; state: State };
 export const rowsOf = (desk: Desk, today: string): Row[] => desk.bills.map((bill) => ({ bill, state: stateOf(bill, desk.firm, today) }));
 
+/** What is late, split by how long it has been late. */
+export function ageing(rows: Row[]) {
+  const late = rows.filter(({ state }) => state.late > 0 && state.owed > 0);
+  const sum = (from: number, to: number) => inPaise(late.reduce((total, { state }) => total + (state.late >= from && state.late <= to ? state.owed : 0), 0));
+  return { total: sum(1, Infinity), split: [["Over 30 days", sum(31, Infinity)], ["16 to 30 days", sum(16, 30)], ["Up to 15 days", sum(1, 15)]] as const };
+}
+
 /** `act` needs the owner today: broken promises first, then the most days late, then the largest amount. `wait` is with the buyer. */
 export function todayList(desk: Desk, today: string): { act: Row[]; wait: Row[] } {
   const rows = rowsOf(desk, today).filter(({ state }) => state.kind !== "settled" && state.kind !== "early");

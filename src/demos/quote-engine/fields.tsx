@@ -10,9 +10,6 @@ import { amount, isGstin, type Item, type Quote } from "./logic";
 import { PartDrawing } from "./parts";
 
 export type Change = (part: Partial<Quote>) => void;
-/** `id` goes on the first field, so a tap on the paper can find it. */
-type Shared = { id?: string };
-
 function Field({ label, error, wide, ...input }: { label: string; error?: string; wide?: boolean } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className={`label ${wide ? "col-span-full" : ""}`}>
@@ -23,10 +20,10 @@ function Field({ label, error, wide, ...input }: { label: string; error?: string
   );
 }
 
-export function CustomerFields({ quote, change, id }: Shared & { quote: Quote; change: Change }) {
+export function CustomerFields({ quote, change }: { quote: Quote; change: Change }) {
   return (
     <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
-      <Field id={id} label="Company name" value={quote.company} onChange={(e) => change({ company: e.target.value })} />
+      <Field label="Company name" value={quote.company} onChange={(e) => change({ company: e.target.value })} />
       <Field label="Contact person" value={quote.client} onChange={(e) => change({ client: e.target.value })} />
       <Field
         label="WhatsApp number (+91)" type="tel" inputMode="tel" placeholder="Leave blank to choose later" value={quote.phone}
@@ -42,17 +39,17 @@ export function CustomerFields({ quote, change, id }: Shared & { quote: Quote; c
   );
 }
 
-export function ItemFields({ item, change, remove, id }: Shared & { item: Item; change: (part: Partial<Item>) => void; remove: () => void }) {
+export function ItemFields({ item, change, remove }: { item: Item; change: (part: Partial<Item>) => void; remove: () => void }) {
   return (
     <>
       {item.check && (
-        <div className="mb-3 rounded-(--control-radius) border border-amber-600 bg-amber-50 p-3">
-          <p className="flex gap-2 text-sm"><TriangleAlert aria-hidden className="size-5 shrink-0 text-amber-700" /><span><strong>Please check.</strong> {item.check}</span></p>
+        <div className="mb-3 rounded-(--control-radius) border border-warn bg-warn/10 p-3">
+          <p className="flex gap-2 text-sm"><TriangleAlert aria-hidden className="size-5 shrink-0 text-warn" /><span><strong>Please check.</strong> {item.check}</span></p>
           <button type="button" className="btn btn-outline mt-2 w-full" disabled={!amount(item)} onClick={() => change({ check: "" })}><Check aria-hidden className="size-4" />It is right</button>
         </div>
       )}
       <div className="grid grid-cols-2 gap-3">
-        <Field wide id={id} label="Description" value={item.description} onChange={(e) => change({ description: e.target.value })} />
+        <Field wide label="Description" value={item.description} onChange={(e) => change({ description: e.target.value })} />
         <Field label="Quantity" type="number" min="0" step="any" inputMode="decimal" value={item.qty} onChange={(e) => change({ qty: e.target.value })} />
         <label className="label">
           Unit
@@ -69,7 +66,7 @@ export function ItemFields({ item, change, remove, id }: Shared & { item: Item; 
   );
 }
 
-export function TermsFields({ quote, change, id }: Shared & { quote: Quote; change: Change }) {
+export function TermsFields({ quote, change }: { quote: Quote; change: Change }) {
   return (
     <>
       <Segmented
@@ -78,20 +75,20 @@ export function TermsFields({ quote, change, id }: Shared & { quote: Quote; chan
       />
       <p className="mt-2 text-sm text-quiet">{quote.interState ? "18% IGST" : "9% CGST and 9% SGST"}</p>
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <Field id={id} label="Delivery time" value={quote.delivery} onChange={(e) => change({ delivery: e.target.value })} />
+        <Field label="Delivery time" value={quote.delivery} onChange={(e) => change({ delivery: e.target.value })} />
         <Field label="Valid for (days)" type="number" min="1" max="365" inputMode="numeric" value={quote.validDays} onChange={(e) => change({ validDays: e.target.value })} />
       </div>
     </>
   );
 }
 
-export function AddItem({ add, id }: Shared & { add: (item: Omit<Item, "id">) => void }) {
+export function AddItem({ add }: { add: (item: Omit<Item, "id">) => void }) {
   return (
     <>
       <div role="group" aria-label="Your regular parts" className="grid grid-cols-2 gap-2">
-        {PRESETS.map((preset, i) => (
+        {PRESETS.map((preset) => (
           <button
-            key={preset.description} id={i ? undefined : id} type="button" onClick={() => add(preset)}
+            key={preset.description} type="button" onClick={() => add(preset)}
             className="grid min-w-0 content-between overflow-hidden rounded-(--control-radius) border border-line text-left text-sm font-semibold hover:border-brand"
           >
             <PartDrawing name={preset.description} className="drawing h-20 w-full p-2" />

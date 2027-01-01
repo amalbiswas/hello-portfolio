@@ -39,12 +39,12 @@ export function CustomerPage({ visit, visits, trade, company, save, showToast }:
   }
 
   return (
-    <div className="mx-auto max-w-lg">
+    <div data-blush className="mx-auto max-w-lg">
       <h1 className="text-2xl leading-tight break-words lg:text-3xl">Hello {visit.customer}</h1>
       <p className="mt-0.5 text-quiet">Your {word}s with {company}</p>
 
       {coming.length > 0 && (
-        <section aria-label={`Next ${word}`} className="mt-4 rounded-(--radius) bg-(--masthead) p-5 text-white">
+        <section aria-label={`Next ${word}`} className="mt-4 rounded-(--radius) bg-brand p-5 text-white">
           <p className="flex items-center gap-2 font-semibold text-white/85"><CalendarCheck2 aria-hidden className="size-5" />Your next {word}</p>
           <p className="display mt-2 text-3xl leading-tight">{formatDate(coming[0].date)}, {clock(coming[0].hour)}</p>
           <p className="mt-1">{coming[0].service} at {coming[0].area}</p>

@@ -1,12 +1,32 @@
-/* Graphite on light grey. Yellow marks only the stage being looked at. */
+/* A loading dock at night: near-black, safety yellow, and hazard tape along the top. */
 [data-trade="order-desk"] {
+  color-scheme: dark;
   --body-font: var(--font-archivo);
   --display-weight: 750;
-  --ink: #1d2224;
-  --quiet: #50595d;
-  --canvas: #f3f4f3;
-  --line: #dcdfdd;
-  --edge: #879196;
+  --on-brand: #1a1a1a;
+  --ink: #f4f4f2;
+  --quiet: #b3b3ae;
+  --canvas: #1b1b1b;
+  --surface: #292929;
+  --line: #464644;
+  --edge: #8a8a85;
+  --late: #ff9a8f;
+  --good: #6fd685;
+  --warn: #f5b800;
+  --bar: #242424;
   --radius: 0.5rem;
-  --control-radius: 0.375rem;
+  --control-radius: 0.3rem;
+
+  .wordmark {
+    color: var(--brand-primary);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-stretch: 85%;
+  }
+  header::before {
+    content: "";
+    display: block;
+    height: 0.625rem;
+    background: repeating-linear-gradient(-55deg, #f5b800 0 0.75rem, #1b1b1b 0.75rem 1.5rem);
+  }
 }

@@ -32,7 +32,7 @@ export function Picture({ place, className }: { place: Pick<Place, "id" | "kind"
 }
 
 export function SampleLabel({ photo }: { photo: string }) {
-  return isSamplePicture(photo) && <span className="absolute top-2 left-2 rounded-md bg-ink/85 px-2 py-0.5 text-xs font-semibold text-white">{SAMPLE_LABEL}</span>;
+  return isSamplePicture(photo) && <span className="absolute bottom-2 left-2 rounded-md bg-ink/85 px-2 py-0.5 text-xs font-semibold text-white">{SAMPLE_LABEL}</span>;
 }
 
 /** A tick for each need the place meets, and a cross for each it misses. */
@@ -40,7 +40,7 @@ export function Ticks({ cells }: { cells: Cell[] }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
       {cells.map(({ label, ok }) => (
-        <li key={label} className={`flex items-center gap-1 rounded-md py-1 pr-2 pl-1.5 text-sm leading-tight font-semibold ${ok ? "bg-brand/12 text-[#1d4f20]" : "border border-late/50 text-late"}`}>
+        <li key={label} className={`flex items-center gap-1 rounded-md py-1 pr-2 pl-1.5 text-sm leading-tight font-semibold ${ok ? "bg-brand/10 text-good" : "border border-late/50 text-late"}`}>
           {ok ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} /> : <X aria-hidden className="size-4 shrink-0" strokeWidth={3} />}
           <span className="sr-only">{ok ? "Yes: " : "No: "}</span><span className="min-w-0 break-words">{label}</span>
         </li>
@@ -49,8 +49,13 @@ export function Ticks({ cells }: { cells: Cell[] }) {
   );
 }
 
+/** On the photo: how much of the customer's list this place meets. */
+export function Fit({ ticks, of }: { ticks: number; of: number }) {
+  return <strong className={`absolute top-3 right-3 flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold shadow-md ${ticks === of ? "bg-brand text-white" : "bg-white text-ink"}`}>{ticks === of && <Check aria-hidden className="size-4" strokeWidth={3} />}{ticks === of ? "Fits everything" : `Fits ${ticks} of ${of}`}</strong>;
+}
+
 export function AnswerPill({ answer }: { answer: Answer }) {
-  return <span className={`pill ${answer === "Liked" ? "bg-lime-100 text-lime-950" : "bg-red-100 text-red-900"}`}>{answer === "Liked" ? "Liked it" : answer}</span>;
+  return <span className={`chip ${answer === "Liked" ? "text-good" : "text-late"}`}>{answer === "Liked" ? "Liked it" : answer}</span>;
 }
 
 /** Buttons for choosing any number of things. */

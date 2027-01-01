@@ -6,6 +6,7 @@ import { inr } from "@/shared/format";
 import { EmptyState, Modal } from "@/shared/ui/kit";
 import { QrCode } from "@/shared/ui/UpiModal";
 import { GROUPS, GST, MAX_ITEMS, MAX_NAME, MAX_PRICE, MAX_TABLES, type defaultConfig } from "./config";
+import { Dish } from "./food";
 import { billNo, billsToday, shareOpen, stateOf, totalOf, type Bill, type Cafe, type Item } from "./logic";
 import { clock, PaidBill } from "./parts";
 import { closeCafe, openCafe } from "./shared";
@@ -32,7 +33,7 @@ export function Menu({ cafe, showToast }: Omit<Props, "config">) {
               {items.map((item) => (
                 <li key={item.id} className="flex items-center gap-2 py-1.5">
                   <button type="button" className="group flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Change ${item.name}, ${inr(item.price)}`} onClick={() => setEditing(item)}>
-                    <span className="min-w-0 flex-1 font-semibold break-words group-hover:underline">{item.name}<span className="block font-normal text-quiet">{inr(item.price)}</span></span><Pencil aria-hidden className="size-4 shrink-0 text-quiet" />
+                    <Dish name={item.name} className="size-14 shrink-0 rounded-(--control-radius)" /><span className="min-w-0 flex-1 font-semibold break-words group-hover:underline">{item.name}<span className="block font-normal text-quiet">{inr(item.price)}</span></span><Pencil aria-hidden className="size-4 shrink-0 text-quiet" />
                   </button>
                   <button type="button" aria-pressed={item.soldOut} className="btn btn-outline shrink-0 px-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white" aria-label={`${item.name} is sold out today`} onClick={() => change(cafe.menu.map((i) => (i.id === item.id ? { ...i, soldOut: !i.soldOut } : i)))}>Sold out</button>
                 </li>

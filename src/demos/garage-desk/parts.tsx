@@ -2,35 +2,30 @@ import { CORNERS } from "./config";
 import { bill, STAGES, type Damage, type Stage } from "./logic";
 import { inr } from "@/shared/format";
 
-const DAMAGE_RED = "#c81e1e";
-const PAINTS = ["#9ca3af", "#3b74c4", "#e8eaed", "#b8372f", "#5b6b78", "#d9a514"];
-const SPOTS = [[34, 34], [86, 34], [34, 206], [86, 206]];
+/** One colour for each kind of damage, used on the drawing and in every list. */
+export const HUES: Record<Damage, string> = { None: "", Scratch: "#f59a3c", Dent: "#ef5a4f", Crack: "#e879b9" };
+const PANELS = ["M110 62c2-26 14-40 40-42v34l-28 12z", "M190 62c-2-26-14-40-40-42v34l28 12z", "M110 212c2 24 14 36 40 38v-30l-28-12z", "M190 212c-2 24-14 36-40 38v-30l28-12z"];
 
-/** The car from above, front at the top, with S, D or C on each scratched, dented or cracked corner. */
-export function CarMap({ damage, paint = 0, className }: { damage: Damage[]; paint?: number; className: string }) {
+/** A line drawing of the car from above, front at the top, with each damaged corner filled in. */
+export function CarMap({ damage, sides = false, className }: { damage: Damage[]; sides?: boolean; className: string }) {
   const found = damage.map((d, i) => (d === "None" ? "" : `${CORNERS[i]}: ${d.toLowerCase()}`)).filter(Boolean).join(", ");
+  const side = <><path d="M8 46c0-10 8-14 24-17L60 12c10-5 62-5 78 2l26 15c18 2 26 7 26 17v8H8z" /><path d="M46 29l18-13h34v13zM104 16h28l20 13h-48zM100 29v25" /><circle cx="42" cy="54" r="14" /><circle cx="156" cy="54" r="14" /><circle cx="42" cy="54" r="7" /><circle cx="156" cy="54" r="7" /></>;
   return (
-    <svg role="img" aria-label={found || "No damage marked"} viewBox="0 0 120 240" className={className}>
-      <path d="M12 52h10v36H12zM98 52h10v36H98zM12 154h10v36H12zM98 154h10v36H98z" fill="#111827" />
-      <path d="M20 46c0-26 16-36 40-36s40 10 40 36v148c0 26-16 36-40 36s-40-10-40-36z" fill={PAINTS[paint % PAINTS.length]} stroke="#111827" strokeWidth="1.5" />
-      <path d="M30 78c8-12 52-12 60 0l-7 24H37zM37 172h46l6 20c-10 9-48 9-58 0z" fill="#1f2937" />
-      <path d="M37 106h46v62H37z" fill="#fff" fillOpacity="0.28" /><path d="M28 86l6 20v56l-6 18zM92 86l-6 20v56l6 18z" fill="#374151" />
-      <path d="M27 26l14-9v8l-12 9zM93 26l-14-9v8l12 9z" fill="#fef3c7" /><path d="M26 212l12 9v-7l-11-9zM94 212l-12 9v-7l11-9z" fill="#dc2626" />
-      {damage.map((d, i) => d !== "None" && (
-        <g key={i} transform={`translate(${SPOTS[i][0]} ${SPOTS[i][1]})`}>
-          <circle r="16" fill={DAMAGE_RED} stroke="#fff" strokeWidth="3" /><text y="7" textAnchor="middle" fontSize="20" fontWeight="800" fill="#fff">{d[0]}</text>
-        </g>
-      ))}
+    <svg role="img" aria-label={found || "No damage marked"} viewBox={sides ? "0 0 300 270" : "98 10 104 250"} className={className} fill="#242c34" stroke="#93a4b0" strokeWidth="1.5" strokeLinejoin="round">
+      {sides && <><g transform="translate(78 35) rotate(90)">{side}</g><g transform="translate(222 235) rotate(-90)">{side}</g></>}
+      <path d="M110 62c0-30 16-42 40-42s40 12 40 42v148c0 30-16 42-40 42s-40-12-40-42z" />
+      <path d="M120 100c12-14 48-14 60 0l-8 24h-44zM127 186h46l7 22c-12 10-48 10-60 0zM127 130h46v50h-46zM117 106l7 22v54l-7 18zM183 106l-7 22v54l7 18zM122 66c14-8 42-8 56 0M110 104l-10 4 2 8 8-2M190 104l10 4-2 8-8-2" fill="#1a2026" />
+      {damage.map((d, i) => d !== "None" && <path key={i} d={PANELS[i]} fill={HUES[d]} fillOpacity="0.75" stroke={HUES[d]} strokeWidth="2.5" />)}
     </svg>
   );
 }
 
-/** The damage in words, with the same letters as the drawing. */
+/** The damage in words, with the same colours as the drawing. */
 export function DamageList({ damage }: { damage: Damage[] }) {
   if (damage.every((d) => d === "None")) return <p className="text-quiet">No damage marked.</p>;
   return (
     <ul className="grid gap-1.5">
-      {damage.map((d, i) => d !== "None" && <li key={i} className="flex items-center gap-2"><span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white" style={{ background: DAMAGE_RED }}>{d[0]}</span>{d}, {CORNERS[i].toLowerCase()}</li>)}
+      {damage.map((d, i) => d !== "None" && <li key={i} className="flex items-center gap-2"><span aria-hidden className="size-3.5 shrink-0 rounded-xs" style={{ background: HUES[d] }} />{d}, {CORNERS[i].toLowerCase()}</li>)}
     </ul>
   );
 }

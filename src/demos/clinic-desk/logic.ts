@@ -1,5 +1,5 @@
 import { addDays, formatDate, formatTime } from "../../shared/format.ts";
-import { SERVICES } from "./config.ts";
+import { SERVICES, SLOTS } from "./config.ts";
 
 export const STATUSES = ["Booked", "Arrived", "With dentist", "Completed", "No-show"] as const;
 export type Status = (typeof STATUSES)[number];
@@ -7,6 +7,17 @@ export type Visit = {
   id: number; date: string; time: string; name: string; phone: string;
   service: string; fee: number; paid: boolean; status: Status; reminded?: boolean;
 };
+
+/** Each time of the day has its own number, so a token never changes. */
+export const token = (time: string) => `D-${String(Object.values(SLOTS).flat().indexOf(time) + 1).padStart(2, "0")}`;
+
+/** A calendar file for one visit, half an hour long, in Indian time. */
+export function calendarFile(visit: Visit, clinic: string): string {
+  const at = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, "");
+  const start = Date.parse(`${visit.date}T${visit.time}:00+05:30`);
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ClinicFullHouse demo//EN", "BEGIN:VEVENT", `UID:visit-${visit.id}-${visit.date}@clinicfullhouse.example`, `DTSTAMP:${at(start)}`, `DTSTART:${at(start)}`, `DTEND:${at(start + 1800000)}`, `SUMMARY:${visit.service} at ${clinic}`, "END:VEVENT", "END:VCALENDAR"];
+  return `data:text/calendar;charset=utf-8,${encodeURIComponent(lines.join("\r\n"))}`;
+}
 
 export function previousStatus(status: Status): Status | null {
   return status === "Booked" ? null : status === "Arrived" || status === "No-show" ? "Booked" : "Arrived";

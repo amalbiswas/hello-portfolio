@@ -21,7 +21,7 @@ export function Register({ classes }: { classes: { date: string; here: boolean }
   return (
     <ol className="mt-2 flex flex-wrap gap-1.5">
       {classes.map(({ date, here }) => (
-        <li key={date} title={formatDate(date)} className={`grid w-12 justify-items-center rounded-sm border py-1 text-xs ${here ? "border-line bg-emerald-50 text-emerald-900" : "border-red-300 bg-red-50 font-bold text-red-900"}`}>
+        <li key={date} title={formatDate(date)} className={`grid w-12 justify-items-center rounded-sm border py-1 text-xs ${here ? "border-good/40 bg-good/10 text-good" : "border-late/40 bg-late/10 font-bold text-late"}`}>
           <span aria-hidden className="text-base leading-tight font-bold">{here ? "✓" : "✕"}</span><span className="sr-only">{here ? "Present" : "Absent"} on </span>{formatDate(date).slice(0, 5)}
         </li>
       ))}

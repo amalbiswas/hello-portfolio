@@ -14,9 +14,9 @@ export function TradeIcon({ id, className = "size-6" }: { id: string; className?
 }
 
 export function StatusPill({ visit, today }: { visit: Visit; today: string }) {
-  if (visit.done) return <span className="pill bg-emerald-100 text-emerald-900">Done</span>;
-  if (visit.date < today) return <span className="pill bg-red-100 text-red-900">Missed</span>;
-  return <span className="pill bg-ink/10 text-ink">Booked</span>;
+  if (visit.done) return <span className="chip text-good">Done</span>;
+  if (visit.date < today) return <span className="chip text-late">Missed</span>;
+  return <span className="chip text-brand">Booked</span>;
 }
 
 /** The hours a customer or worker can still choose. */

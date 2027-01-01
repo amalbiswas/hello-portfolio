@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, ClipboardCheck, ExternalLink, FilePenLine, IndianRupee, MessageCircle, Pencil, Plus, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ChevronRight, ExternalLink, FilePenLine, IndianRupee, MessageCircle, Pencil, Plus, UserPlus, Users } from "lucide-react";
 import { Lexend } from "next/font/google";
 import { useState, type FormEvent } from "react";
 import { formatDate, formatTime, inr, timeInIndia, todayInIndia } from "@/shared/format";
@@ -12,7 +12,7 @@ import { indianMobile, whatsappLink } from "@/shared/whatsapp";
 import { defaultConfig, MAX_FEE, MAX_MARKS, WEEKDAYS } from "./config";
 import {
   absentMessage, addStudents, average, classesOf, classToMark, concernMessage, feeDue, feeMessage, inBatch, needsAttention, nextId, pay, progressNote, readStudents, reasons, removeStudent,
-  resultsOf, sampleSchool, saveAttendance, weekday, type Batch, type School, type Student, type Test,
+  resultsOf, sampleSchool, saveAttendance, weekday, weekOf, type Batch, type School, type Student, type Test,
 } from "./logic";
 import { ParentPage } from "./Parent";
 import { Reasons, Register, Results } from "./parts";
@@ -28,7 +28,7 @@ const store = createLocalStore<School>(
   parseAs<School>({
     batches: [{ id: "number", name: "string", days: ["number"], time: (v) => typeof v === "string" && /^\d\d:\d\d$/.test(v), fee: "number" }],
     students: [{ id: "number", name: "string", phone: "string", batchId: "number", fee: "number", paidUntil: isDay, spokenOn: (v) => v === "" || isDay(v) }],
-    sessions: [{ batchId: "number", date: isDay, present: ["number"], absent: ["number"] }],
+    sessions: [{ batchId: "number", date: isDay, present: ["number"], absent: ["number"], late: (v) => v === undefined || (Array.isArray(v) && v.every((id) => typeof id === "number")) }],
     tests: [{ id: "number", batchId: "number", name: "string", date: isDay, max: (v) => typeof v === "number" && v > 0, marks: [{ studentId: "number", score: "number" }] }],
     payments: [{ id: "number", studentId: "number", date: isDay, amount: "number" }],
   }),
@@ -41,7 +41,7 @@ type Toast = (text: string, undo?: () => void) => void;
 type Common = { school: School; config: Config; today: string; collect: (id: number) => void; showToast: Toast };
 
 const TABS = [
-  { hash: "", label: "Attendance", icon: ClipboardCheck },
+  { hash: "", label: "Timetable", icon: CalendarDays },
   { hash: "#parents", label: "Parents", icon: MessageCircle, phoneOnly: true },
   { hash: "#students", label: "Students", icon: Users },
   { hash: "#tests", label: "Tests", icon: FilePenLine },
@@ -49,7 +49,7 @@ const TABS = [
 
 export default function MyTuitionBatches({ config = defaultConfig }: { config?: Config }) {
   const school = store.use();
-  const [view, id] = useHash().slice(1).split("/");
+  const [view, id, day] = useHash().slice(1).split("/");
   const [toast, showToast] = useToast();
   const [payingId, setPayingId] = useState<number | null>(null);
   const today = todayInIndia();
@@ -66,6 +66,7 @@ export default function MyTuitionBatches({ config = defaultConfig }: { config?: 
 
   return (
     <AppShell
+      name="MyTuitionBatches"
       brand={config}
       trade="my-tuition-batches"
       fonts={lexend.variable}
@@ -78,12 +79,12 @@ export default function MyTuitionBatches({ config = defaultConfig }: { config?: 
         showToast("Sample data loaded");
       }}
     >
-      {forParent ? <ParentPage school={school} student={student} centre={config.companyName} today={today} />
+      {forParent ? <ParentPage school={school} student={student} centre={config.companyName} today={today} pay={() => setPayingId(student.id)} />
         : view === "student" && student ? <StudentPage key={student.id} student={student} {...common} />
         : tab === "#students" ? <Students {...common} />
         : test ? <MarksPage key={test.id} test={test} {...common} />
         : tab === "#tests" ? <Tests {...common} />
-        : <Today parents={tab === "#parents"} {...common} />}
+        : <Today shown={tab === "#parents" ? "parents" : view === "class" ? "class" : "board"} batchId={Number(id)} date={view === "class" && isDay(day) && day <= today ? day : today} {...common} />}
       {paying && (
         <UpiModal
           name={paying.name} phone={paying.phone} purpose="tuition fee" amount={feeDue(paying, today).amount} payee={config.companyName} upiId={config.upiId}
@@ -102,46 +103,58 @@ function WhatsApp({ text, phone, label, about, showToast, className = "" }: { te
   return <a className={`btn btn-whatsapp ${className}`} target="_blank" rel="noreferrer" aria-label={about && `${label} ${about}`} href={whatsappLink(text, indianMobile(phone))} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-4" />{label}</a>;
 }
 
-function Today({ school, config, today, collect, showToast, parents }: Common & { parents: boolean }) {
-  const [date, setDate] = useState(today);
-  const [batchId, setBatchId] = useState(() => classToMark(school, today, timeInIndia())?.id);
-  const batches = school.batches.toSorted((a, b) => Number(b.days.includes(weekday(date))) - Number(a.days.includes(weekday(date))) || a.time.localeCompare(b.time));
-  const batch = school.batches.find((b) => b.id === batchId) ?? batches[0];
+/** The week on a chalkboard, the chosen class in a notebook, and the parents to call. A phone shows one at a time. */
+function Today({ school, config, today, collect, showToast, shown, batchId, date }: Common & { shown: "board" | "class" | "parents"; batchId: number; date: string }) {
+  const now = timeInIndia();
+  const [day, setDay] = useState(date);
+  const classes = school.batches.filter((b) => b.days.includes(weekday(day))).toSorted((a, b) => a.time.localeCompare(b.time));
+  const batch = school.batches.find((b) => b.id === batchId) ?? classToMark(school, date, now);
   const list = needsAttention(school, today);
 
-  function turnTo(day: string) {
-    if (!day || day > today) return;
-    setDate(day);
-    setBatchId(classToMark(school, day, timeInIndia())?.id);
-  }
-
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)] lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_36rem]">
-      <section aria-labelledby="attendance" className={`min-w-0 ${parents ? "max-lg:hidden" : ""}`}>
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h1 id="attendance" className="text-xl leading-tight sm:text-2xl lg:text-3xl">Who is absent?</h1>
-          <input type="date" aria-label="Date" max={today} value={date} onChange={(e) => turnTo(e.target.value)} className="field mt-0! w-auto! px-2" />
+    <div className="grid grid-cols-1 items-start gap-x-8 gap-y-7 lg:grid-cols-[minmax(20rem,25rem)_minmax(0,1fr)]">
+      <section aria-labelledby="board" className={`board p-4 max-lg:-mx-4 max-lg:-my-4 max-lg:min-h-[calc(100dvh-7.5rem)] lg:rounded-2xl lg:border-8 lg:border-[#9c7a50] lg:p-5 ${shown === "board" ? "" : "max-lg:hidden"}`}>
+        <h1 id="board" className="text-center text-2xl leading-tight">{config.companyName}</h1>
+        <p className="text-center text-white/85">This week&apos;s classes</p>
+        <div role="group" aria-label="Day" className="mt-4 grid grid-cols-7 gap-1.5">
+          {weekOf(day).map((d) => <button key={d} type="button" aria-pressed={d === day} aria-label={`${WEEKDAYS[weekday(d)]}, ${formatDate(d)}`} onClick={() => setDay(d)} className="chalk min-h-13 min-w-0 text-sm leading-tight hover:bg-white/10 aria-pressed:bg-[#f4f6ee] aria-pressed:text-ink">{WEEKDAYS[weekday(d)]}<strong className="block text-base font-semibold">{Number(d.slice(8))}</strong></button>)}
         </div>
-        <div role="group" aria-label="Batch" className="mt-3 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap">
-          {batches.map((b) => {
-            const marked = school.sessions.some((s) => s.batchId === b.id && s.date === date);
+        {classes.length === 0 && <p className="mt-6 text-center text-white/85">No classes on this day.</p>}
+        <ul className="mt-5 grid gap-4">
+          {classes.map((b) => {
+            const session = school.sessions.find((s) => s.batchId === b.id && s.date === day);
+            const count = inBatch(school, b.id).length;
+            const text = <><span className="min-w-0 flex-1"><strong className="block text-lg leading-snug font-semibold break-words">{b.name}</strong><span className="text-white/85">{count} {count === 1 ? "student" : "students"}</span><span className={`block font-semibold ${session ? "text-[#bdf0cf]" : "text-[#ffd98a]"}`}>{session ? `${session.present.length} came, ${session.absent.length} absent` : day > today ? "Coming up" : day < today || b.time <= now ? "Attendance not marked" : "Later today"}</span></span></>;
             return (
-              <button key={b.id} type="button" aria-pressed={b === batch} onClick={() => setBatchId(b.id)} className="btn flex-col gap-0 border-edge bg-surface px-1.5 py-1.5 leading-tight aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand sm:px-4">
-                {b.name}
-                <span className="flex items-center gap-1 text-sm font-normal">{marked ? <><Check aria-hidden className="size-4" />Saved</> : b.days.includes(weekday(date)) ? formatTime(b.time) : "No class"}</span>
-              </button>
+              <li key={b.id}>
+                <p className="mb-1 font-semibold">{formatTime(b.time)}</p>
+                {day > today ? <div className="chalk flex p-3.5">{text}</div> : <a href={`#class/${b.id}/${day}`} aria-current={shown === "class" && b.id === batchId && day === date ? "true" : undefined} className="chalk flex items-center gap-2 p-3.5 hover:bg-white/10 lg:aria-current:bg-white/15">{text}<ChevronRight aria-hidden className="size-6 shrink-0" /></a>}
+              </li>
             );
           })}
-        </div>
-        {batch && <Roll key={`${batch.id}-${date}`} batch={batch} date={date} school={school} centre={config.companyName} showToast={showToast} />}
+        </ul>
+        <label className="mt-6 flex flex-wrap items-center justify-between gap-2 text-white/85">Another week<input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} className="chalk min-h-11 bg-transparent px-3 text-white scheme-dark" /></label>
+        <a href="#students" className="chalk mt-4 flex min-h-12 items-center justify-center font-semibold hover:bg-white/10">All students</a>
       </section>
 
-      <section aria-labelledby="attention" className={`min-w-0 ${parents ? "" : "max-lg:hidden"}`}>
+      <div className={`min-w-0 ${shown === "board" ? "max-lg:hidden" : ""}`}>
+        <section aria-labelledby="attendance" className={shown === "parents" ? "max-lg:hidden" : ""}>
+          <a href="#" className="btn -mt-2 -ml-2 px-3 text-quiet hover:bg-ink/10 lg:hidden"><ArrowLeft aria-hidden className="size-4" />Timetable</a>
+          {batch ? (
+            <>
+              <h2 id="attendance" className="title text-center text-2xl leading-tight lg:text-left lg:text-3xl">{batch.name}</h2>
+              <p className="text-center text-quiet lg:text-left">Attendance for {formatDate(date)}</p>
+              <Roll key={`${batch.id}-${date}`} batch={batch} date={date} school={school} centre={config.companyName} showToast={showToast} />
+            </>
+          ) : <EmptyState text="There are no batches yet." action="Add students" onAction={() => goTo("students")} />}
+        </section>
+
+        <section aria-labelledby="attention" className={`lg:mt-10 ${shown === "parents" ? "" : "max-lg:hidden"}`}>
         <h2 id="attention" className="title text-2xl leading-tight">Parents to speak to</h2>
         <p className="mt-1 text-quiet">{list.length ? `${list.length} ${list.length === 1 ? "student needs" : "students need"} attention, the most urgent first.` : "No student shows a warning sign."}</p>
-        <ul className="mt-3 divide-y divide-line border-y border-line bg-surface max-lg:-mx-4">
+        <ul className="mt-3 grid gap-3 xl:grid-cols-2">
           {list.map(({ student, reasons }) => (
-            <li key={student.id} className="p-4">
+            <li key={student.id} className="drawn p-4">
               <a href={`#student/${student.id}`} className="-my-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 hover:underline"><strong className="text-lg font-semibold break-words">{student.name}</strong><span className="text-sm text-quiet">{school.batches.find((b) => b.id === student.batchId)?.name}</span></a>
               <Reasons list={reasons} />
               <div className="mt-3 flex flex-wrap gap-2">
@@ -152,7 +165,8 @@ function Today({ school, config, today, collect, showToast, parents }: Common & 
             </li>
           ))}
         </ul>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
@@ -164,18 +178,29 @@ function Roll({ batch, date, school, centre, showToast }: { batch: Batch; date: 
   const saved = school.sessions.find((s) => s.batchId === batch.id && s.date === date);
   const students = inBatch(school, batch.id);
   const [absent, setAbsent] = useState<number[]>(saved?.absent ?? []);
+  const [late, setLate] = useState<number[]>(saved?.late ?? []);
   const [editing, setEditing] = useState(!saved);
   const away = students.filter((s) => absent.includes(s.id));
+  const slow = students.filter((s) => late.includes(s.id)).length;
+  const summary = (
+    <dl className="drawn mt-4 grid grid-cols-4 py-2.5 text-center">
+      {[["Present", students.length - away.length], ["Absent", away.length], ["Late", slow], ["Total", students.length]].map(([name, value]) => <div key={name} className="flex flex-col-reverse"><dt className="text-sm text-quiet">{name}</dt><dd className="text-xl leading-tight font-semibold">{value}</dd></div>)}
+    </dl>
+  );
+  const mark = (id: number, as: string) => {
+    setAbsent(as === "Absent" ? [...absent.filter((x) => x !== id), id] : absent.filter((x) => x !== id));
+    setLate(as === "Late" ? [...late.filter((x) => x !== id), id] : late.filter((x) => x !== id));
+  };
 
   if (!students.length) return <div className="mt-5"><EmptyState text="This batch has no students yet." action="Add students" onAction={() => { goTo("students"); }} /></div>;
   if (!editing)
     return (
-      <div className="card mt-5 p-5" role="status">
-        <p className="display text-2xl leading-tight">{students.length - away.length} present, {away.length} absent</p>
-        <p className="mt-1 text-quiet">{batch.name}, {formatDate(date)}</p>
+      <div role="status">
+        {summary}
+        <p className="mt-3 flex items-center gap-2 font-semibold text-good"><Check aria-hidden className="size-5" />Attendance is saved</p>
         {away.length > 0 && (
-          <ul className="mt-4 divide-y divide-line border-y border-line">
-            {away.map((s) => <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><strong className="min-w-0 font-semibold break-words">{s.name}</strong><WhatsApp className="px-3" label="Tell parent" about={`of ${s.name}`} phone={s.phone} text={absentMessage(s, batch.name, date, centre)} showToast={showToast} /></li>)}
+          <ul className="mt-3 divide-y divide-line border-y border-line bg-surface">
+            {away.map((s) => <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"><strong className="min-w-0 font-semibold break-words">{s.name}</strong><WhatsApp className="px-3" label="Tell parent" about={`of ${s.name}`} phone={s.phone} text={absentMessage(s, batch.name, date, centre)} showToast={showToast} /></li>)}
           </ul>
         )}
         <button type="button" className="btn btn-outline mt-4" onClick={() => setEditing(true)}><Pencil aria-hidden className="size-4" />Change attendance</button>
@@ -183,24 +208,25 @@ function Roll({ batch, date, school, centre, showToast }: { batch: Batch; date: 
     );
 
   return (
-    <div className="mt-3">
-      <p className="text-quiet">Everyone starts as present. Tap only those who are missing.</p>
-      <ul className="mt-3 grid border-y border-[#a9cbe0] bg-surface max-lg:-mx-4 sm:grid-cols-2 lg:border-x">
+    <div>
+      {summary}
+      <p className="mt-3 text-quiet">Everyone starts as present. Change only those who are absent (A) or late (L).</p>
+      <ol className="mt-2 border-t border-[#bcd3df] bg-surface/80 xl:columns-2 xl:gap-10">
         {students.map((s, i) => {
-          const isAway = absent.includes(s.id);
+          const now = absent.includes(s.id) ? "Absent" : late.includes(s.id) ? "Late" : "Present";
           return (
-            <li key={s.id} className="-mb-px border-b border-[#a9cbe0] sm:odd:border-r">
-              <button type="button" aria-pressed={isAway} onClick={() => setAbsent(isAway ? absent.filter((x) => x !== s.id) : [...absent, s.id])} className="flex min-h-13 w-full items-stretch text-left aria-pressed:bg-red-700 aria-pressed:text-white">
-                <span aria-hidden className={`grid w-14 shrink-0 place-items-center text-xl font-semibold ${isAway ? "" : "bg-[#e6f2fa]"}`}>{i + 1}</span>
-                <span className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 py-2"><strong className="min-w-0 text-lg font-semibold break-words">{s.name}</strong><span className={isAway ? "font-semibold" : "text-quiet"}>{isAway ? "Absent" : "Present"}</span></span>
-              </button>
+            <li key={s.id} className="flex min-h-15 break-inside-avoid items-center gap-2 border-b border-[#bcd3df]">
+              <span aria-hidden className="w-7 shrink-0 text-right text-quiet">{i + 1}</span><strong className="min-w-0 flex-1 px-1 text-lg leading-tight font-medium break-words">{s.name}</strong>
+              <span role="group" aria-label={s.name} className="flex shrink-0 gap-1.5">
+                {(["Present", "Absent", "Late"] as const).map((as) => <button key={as} type="button" aria-label={as} aria-pressed={now === as} onClick={() => mark(s.id, as)} className={`size-11 rounded-(--control-radius) border border-edge bg-surface font-semibold aria-pressed:border-transparent aria-pressed:text-white ${{ Present: "aria-pressed:bg-good", Absent: "aria-pressed:bg-late", Late: "aria-pressed:bg-warn" }[as]}`}>{as[0]}</button>)}
+              </span>
             </li>
           );
         })}
-      </ul>
+      </ol>
       <MainAction>
-        <button type="button" className="btn btn-primary min-h-12 w-full text-base" onClick={() => { store.set(saveAttendance(school, batch.id, date, absent)); setEditing(false); showToast("Attendance saved", () => { store.set(school); setEditing(true); }); }}>
-          Save: {students.length - away.length} present, {away.length} absent
+        <button type="button" className="btn btn-primary min-h-12 w-full text-base" onClick={() => { store.set(saveAttendance(school, batch.id, date, absent, late)); setEditing(false); showToast("Attendance saved", () => { store.set(school); setEditing(true); }); }}>
+          Save attendance
         </button>
       </MainAction>
     </div>

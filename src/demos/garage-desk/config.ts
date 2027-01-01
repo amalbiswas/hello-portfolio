@@ -3,14 +3,15 @@ import type { Brand } from "../../shared/brand.ts";
 export const defaultConfig: Brand & { upiId: string } = {
   companyName: "Sample Garage",
   logoMark: "SG",
-  primaryColor: "#20292e",
-  accentColor: "#ffe15c",
+  primaryColor: "#f2c230",
+  accentColor: "#f2c230",
   gstin: "19AAAAA0000A1Z5",
   whatsappNumber: "",
   // Not a real UPI handle, so a scanned demo code can't pay anyone.
   upiId: "demo-garage@example",
 };
 
+export const BAYS = 6;
 export const CORNERS = ["Front left", "Front right", "Rear left", "Rear right"];
 export const DAMAGES = ["None", "Scratch", "Dent", "Crack"] as const;
 

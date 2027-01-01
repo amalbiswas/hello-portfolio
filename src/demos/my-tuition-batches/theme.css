@@ -1,13 +1,43 @@
-/* A pale blue register with ruled lines. */
+/* A coaching class: a green chalkboard for the timetable, ruled notebook paper for everything else. */
 [data-trade="my-tuition-batches"] {
   --body-font: var(--font-lexend);
   --display-weight: 600;
-  --ink: #0b2a3c;
-  --quiet: #4a6373;
-  --canvas: #f3f8fb;
-  --line: #d3e2ec;
-  --edge: #7892a3;
-  --late: #b42318;
-  --radius: 0.5rem;
+  --ink: #1d2b26;
+  --quiet: #55645d;
+  --canvas: #fffcf1;
+  --surface: #fffef9;
+  --line: #d5dfdc;
+  --edge: #7f978c;
+  --late: #b91c1c;
+  --good: #1c7546;
+  --warn: #9a4a06;
+  --bar: #234a3c;
+  --bar-ink: #fff;
+  --bar-quiet: #c6d8cf;
+  --mark: #ffd98a;
+  --radius: 0.75rem;
   --control-radius: 0.5rem;
+
+  main {
+    background:
+      linear-gradient(90deg, transparent 0.4375rem, #f0b6b0 0.4375rem 0.5rem, transparent 0.5rem 0.5625rem, #f0b6b0 0.5625rem 0.625rem, transparent 0.625rem),
+      repeating-linear-gradient(transparent 0 1.9375rem, #dbe7ee99 1.9375rem 2rem);
+  }
+  .wordmark {
+    letter-spacing: -0.01em;
+  }
+  /* Uneven corners read as drawn by hand. */
+  .drawn {
+    border: 2px solid var(--brand-primary);
+    border-radius: 0.75rem 1.5rem 0.75rem 1.25rem / 1.25rem 0.75rem 1.5rem 0.75rem;
+    background: var(--surface);
+  }
+  .board {
+    color: #fff;
+    background: radial-gradient(60% 30% at 70% 30%, #ffffff12, transparent), radial-gradient(50% 25% at 20% 75%, #ffffff0f, transparent), var(--brand-primary);
+  }
+  .chalk {
+    border: 2px solid #e9f1ec99;
+    border-radius: 0.5rem 1rem 0.625rem 0.875rem / 0.875rem 0.5rem 1rem 0.625rem;
+  }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { ChefHat, IndianRupee, LayoutGrid, NotebookText } from "lucide-react";
-import { Hanken_Grotesk } from "next/font/google";
+import { Hanken_Grotesk, Lora } from "next/font/google";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useHash } from "@/shared/localStore";
 import { AppShell } from "@/shared/ui/AppShell";
@@ -16,6 +16,7 @@ import { store, type Toast } from "./store";
 import "./theme.css";
 
 const hanken = Hanken_Grotesk({ subsets: ["latin"], weight: ["400", "600", "700", "800"], variable: "--font-hanken", preload: false });
+const lora = Lora({ subsets: ["latin"], weight: ["600"], variable: "--font-lora", preload: false });
 
 const TABS = [
   { hash: "", label: "Tables", icon: LayoutGrid },
@@ -90,9 +91,10 @@ export default function BistroBeep({ config = defaultConfig }: { config?: typeof
 
   return (
     <AppShell
+      name="BistroBeep"
       brand={config}
       trade="bistro-beep"
-      fonts={hanken.variable}
+      fonts={`${hanken.variable} ${lora.variable}`}
       tabs={onPhone || asCustomer ? [] : TABS}
       at={view === "table" || view === "codes" ? "" : undefined}
       other={onPhone ? undefined : asCustomer ? { label: "Cafe", hash: table ? `#table/${table}` : "" } : { label: "Customer", hash: `#customer/${(view === "table" && table) || 1}` }}

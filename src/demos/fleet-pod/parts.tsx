@@ -1,25 +1,20 @@
-import type { Load, Status } from "./logic";
+import { Check, Play } from "lucide-react";
+import type { Status } from "./logic";
 
-export const TONES: Record<Status, { pill: string; bar: string }> = {
-  "Ready to bill": { pill: "bg-emerald-100 text-emerald-900", bar: "bg-[#4ade80]" },
-  "Needs a call": { pill: "bg-red-100 text-red-900", bar: "bg-[#f87171]" },
-  "Waiting for proof": { pill: "bg-orange-100 text-orange-950", bar: "bg-[#fb923c]" },
-  Billed: { pill: "bg-zinc-200 text-zinc-800", bar: "" },
-};
+export const TONES: Record<Status, string> = { "Ready to bill": "text-good", "Needs a call": "text-late", "Waiting for proof": "text-warn", Billed: "text-quiet" };
 
-/** Where the goods go. The road is solid once they have arrived. */
-export function Route({ load, done, className = "text-lg" }: { load: Load; done: boolean; className?: string }) {
+/** The trip as stops on a road: green once passed, orange for where it is held up. */
+export function Stops({ stops }: { stops: { name: string; text: string; state: "done" | "now" | "next"; late?: boolean }[] }) {
   return (
-    <span className={`flex min-w-0 items-center gap-2 font-bold ${className}`}>
-      <span className="min-w-0 break-words">{load.origin}</span>
-      <span className="sr-only">to</span>
-      <span aria-hidden className="flex min-w-5 flex-1 items-center">
-        <span className="size-2.5 shrink-0 rounded-full border-2 border-current" />
-        <span className={`flex-1 border-t-3 ${done ? "border-current" : "border-dashed border-brand"}`} />
-        <span className={`size-2.5 shrink-0 rounded-full border-2 border-current ${done ? "bg-current" : ""}`} />
-      </span>
-      <span className="min-w-0 break-words">{load.destination}</span>
-    </span>
+    <ol>
+      {stops.map(({ name, text, state, late }, i) => (
+        <li key={name} aria-current={state === "now" ? "step" : undefined} className="relative flex min-h-16 gap-3 last:min-h-0">
+          {i < stops.length - 1 && <span aria-hidden className={`absolute top-7 bottom-0 left-3 w-1 ${state === "done" ? "bg-good" : "bg-line"}`} />}
+          <span aria-hidden className={`relative grid size-7 shrink-0 place-items-center rounded-full ${state === "done" ? "bg-good text-white" : state === "now" ? "bg-brand text-white" : "border-3 border-edge bg-surface"}`}>{state === "done" ? <Check className="size-4" strokeWidth={3} /> : state === "now" && <Play className="size-3.5 fill-current" />}</span>
+          <span className="min-w-0 leading-tight"><strong className="block text-lg leading-7 font-bold">{name}</strong><span className={`block break-words ${late ? "font-semibold text-late" : "text-quiet"}`}>{text}</span></span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

@@ -3,8 +3,8 @@ import type { Brand } from "../../shared/brand.ts";
 export const defaultConfig: Brand & { upiId: string } = {
   companyName: "Sample Fitness",
   logoMark: "SF",
-  primaryColor: "#ffcf1f",
-  accentColor: "#d4343c",
+  primaryColor: "#c8f500",
+  accentColor: "#c8f500",
   gstin: "19AAAAA0000A1Z5",
   whatsappNumber: "",
   // Not a real UPI handle, so a scanned demo code can't pay anyone.

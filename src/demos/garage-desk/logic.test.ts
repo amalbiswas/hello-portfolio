@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answer, bill, isAnswered, needsYou, nextStage, readyMessage, sampleJobs, serviceDue, serviceMessage, serviceStatus } from "./logic.ts";
+import { answer, bill, isAnswered, freeBay, nextStage, readyMessage, sampleJobs, serviceDue, serviceMessage, serviceStatus } from "./logic.ts";
 
 const today = "2026-12-31";
 const jobs = sampleJobs(today);
@@ -31,11 +31,6 @@ test("a car moves on only when its step is finished", () => {
   assert.equal(nextStage(overdue), null);
 });
 
-test("a car waits for the garage until its estimate is sent, and again once it is answered", () => {
-  assert.deepEqual(jobs.filter(needsYou), [checkIn]);
-  assert.equal(needsYou(answer(sent, [false, false, false, false])), true);
-});
-
 test("service falls due six months after handover", () => {
   assert.equal(serviceDue({ ...later, handedOver: "2026-08-31" }), "2027-02-28");
   assert.deepEqual([overdue, soon, later].map((j) => serviceStatus(j, today)), ["Overdue", "Due soon", "Later"]);
@@ -47,4 +42,11 @@ test("messages list approved work and mention what was deferred", () => {
   assert.doesNotMatch(text, /AC gas/);
   assert.match(text, /₹9,204/);
   assert.match(serviceMessage(overdue, "Garage"), /59,200 km\. Last time you deferred: Front brake pads\./);
+});
+
+test("a new car gets the lowest free bay", () => {
+  const jobs = sampleJobs("2027-01-10");
+  assert.equal(freeBay(jobs), 5);
+  assert.equal(freeBay(jobs.map((j) => (j.bay === 2 ? { ...j, bay: 0 } : j))), 2);
+  assert.equal(freeBay([...jobs, { ...jobs[0], bay: 5 }, { ...jobs[0], bay: 6 }]), 0);
 });

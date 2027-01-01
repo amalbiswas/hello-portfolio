@@ -1,21 +1,35 @@
-/* A bright gym: off-white and black, with yellow for what needs attention. */
+/* A gym at night: near-black with one neon lime, and heavy wide lettering. */
 [data-trade="gym-desk"] {
+  color-scheme: dark;
   --body-font: var(--font-archivo);
   --display-weight: 800;
-  --on-brand: #17181b;
-  --canvas: #f5f5f2;
-  --ink: #17181b;
-  --quiet: #55585f;
-  --surface: #fff;
-  --line: #e0e0da;
-  --edge: #85888f;
-  --late: #b4232b;
-  --radius: 0.5rem;
-  --control-radius: 0.375rem;
+  --on-brand: #15171a;
+  --canvas: #15171a;
+  --ink: #f5f6f3;
+  --quiet: #b0b4ba;
+  --surface: #22252a;
+  --line: #383c43;
+  --edge: #7f858e;
+  --late: #ff8f7a;
+  --good: #c8f500;
+  --warn: #ffb35c;
+  --bar: #1d2024;
+  --radius: 0.75rem;
+  --control-radius: 0.5rem;
 
   .display,
   h1 {
     font-stretch: 115%;
     letter-spacing: -0.015em;
+  }
+  .wordmark {
+    color: var(--brand-primary);
+    text-transform: uppercase;
+    letter-spacing: 0;
+  }
+  .pass {
+    border: 3px solid var(--brand-primary);
+    background: linear-gradient(115deg, #22252a 55%, #39420f 55.2%, #262b1a);
+    box-shadow: 0 0 1.75rem -0.25rem #c8f50066;
   }
 }

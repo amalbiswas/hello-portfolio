@@ -1,15 +1,17 @@
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, Search } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { formatDate, formatTime, inr, timeInIndia, todayInIndia } from "@/shared/format";
 import { GROUPS, MAX_LINES, MAX_QTY, SERVICE, GST } from "./config";
+import { Dish } from "./food";
 import { billNo, minutesSince, totals, type Bill, type Item, type Line, type TableState } from "./logic";
 
+/** A table's colours: fill, chairs and words. */
 export const LOOKS: Record<TableState, string> = {
   "New order": "border-brand bg-brand text-on-brand",
-  "Wants the bill": "border-[#8eabd6] bg-[#e4ecf8] text-[#1b3d70]",
-  Eating: "border-[#8fbf9d] bg-[#e7f2ea] text-[#1d5130]",
-  Cooking: "border-[#dcb65a] bg-[#fdf0cf] text-[#614300]",
-  Free: "border-line bg-surface text-quiet",
+  "Wants the bill": "border-brand bg-[#f6d9cd] text-[#7c2c17]",
+  Eating: "border-accent bg-accent text-white",
+  Cooking: "border-accent bg-[#e2e6c9] text-[#3d4820]",
+  Free: "border-[#d8c8ac] bg-[#f4ebda] text-quiet",
 };
 
 export const clock = (at: string) => `${formatDate(todayInIndia(new Date(at)))}, ${formatTime(timeInIndia(new Date(at)))}`;
@@ -46,28 +48,37 @@ export function Stepper({ name, qty, onChange }: { name: string; qty: number; on
 
 /** The menu with a quantity for each item, for a customer or a waiter. */
 export function Picker({ menu, basket, onChange }: { menu: Item[]; basket: Record<number, number>; onChange: (basket: Record<number, number>) => void }) {
+  const [group, setGroup] = useState("All");
+  const [words, setWords] = useState("");
   const full = Object.values(basket).filter((qty) => qty > 0).length >= MAX_LINES;
-  return GROUPS.map((group) => {
-    const items = menu.filter((i) => i.group === group);
-    return items.length > 0 && (
-      <section key={group} aria-labelledby={`group-${group}`} className="mt-5">
-        <h2 id={`group-${group}`} className="title text-lg">{group}</h2>
-        <ul className="mt-1 divide-y divide-line border-y border-line">
-          {items.map((item) => {
-            const qty = basket[item.id] ?? 0;
-            return (
-              <li key={item.id} className="flex min-h-16 items-center justify-between gap-3 py-2">
-                <span className={`min-w-0 break-words ${item.soldOut ? "text-quiet" : ""}`}><strong className="font-semibold">{item.name}</strong><span className="block text-quiet">{item.soldOut ? "Sold out today" : inr(item.price)}</span></span>
-                {!item.soldOut && (qty > 0
-                  ? <Stepper name={item.name} qty={qty} onChange={(next) => onChange({ ...basket, [item.id]: next })} />
-                  : <button type="button" className="btn btn-outline min-w-20" disabled={full} aria-label={`Add ${item.name}`} onClick={() => onChange({ ...basket, [item.id]: 1 })}>Add</button>)}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    );
-  });
+  const items = menu.filter((i) => (group === "All" || i.group === group) && i.name.toLowerCase().includes(words.trim().toLowerCase()));
+  return (
+    <div className="@container mt-4">
+      <label className="relative block"><span className="sr-only">Search the menu</span><Search aria-hidden className="absolute top-3 left-3 size-5 text-quiet" /><input type="search" className="field mt-0 pl-10" value={words} placeholder="Search the menu" onChange={(e) => setWords(e.target.value)} /></label>
+      <div role="group" aria-label="Part of the menu" className="mt-3 flex flex-wrap gap-2">
+        {["All", ...GROUPS].map((name) => <button key={name} type="button" aria-pressed={group === name} className="min-h-11 rounded-full border border-edge bg-surface px-4 font-semibold aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand" onClick={() => setGroup(name)}>{name}</button>)}
+      </div>
+      <ul className="mt-4 grid gap-3 @2xl:grid-cols-2">
+        {items.map((item) => {
+          const qty = basket[item.id] ?? 0;
+          return (
+            <li key={item.id} className="card flex overflow-hidden">
+              <Dish name={item.name} className={`w-28 shrink-0 self-stretch p-1.5 ${item.soldOut ? "opacity-60 grayscale" : ""}`} />
+              <div className="min-w-0 flex-1 p-3">
+                <p className="flex justify-between gap-2 text-lg leading-tight font-bold"><span className="min-w-0 break-words">{item.name}</span><span>{inr(item.price)}</span></p>
+                <div className="mt-2.5 flex min-h-11 items-center">
+                  {item.soldOut ? <span className="text-quiet">Sold out today</span> : qty > 0
+                    ? <Stepper name={item.name} qty={qty} onChange={(next) => onChange({ ...basket, [item.id]: next })} />
+                    : <button type="button" className="btn btn-outline border-brand text-brand" disabled={full} aria-label={`Add ${item.name}`} onClick={() => onChange({ ...basket, [item.id]: 1 })}><Plus aria-hidden className="size-4" />Add</button>}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {!items.length && <p className="mt-4 text-quiet">Nothing on the menu matches that.</p>}
+    </div>
+  );
 }
 
 export const Lines = ({ lines }: { lines: Line[] }) => <ul>{lines.map((l, i) => <li key={i} className="break-words"><strong className="font-bold">{l.qty} ×</strong> {l.name}</li>)}</ul>;

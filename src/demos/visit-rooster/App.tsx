@@ -1,6 +1,6 @@
 "use client";
 
-import { AlarmClock, ArrowLeft, Backpack, CalendarDays, CalendarPlus, Check, ChevronRight, ExternalLink, IndianRupee, MapPin, MessageCircle, Phone, Plus } from "lucide-react";
+import { AlarmClock, ArrowLeft, Backpack, CalendarDays, CalendarPlus, Check, ChevronRight, Clock, ExternalLink, IndianRupee, MapPin, MessageCircle, Phone, Plus } from "lucide-react";
 import { Rubik } from "next/font/google";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { formatDate, inr, timeInIndia, todayInIndia } from "@/shared/format";
@@ -71,6 +71,7 @@ export default function VisitRooster({ config = defaultConfig }: { config?: Conf
 
   return (
     <AppShell
+      name="VisitRooster"
       brand={config}
       trade="visit-rooster"
       fonts={rubik.variable}
@@ -143,7 +144,7 @@ function Diary({ view, open, ...props }: DiaryProps & { view: string; open?: Vis
         </div>
         <div className={`min-w-0 ${second ? "" : "max-lg:hidden"}`}>
           {open ? <VisitPanel key={open.id} {...props} visit={open} today={today} update={update} collect={collect} finish={() => setFinishing(open)} />
-            : <WakeUpCalls calls={calls} company={config.companyName} update={update} collect={collect} rebook={plan} showToast={showToast} />}
+            : <WakeUpCalls calls={calls} alone={view === "calls"} company={config.companyName} update={update} collect={collect} rebook={plan} showToast={showToast} />}
         </div>
       </div>
       {finishing && (
@@ -165,6 +166,7 @@ function Diary({ view, open, ...props }: DiaryProps & { view: string; open?: Vis
   );
 }
 
+const onPlum = "btn min-w-24 flex-1 border-white/45 bg-white/12 text-white hover:bg-white/25";
 const mapLink = (area: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(area)}`;
 const carryFor = (trade: Trade, visit: Visit) => trade.services.find((s) => s.name === visit.service)?.carry ?? [];
 
@@ -178,41 +180,48 @@ function Day({ visits, trade, word, config, date, setDate, today, open, calls, p
   const later = forEvents(trade) ? visits.filter((v) => !v.done && v.date > today && v.date !== date).toSorted(inOrder).slice(0, 3) : [];
   return (
     <section aria-labelledby="day">
-      <h1 id="day" className="text-2xl leading-tight lg:text-3xl">{booked.length || "No"} {booked.length === 1 ? word : `${word}s`} {day}</h1>
-      <p className="mt-0.5 text-quiet">{formatDate(date)}{booked.length > 0 && `, ${inr(booked.reduce((sum, v) => sum + total(v), 0))} of work`}. {trade.name}</p>
+      <h1 id="day" className="text-center text-xl leading-tight lg:text-left lg:text-3xl">{day[0].toUpperCase()}{day.slice(1)}, {formatDate(date)}</h1>
+      <p className="text-center text-quiet lg:text-left">{trade.name}</p>
       <DayStrip today={today} value={date} onChange={setDate} />
-
-      {next && (
-        <article aria-label={`Next ${word}`} className="mt-4 rounded-(--radius) bg-(--masthead) p-4 text-white lg:p-5">
-          <p className="font-medium text-white/85">Next {word}, {startsIn(next, minuteNow())}</p>
-          <h2 className="title text-2xl leading-tight break-words"><a href={`#visit/${next.id}`} className="inline-block py-2 hover:underline">{clock(next.hour)}, {next.customer}</a></h2>
-          <p className="-mt-1 break-words">{next.service}, {next.area}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {next.phone && <a className="btn btn-outline min-w-24 flex-1" href={`tel:+${next.phone}`}><Phone aria-hidden className="size-4" />Call</a>}
-            <a className="btn btn-outline min-w-24 flex-1" target="_blank" rel="noreferrer" href={mapLink(next.area)}><MapPin aria-hidden className="size-4" />Map</a>
-            <a className="btn btn-outline min-w-24 flex-1" target="_blank" rel="noreferrer" aria-label={`Message ${next.customer} on WhatsApp`} href={whatsappLink(visitMessage(next, config.companyName), indianMobile(next.phone))} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-4" />Message</a>
-          </div>
-          {carryFor(trade, next).length > 0 && <p className="mt-3 border-t border-white/25 pt-3"><strong className="font-semibold">Take:</strong> {carryFor(trade, next).join(", ").toLowerCase()}</p>}
-          <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base lg:border-white/40" onClick={() => finish(next)}><Check aria-hidden className="size-5" />Finish {firstName(next.customer)}&apos;s {word}</button></MainAction>
-        </article>
-      )}
+      <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-(--radius) bg-(--blush) px-3 py-2.5 font-medium">
+        <span>{booked.length || "No"} {booked.length === 1 ? word : `${word}s`}</span>
+        {booked.length > 0 && <span>{booked.filter((v) => v.done).length} done</span>}
+        {booked.length > 0 && <span>{inr(booked.reduce((sum, v) => sum + total(v), 0))} of work</span>}
+        {next && <span className="flex items-center gap-1.5 font-semibold text-brand"><Clock aria-hidden className="size-4" />Next {startsIn(next, minuteNow())}</span>}
+      </p>
 
       {items.length === 0 ? <div className="mt-4"><EmptyState text={date < today ? `There were no ${word}s on this day.` : "The working day is over."} /></div> : (
-        <ol className="mt-3">
-          {items.filter((item) => item !== next).map((item) => "id" in item ? (
-            <li key={item.id} className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-3">
-              <p className="border-r-3 border-brand pt-3 pr-3 text-right text-sm font-bold whitespace-nowrap">{clock(item.hour)}</p>
-              <a href={`#visit/${item.id}`} aria-current={open?.id === item.id || undefined} className="card my-1 flex items-start justify-between gap-3 px-4 py-3 hover:border-ink aria-[current]:border-brand aria-[current]:ring-1 aria-[current]:ring-brand">
-                <span className="min-w-0"><strong className="block font-bold break-words">{item.customer}</strong><span className="block text-sm break-words text-quiet">{item.service}, {item.area}</span></span>
-                <span className="grid shrink-0 justify-items-end gap-1"><strong className="font-bold">{total(item) ? inr(total(item)) : "In plan"}</strong>{(item.done || date < today) && <StatusPill visit={item} today={today} />}</span>
-              </a>
+        <ol className="relative mt-5 ml-2 border-l-2 border-[#dcc7b4] pb-1">
+          {items.map((item) => !("id" in item) ? (
+            <li key={`free-${item.from}`} className="pb-5 pl-6">
+              <button type="button" onClick={() => plan({ date, hour: item.from })} className="flex min-h-11 w-full items-center gap-2 rounded-(--radius) border border-dashed border-edge px-4 text-left text-quiet hover:border-ink hover:text-ink">
+                <Plus aria-hidden className="size-4 shrink-0" />Free, {clock(item.from)} to {clock(item.to)}<span className="sr-only">. Add a {word}</span>
+              </button>
             </li>
           ) : (
-            <li key={`free-${item.from}`} className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-3">
-              <p className="border-r-3 border-dotted border-edge pt-3 pr-3 text-right text-sm whitespace-nowrap text-quiet">{clock(item.from)}</p>
-              <button type="button" onClick={() => plan({ date, hour: item.from })} className="my-1 flex min-h-11 items-center gap-2 rounded-(--radius) px-4 text-left text-quiet hover:bg-ink/5 hover:text-ink">
-                <Plus aria-hidden className="size-4 shrink-0" />Free until {clock(item.to)}<span className="sr-only">. Add a {word}</span>
-              </button>
+            <li key={item.id} className="relative pb-5 pl-6">
+              <span aria-hidden className={`absolute top-1 rounded-full ${item === next ? "-left-[0.6875rem] size-5 bg-brand" : "-left-[0.5rem] size-3.5 bg-[#cdb39c]"}`} />
+              {item !== next && <p className="mb-1.5 font-semibold">{clock(item.hour)} to {clock(item.hour + item.hours)}</p>}
+              {item === next ? (
+                <article aria-label={`Next ${word}`} className="rounded-(--radius) bg-brand p-4 text-white shadow-lg shadow-[#6e214933] lg:p-5">
+                  <p className="flex items-center justify-between gap-3 font-semibold">{clock(item.hour)} to {clock(item.hour + item.hours)}<span className="rounded-(--control-radius) bg-white/20 px-2 py-0.5 text-sm">Next {word}</span></p>
+                  <h2 className="title mt-1 text-2xl leading-tight break-words"><a href={`#visit/${item.id}`} className="inline-block py-2 hover:underline">{item.customer}</a></h2>
+                  <p className="break-words">{item.service}</p>
+                  <p className="break-words text-white/85">{item.area}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {item.phone && <a className={onPlum} href={`tel:+${item.phone}`}><Phone aria-hidden className="size-4" />Call</a>}
+                    <a className={onPlum} target="_blank" rel="noreferrer" href={mapLink(item.area)}><MapPin aria-hidden className="size-4" />Map</a>
+                    <a className={onPlum} target="_blank" rel="noreferrer" aria-label={`Message ${item.customer} on WhatsApp`} href={whatsappLink(visitMessage(item, config.companyName), indianMobile(item.phone))} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-4" />WhatsApp</a>
+                  </div>
+                  {carryFor(trade, item).length > 0 && <p className="mt-3 flex gap-2 border-t border-white/25 pt-3"><Backpack aria-hidden className="size-5 shrink-0" />{carryFor(trade, item).join(", ")}</p>}
+                  <MainAction><button type="button" className="btn btn-primary min-h-12 w-full text-base lg:bg-white lg:text-brand" onClick={() => finish(item)}><Check aria-hidden className="size-5" />Finish {firstName(item.customer)}&apos;s {word}</button></MainAction>
+                </article>
+              ) : (
+                <a href={`#visit/${item.id}`} aria-current={open?.id === item.id || undefined} className={`flex items-start justify-between gap-3 rounded-(--radius) border px-4 py-3 hover:border-ink aria-[current]:border-brand aria-[current]:ring-1 aria-[current]:ring-brand ${item.done ? "border-line bg-ink/5" : "border-line bg-surface shadow-sm"}`}>
+                  <span className="min-w-0"><strong className="block font-semibold break-words">{item.customer}</strong><span className="block break-words text-quiet">{item.service}, {item.area}</span></span>
+                  <span className="grid shrink-0 justify-items-end gap-1"><strong className="font-semibold">{total(item) ? inr(total(item)) : "In plan"}</strong>{(item.done || date < today) && <StatusPill visit={item} today={today} />}</span>
+                </a>
+              )}
             </li>
           ))}
         </ol>
@@ -227,7 +236,7 @@ function Day({ visits, trade, word, config, date, setDate, today, open, calls, p
         </section>
       )}
       {calls.length > 0 && (
-        <a href="#calls" className="mt-4 flex items-center gap-3 rounded-(--radius) bg-accent p-4 text-[#2a1523] lg:hidden">
+        <a href="#calls" className="mt-4 flex items-center gap-3 rounded-(--radius) bg-(--blush) p-4 text-brand lg:hidden">
           <AlarmClock aria-hidden className="size-6 shrink-0" /><span className="min-w-0 flex-1"><strong className="block font-bold">{calls.length} wake-up {calls.length === 1 ? "call" : "calls"}</strong>{inr(calls.reduce((sum, call) => sum + call.amount, 0))} of work could be forgotten</span><ChevronRight aria-hidden className="size-5 shrink-0" />
         </a>
       )}
@@ -253,28 +262,35 @@ function FinishVisit({ visit, word, close, done }: { visit: Visit; word: string;
   );
 }
 
-function WakeUpCalls({ calls, company, update, collect, rebook, showToast }: {
-  calls: Call[]; company: string; update: (visit: Visit, text: string) => void; collect: (visit: Visit, amount: number) => void; rebook: (draft: Draft) => void; showToast: (text: string) => void;
+function WakeUpCalls({ calls, alone, company, update, collect, rebook, showToast }: {
+  calls: Call[]; /** The only thing on a phone's screen. */ alone: boolean; company: string; update: (visit: Visit, text: string) => void; collect: (visit: Visit, amount: number) => void; rebook: (draft: Draft) => void; showToast: (text: string) => void;
 }) {
+  const [kind, setKind] = useState("All");
+  const kinds = [...new Set(calls.map((c) => c.kind))];
+  // The last call of a kind may have just been settled.
+  const shown = kinds.some((k) => k === kind) ? calls.filter((c) => c.kind === kind) : calls;
   const worth = calls.reduce((sum, call) => sum + call.amount, 0);
   return (
-    <section aria-labelledby="calls" className="border-line bg-surface max-lg:-mx-4 max-lg:-mt-4 max-lg:border-b lg:overflow-hidden lg:rounded-(--radius) lg:border">
-      <div className="flex items-center gap-3 bg-accent px-4 py-3 text-[#2a1523]">
-        <AlarmClock aria-hidden className="size-7 shrink-0" />
-        <div><h2 id="calls" className="title text-xl leading-tight">{calls.length || "No"} wake-up {calls.length === 1 ? "call" : "calls"}</h2><p>{calls.length === 0 ? "Nothing needs you now." : `${inr(worth)} of work could be forgotten`}</p></div>
-      </div>
-      <ul className="divide-y divide-line">
-        {calls.map((call) => {
+    <section aria-labelledby="calls" {...(alone && { "data-blush": true })} className="lg:rounded-2xl lg:bg-(--blush) lg:p-5">
+      <h2 id="calls" className="title flex items-center gap-2 text-2xl leading-tight"><AlarmClock aria-hidden className="size-6 shrink-0 text-brand" />Wake-up calls</h2>
+      <p className="text-quiet">{calls.length === 0 ? "Nothing needs you now." : `${inr(worth)} of work could be forgotten`}</p>
+      {kinds.length > 1 && (
+        <div role="group" aria-label="Show" className="mt-3 flex flex-wrap gap-2">
+          {["All", ...kinds].map((k) => <button key={k} type="button" aria-pressed={k === kind || (k === "All" && shown === calls)} onClick={() => setKind(k)} className="min-h-11 rounded-full border border-edge bg-surface px-3.5 text-sm font-medium aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white">{k} ({k === "All" ? calls.length : calls.filter((c) => c.kind === k).length})</button>)}
+        </div>
+      )}
+      <ul className="mt-4 grid gap-3">
+        {shown.map((call) => {
           const { kind, visit, amount } = call;
           const { customer, phone, area, service } = visit;
           return (
-            <li key={`${kind}-${visit.id}`} className="p-4">
-              <a href={`#visit/${visit.id}`} className="flex items-start justify-between gap-3 hover:underline">
-                <span className="min-w-0"><span className={`text-sm font-bold ${kind === "Visit missed" ? "text-late" : "text-brand"}`}>{kind}</span><strong className="block font-bold break-words">{customer}</strong><span className="text-sm text-quiet">{service}. {call.detail}</span></span>
-                {amount > 0 && <strong className="shrink-0 font-bold">{inr(amount)}</strong>}
-              </a>
+            <li key={`${kind}-${visit.id}`} className="card p-4 shadow-sm">
+              <a href={`#visit/${visit.id}`} className="-my-2.5 flex items-start justify-between gap-3 py-2.5 text-lg leading-snug hover:underline"><strong className="min-w-0 font-semibold break-words">{customer}</strong>{amount > 0 && <strong className="shrink-0 font-semibold">{inr(amount)}</strong>}</a>
+              <p className="text-quiet">{service}</p>
+              <p><span className="font-semibold text-late">{kind}.</span> {call.detail}</p>
+              <p className="mt-2 rounded-(--control-radius) bg-(--blush) p-3 text-sm break-words">{callMessage(call, company)}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <a className="btn btn-whatsapp px-3" target="_blank" rel="noreferrer" aria-label={`Message ${customer} on WhatsApp`} href={whatsappLink(callMessage(call, company), indianMobile(phone))} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-4" />Message</a>
+                <a className="btn btn-primary px-3" target="_blank" rel="noreferrer" aria-label={`Message ${customer} on WhatsApp`} href={whatsappLink(callMessage(call, company), indianMobile(phone))} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-4" />Send WhatsApp</a>
                 {(kind === "Service due" || kind === "Plan ending") && (
                   <>
                     <button type="button" className="btn btn-outline px-3" onClick={() => rebook({ customer, phone, area, service, repeat: kind === "Plan ending" ? "plan" : "remind" })}>{kind === "Plan ending" ? "Renew" : "Book visit"}</button>
@@ -299,29 +315,32 @@ function VisitPanel({ visit, visits, trade, word, config, today, update, collect
   const advance = visit.done ? 0 : Math.max(0, visit.advance - visit.paid);
 
   return (
-    <section aria-labelledby="visit" className="lg:sticky lg:top-20">
+    <section aria-labelledby="visit" data-blush className="lg:rounded-2xl lg:p-5">
       <a href="#" className="btn -ml-3 px-3 text-quiet hover:bg-ink/10"><ArrowLeft aria-hidden className="size-4" /><span className="lg:hidden">Back to my day</span><span className="max-lg:hidden">Wake-up calls</span></a>
-      <div className="card p-4 lg:p-5">
-        <div className="flex items-start justify-between gap-3"><h2 id="visit" className="title min-w-0 text-2xl leading-tight break-words">{visit.customer}</h2><StatusPill visit={visit} today={today} /></div>
-        <p className="mt-1 text-lg">{visit.service}</p>
-        <p className="text-quiet">{formatDate(visit.date)}, {clock(visit.hour)} to {clock(visit.hour + visit.hours)}</p>
+      <h2 id="visit" className="title text-2xl leading-tight break-words">{visit.customer}</h2>
+      <div className="card mt-3 p-4 shadow-sm">
+        <div className="flex items-start justify-between gap-3"><h3 className="flex items-center gap-2 text-lg font-semibold"><CalendarDays aria-hidden className="size-5 shrink-0 text-brand" />{visit.date === today ? "Today" : formatDate(visit.date)}, {clock(visit.hour)}</h3><StatusPill visit={visit} today={today} /></div>
+        <p className="mt-2">{visit.service}, until {clock(visit.hour + visit.hours)}</p>
         <a className="btn btn-outline mt-3 w-full justify-start" target="_blank" rel="noreferrer" href={mapLink(visit.area)}><MapPin aria-hidden className="size-4 shrink-0" /><span className="min-w-0 break-words">{visit.area}</span><ExternalLink aria-hidden className="ml-auto size-4 shrink-0" /></a>
 
         {!visit.done && carry.length > 0 && (
-          <div className="mt-4 rounded-(--radius) bg-canvas p-4">
+          <div className="mt-4 rounded-(--radius) bg-(--blush) p-4">
             <h3 className="flex items-center gap-2 font-bold"><Backpack aria-hidden className="size-5" />Carry with you</h3>
             <ul className="mt-1">{carry.map((item) => <li key={item}><label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-(--brand-primary)" />{item}</label></li>)}</ul>
           </div>
         )}
 
-        <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-1 border-t border-line pt-4">
+      </div>
+      <div className="card mt-3 p-4 shadow-sm">
+        <div className="flex items-center justify-between gap-3"><h3 className="flex items-center gap-2 text-lg font-semibold"><IndianRupee aria-hidden className="size-5 shrink-0 text-brand" />Payment</h3><span className={`chip ${left > 0 ? "text-warn" : "text-good"}`}>{left > 0 ? "To pay" : total(visit) ? "Paid" : "In plan"}</span></div>
+        <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1.5">
           <dt>{visit.planUntil ? `Yearly plan until ${formatDate(visit.planUntil)}` : visit.service}</dt><dd className="text-right">{visit.price ? inr(visit.price) : "Included"}</dd>
           {visit.extraPrice > 0 && <><dt className="min-w-0 break-words">{visit.extra || "Parts and extra work"}</dt><dd className="text-right">{inr(visit.extraPrice)}</dd></>}
           {visit.paid > 0 && <><dt>Paid</dt><dd className="text-right">{inr(visit.paid)}</dd></>}
-          <dt className="text-lg font-bold">Left to pay</dt><dd className="text-right text-lg font-bold">{inr(left)}</dd>
+          <dt className="border-t border-line pt-2 text-lg font-semibold">Left to pay</dt><dd className="border-t border-line pt-2 text-right text-lg font-semibold">{inr(left)}</dd>
         </dl>
         {visit.done && visit.every > 0 && !visit.planUntil && <p className="mt-3 flex items-center gap-2 font-semibold"><AlarmClock aria-hidden className="size-5 text-brand" />Next one is due on {formatDate(nextDue(visit))}</p>}
-
+      </div>
         <div className="mt-4 grid gap-2">
           {!visit.done && visit.date <= today && <button type="button" className="btn btn-primary min-h-12 text-base" onClick={finish}><Check aria-hidden className="size-5" />Finish this {word}</button>}
           {left > 0 && <button type="button" className={`btn min-h-12 ${visit.done ? "btn-primary" : "btn-outline"}`} onClick={() => collect(visit, advance || left)}><IndianRupee aria-hidden className="size-4" />Collect {inr(advance || left)}{advance > 0 && " advance"}</button>}
@@ -329,7 +348,6 @@ function VisitPanel({ visit, visits, trade, word, config, today, update, collect
           <a className="btn btn-outline" href={`#customer/${visit.id}`}><ExternalLink aria-hidden className="size-4" />See the customer&apos;s page</a>
           {!visit.done && <div className="grid grid-cols-2 gap-2"><button type="button" className="btn btn-outline" onClick={() => setAsking("move")}>Move</button><button type="button" className="btn text-late hover:bg-late/10" onClick={() => setAsking("cancel")}>Cancel {word}</button></div>}
         </div>
-      </div>
 
       {asking === "move" && <MoveVisit visit={visit} visits={visits} today={today} close={() => setAsking(null)} move={(date, hour) => { update({ ...visit, date, hour }, `Moved to ${formatDate(date)}, ${clock(hour)}`); setAsking(null); }} />}
       {asking === "cancel" && (

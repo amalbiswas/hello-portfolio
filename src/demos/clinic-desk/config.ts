@@ -3,8 +3,8 @@ import type { Brand } from "../../shared/brand.ts";
 export const defaultConfig: Brand & { upiId: string } = {
   companyName: "Sample Dental Care",
   logoMark: "SD",
-  primaryColor: "#0b6e74",
-  accentColor: "#ffd166",
+  primaryColor: "#0b7566",
+  accentColor: "#1fa58a",
   gstin: "19AAAAA0000A1Z5",
   whatsappNumber: "",
   // Not a real UPI handle, so a scanned demo code can't pay anyone.

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, BellRing, CalendarClock, Camera, Check, Clock, Copy, ExternalLink, IndianRupee, MessageCircle, Plus, Send, Trash2, Wrench } from "lucide-react";
+import { ArrowLeft, BellRing, Brush, CalendarClock, Camera, Check, CircleDot, Clock, Copy, Eraser, ExternalLink, IndianRupee, MessageCircle, Plus, Send, Trash2, Wrench, Zap } from "lucide-react";
 import { Overpass } from "next/font/google";
 import { useEffect, useEffectEvent, useState, type ChangeEvent, type FormEvent } from "react";
 import { formatDate, inr, todayInIndia } from "@/shared/format";
@@ -10,13 +10,13 @@ import { EmptyState, Modal, useToast } from "@/shared/ui/kit";
 import { QrCode, UpiModal } from "@/shared/ui/UpiModal";
 import { upiLink } from "@/shared/upi";
 import { indianMobile, whatsappLink } from "@/shared/whatsapp";
-import { CORNERS, DAMAGES, defaultConfig, MAX_ITEMS, MAX_PRICE, REPAIRS, SERVICE_KM } from "./config";
+import { BAYS, CORNERS, DAMAGES, defaultConfig, MAX_ITEMS, MAX_PRICE, REPAIRS, SERVICE_KM } from "./config";
 import { EstimateAnswer, Notice, SharedEstimate } from "./Customer";
 import {
-  answer, approvedItems, bill, estimateMessage, isAnswered, needsYou, nextStage, readyMessage, sampleJobs, serviceDue, serviceMessage, serviceStatus, STAGES,
-  type Corner, type Damage, type Job,
+  answer, approvedItems, bill, estimateMessage, freeBay, isAnswered, nextStage, readyMessage, sampleJobs, serviceDue, serviceMessage, serviceStatus, STAGES,
+  type Corner, type Job,
 } from "./logic";
-import { BillTotal, CarMap, DamageList, Plate, StageBar } from "./parts";
+import { BillTotal, CarMap, HUES, Plate, StageBar } from "./parts";
 import { readEstimates, shareEstimate, type Estimate } from "./shared";
 import "./theme.css";
 
@@ -33,7 +33,7 @@ const TABS = [
 const store = createLocalStore<Job[]>(
   "garage-desk-demo",
   parseAs<Job[]>([{
-    id: "number", plate: "string", car: "string", km: "number", customer: "string", phone: "string", token: "string", paid: "boolean",
+    id: "number", bay: "number", plate: "string", car: "string", km: "number", customer: "string", phone: "string", token: "string", paid: "boolean",
     stage: (v) => STAGES.includes(v as Job["stage"]),
     corners: (v) => Array.isArray(v) && v.length === 4 && v.every((c: Corner) => DAMAGES.includes(c?.damage) && /^$|^data:image\/jpeg;base64,/.test(c.photo)),
     items: [{ name: "string", price: "number", approved: (v) => v === null || typeof v === "boolean" }],
@@ -102,6 +102,7 @@ export default function GarageDesk({ config = defaultConfig }: { config?: Config
   const forCustomer = view === "estimate";
   return (
     <AppShell
+      name="RepairNudge"
       brand={config}
       trade="garage-desk"
       fonts={overpass.variable}
@@ -120,51 +121,38 @@ export default function GarageDesk({ config = defaultConfig }: { config?: Config
   );
 }
 
+/** The workshop floor: a panel for every bay, with its number painted on it. */
 function Floor({ jobs, showToast }: { jobs: Job[]; showToast: Toast }) {
   const [adding, setAdding] = useState(false);
-  const here = jobs.filter((j) => j.stage !== "Handed over").toSorted((a, b) => Number(needsYou(b)) - Number(needsYou(a)) || STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage));
-  const waiting = here.filter(needsYou).length;
-  const first = waiting ? here[0] : undefined;
-  const others = first ? here.slice(1) : here;
+  const here = jobs.filter((j) => j.bay);
+  const waiting = here.filter((j) => j.stage === "Estimate Sent" && !isAnswered(j)).length;
   return (
     <>
-      <h1 className="text-2xl leading-tight lg:text-3xl">{waiting ? `${waiting} ${waiting === 1 ? "car is" : "cars are"} waiting for you` : "No car is waiting for you"}</h1>
-      <div className="mt-3 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:gap-8">
-        {first && (
-          <section aria-label={first.car} className="card p-4 lg:p-6">
-            <div className="flex items-center gap-5 lg:gap-8">
-              <CarMap damage={first.corners.map((c) => c.damage)} paint={first.id} className="h-52 shrink-0 lg:h-80" />
-              <div className="min-w-0">
-                <Plate large>{first.plate}</Plate>
-                <h2 className="title mt-2 text-2xl leading-tight break-words lg:text-3xl">{first.car}</h2>
-                <p className="mb-3 text-quiet">{first.customer}, {first.km.toLocaleString("en-IN")} km</p>
-                <DamageList damage={first.corners.map((c) => c.damage)} />
-              </div>
-            </div>
-            <a href={`#job/${first.id}`} className="btn btn-primary mt-4 min-h-12 w-full text-base">{first.stage === "Check-In" ? "Write the estimate" : `See ${first.customer}'s answer`}<ArrowRight aria-hidden className="size-5" /></a>
-          </section>
-        )}
-        <section aria-labelledby="others" className={first ? "" : "lg:col-span-2"}>
-          <h2 id="others" className="title text-lg">{first ? "Others in the workshop" : "In the workshop"}</h2>
-          {others.length === 0 ? <p className="mt-2 text-quiet">No other cars here.</p> : (
-            <ul className="mt-2 divide-y divide-line border-y border-line bg-surface max-lg:-mx-4 lg:overflow-hidden lg:rounded-(--radius) lg:border">
-              {others.map((job) => (
-                <li key={job.id}>
-                  <a href={`#job/${job.id}`} className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-4 px-4 py-3 hover:bg-ink/5">
-                    <CarMap damage={job.corners.map((c) => c.damage)} paint={job.id} className="h-20 w-10" />
-                    <span className="min-w-0">
-                      <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><Plate>{job.plate}</Plate><JobStatus job={job} /></span>
-                      <span className="mt-1 block break-words"><strong className="font-bold">{job.car}</strong>, {job.customer}</span>
-                      <span className="mt-2 block"><StageBar stage={job.stage} /></span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-          <MainAction><button type="button" className={`btn min-h-12 w-full text-base ${first ? "btn-outline" : "btn-primary"}`} onClick={() => setAdding(true)}><Plus aria-hidden className="size-5" />Check in a car</button></MainAction>
-        </section>
-      </div>
+      <h1 className="rounded-(--radius) border border-brand bg-brand/10 px-4 py-3 text-center text-base leading-snug text-brand lg:text-xl">{here.length} of {BAYS} bays occupied. {waiting === 1 ? "1 estimate" : `${waiting} estimates`} with customers</h1>
+      <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:gap-5 2xl:grid-cols-3">
+        {Array.from({ length: BAYS }, (_, i) => i + 1).map((bay) => {
+          const job = here.find((j) => j.bay === bay);
+          const number = <span className="grid w-20 shrink-0 content-center border-r border-line text-center leading-none text-quiet lg:w-28">Bay<strong className={`display mt-1 text-4xl lg:text-6xl ${job ? "text-brand" : "text-edge"}`}>{bay}</strong></span>;
+          return (
+            <li key={bay}>
+              {job ? (
+                <a href={`#job/${job.id}`} className="card flex min-h-28 py-3 hover:border-brand lg:min-h-40">
+                  {number}
+                  <span className="grid min-w-0 flex-1 content-center justify-items-start gap-1 px-4">
+                    <strong className="text-lg leading-tight font-bold break-words lg:text-xl">{job.car}</strong>
+                    <span className="text-quiet">{job.plate}, {job.customer}</span>
+                    <JobStatus job={job} />
+                  </span>
+                  <CarMap damage={job.corners.map((c) => c.damage)} className="mr-4 h-24 shrink-0 self-center max-sm:hidden lg:h-32" />
+                </a>
+              ) : (
+                <button type="button" aria-label={`Check in a car at bay ${bay}`} className="flex min-h-20 w-full rounded-(--radius) border border-dashed border-edge py-3 text-left text-quiet hover:border-brand hover:text-ink lg:min-h-40" onClick={() => setAdding(true)}>{number}<span className="flex items-center gap-2 px-4"><Plus aria-hidden className="size-5" />Free</span></button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <MainAction><button type="button" disabled={!freeBay(jobs)} className="btn btn-primary min-h-12 w-full text-base lg:mx-auto lg:mt-6 lg:flex lg:w-96" onClick={() => setAdding(true)}><Plus aria-hidden className="size-5" />{freeBay(jobs) ? "Check in a car" : "Every bay has a car"}</button></MainAction>
       {adding && <CheckIn jobs={jobs} close={() => setAdding(false)} showToast={showToast} />}
     </>
   );
@@ -172,12 +160,12 @@ function Floor({ jobs, showToast }: { jobs: Job[]; showToast: Toast }) {
 
 function JobStatus({ job }: { job: Job }) {
   const work = approvedItems(job);
-  const text =
-    job.stage === "Check-In" ? "Needs an estimate"
-    : job.stage === "Estimate Sent" ? (isAnswered(job) ? "Customer answered" : "With the customer")
-    : job.stage === "In Bay" ? `${work.length} ${work.length === 1 ? "repair" : "repairs"} to do`
-    : job.paid ? "Paid" : work.length ? `${inr(bill(work).total)} due` : "Nothing to pay";
-  return <span className={`text-sm ${needsYou(job) ? "font-bold" : "text-quiet"}`}>{text}</span>;
+  const [text, tone] =
+    job.stage === "Check-In" ? ["Needs an estimate", "text-late"]
+    : job.stage === "Estimate Sent" ? (isAnswered(job) ? ["Customer answered", "text-late"] : ["Estimate with the customer", "text-warn"])
+    : job.stage === "In Bay" ? [`In progress, ${work.length} ${work.length === 1 ? "repair" : "repairs"}`, "text-[#8ec9ff]"]
+    : job.paid ? ["Ready and paid", "text-good"] : work.length ? [`Ready, ${inr(bill(work).total)} due`, "text-good"] : ["Ready, nothing to pay", "text-good"];
+  return <span className={`chip ${tone}`}>{text}</span>;
 }
 
 function CheckIn({ jobs, close, showToast }: { jobs: Job[]; close: () => void; showToast: Toast }) {
@@ -191,7 +179,7 @@ function CheckIn({ jobs, close, showToast }: { jobs: Job[]; close: () => void; s
     if (!phone) return setPhoneError("Enter a 10-digit mobile number.");
     const id = Math.max(0, ...jobs.map((j) => j.id)) + 1;
     store.set([...jobs, {
-      id, phone, plate: text("plate").toUpperCase(), car: text("car"), km: Number(text("km")), customer: text("customer"), stage: "Check-In",
+      id, bay: freeBay(jobs), phone, plate: text("plate").toUpperCase(), car: text("car"), km: Number(text("km")), customer: text("customer"), stage: "Check-In",
       corners: CORNERS.map(() => ({ damage: "None", photo: "" })), items: [], token: "", paid: false, handedOver: "",
     }]);
     window.location.hash = `job/${id}`;
@@ -231,7 +219,7 @@ function JobPage({ job, config, showToast }: JobProps) {
 
   function move() {
     if (!next) return;
-    const undo = save({ ...job, stage: next, handedOver: next === "Handed over" ? todayInIndia() : "" });
+    const undo = save({ ...job, stage: next, bay: next === "Handed over" ? 0 : job.bay, handedOver: next === "Handed over" ? todayInIndia() : "" });
     showToast(next === "Handed over" ? `${job.car} handed over` : `${job.car} moved to ${next}`, undo);
   }
 
@@ -241,7 +229,7 @@ function JobPage({ job, config, showToast }: JobProps) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="text-2xl leading-tight break-words lg:text-3xl">{job.car}</h1>
         <Plate>{job.plate}</Plate>
-        <p className="text-quiet">{job.customer}, {job.km.toLocaleString("en-IN")} km</p>
+        <p className="text-quiet">{job.bay ? `Bay ${job.bay}. ` : ""}{job.customer}, {job.km.toLocaleString("en-IN")} km</p>
       </div>
       <div className="mt-3"><StageBar stage={job.stage} names /></div>
 
@@ -255,8 +243,8 @@ function JobPage({ job, config, showToast }: JobProps) {
               <ul className="my-3 grid gap-2">
                 {job.items.map((item, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    {item.approved ? <Check aria-hidden className="mt-1 size-4 shrink-0 text-emerald-700" /> : <Clock aria-hidden className="mt-1 size-4 shrink-0 text-quiet" />}
-                    <span className="min-w-0 flex-1 break-words">{item.name}<span className="block text-sm text-quiet">{item.approved === null ? "Waiting" : item.approved ? "Approved" : "Not now"}</span></span>
+                    {item.approved ? <Check aria-hidden className="mt-1 size-4 shrink-0 text-good" /> : <Clock aria-hidden className="mt-1 size-4 shrink-0 text-quiet" />}
+                    <span className="min-w-0 flex-1 break-words">{item.name}<span className="block text-sm text-quiet">{item.approved === null ? "Waiting" : item.approved ? "Approved" : "Declined"}</span></span>
                     <span className={item.approved === false ? "text-quiet line-through" : "font-bold"}>{inr(item.price)}</span>
                   </li>
                 ))}
@@ -303,49 +291,53 @@ async function shrink(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.7);
 }
 
-function Corners({ job, showToast }: Omit<JobProps, "config">) {
-  const editable = job.stage === "Check-In";
-  const change = (i: number, part: Partial<Corner>) => save({ ...job, corners: job.corners.map((c, n) => (n === i ? { ...c, ...part } : c)) });
+/** Where each corner's label sits over the drawing. */
+const PLACES = ["top-3 left-3", "top-3 right-3", "bottom-3 left-3", "bottom-3 right-3"];
+const TOOLS = [["Scratch", Brush], ["Dent", CircleDot], ["Crack", Zap], ["None", Eraser]] as const;
 
-  async function addPhoto(i: number, event: ChangeEvent<HTMLInputElement>) {
+/** Pick a corner on the drawing, then press a tool to mark it. */
+function Corners({ job, showToast }: Omit<JobProps, "config">) {
+  const [at, setAt] = useState(0);
+  const editable = job.stage === "Check-In";
+  const marked = job.corners.filter((c) => c.damage !== "None").length;
+  const change = (part: Partial<Corner>) => save({ ...job, corners: job.corners.map((c, n) => (n === at ? { ...c, ...part } : c)) });
+
+  async function addPhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     try {
-      change(i, { photo: await shrink(file) });
+      change({ photo: await shrink(file) });
     } catch {
       showToast("That file couldn't be opened as a photo.");
     }
   }
 
   return (
-    <section aria-labelledby="corners" className="card p-4">
-      <h2 id="corners" className="text-lg font-bold">Condition at check-in</h2>
-      <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <CarMap damage={job.corners.map((c) => c.damage)} paint={job.id} className="col-start-2 row-span-2 row-start-1 h-72 max-sm:h-40" />
-        {job.corners.map((corner, i) => (
-          <div key={i} className={`min-w-0 ${i % 2 ? "col-start-3" : "col-start-1"} ${i < 2 ? "row-start-1" : "row-start-2"}`}>
-            {editable ? (
-              <>
-                <label className="label">
-                  {CORNERS[i]}
-                  <select className="field px-2" value={corner.damage} onChange={(e) => change(i, { damage: e.target.value as Damage })}>{DAMAGES.map((d) => <option key={d}>{d}</option>)}</select>
-                </label>
-                <label className="relative mt-2 grid aspect-4/3 cursor-pointer place-items-center overflow-hidden rounded-(--control-radius) border-2 border-dashed border-edge bg-ink/5 text-sm font-semibold hover:border-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
-                  <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label={`${corner.photo ? "Replace" : "Take"} ${CORNERS[i].toLowerCase()} photo`} onChange={(e) => addPhoto(i, e)} />
-                  {corner.photo ? <Photo corner={corner} name={CORNERS[i]} /> : <span className="grid justify-items-center gap-1"><Camera aria-hidden className="size-6" />Photo</span>}
-                </label>
-              </>
-            ) : (
-              <>
-                <p className="text-sm font-semibold">{CORNERS[i]}</p>
-                <p className="text-sm text-quiet">{corner.damage === "None" ? "No damage" : corner.damage}</p>
-                {corner.photo && <div className="relative mt-2 aspect-4/3 overflow-hidden rounded-(--control-radius)"><Photo corner={corner} name={CORNERS[i]} /></div>}
-              </>
-            )}
-          </div>
-        ))}
+    <section aria-labelledby="corners" className="overflow-hidden rounded-(--radius) border border-line">
+      <h2 id="corners" className="border-b border-line bg-surface px-4 py-3 text-lg font-bold">Condition at check-in</h2>
+      <div className="board relative">
+        <CarMap sides damage={job.corners.map((c) => c.damage)} className="mx-auto h-88 w-full lg:h-[30rem]" />
+        {job.corners.map(({ damage, photo }, i) => {
+          const label = <><strong className="block font-bold">{damage === "None" ? "No damage" : damage}</strong>{CORNERS[i]}{photo && <Camera aria-label="Has a photo" className="ml-1 inline size-4" />}</>;
+          const look = `absolute ${PLACES[i]} min-h-11 rounded-(--control-radius) border-2 px-2.5 py-1 text-left text-sm leading-tight ${damage === "None" ? "border-edge bg-surface" : "border-transparent text-[#1a1f24]"}`;
+          const style = damage === "None" ? undefined : { background: HUES[damage] };
+          return editable ? <button key={i} type="button" aria-pressed={at === i} className={`${look} aria-pressed:outline-3 aria-pressed:outline-offset-2 aria-pressed:outline-brand`} style={style} onClick={() => setAt(i)}>{label}</button> : <p key={i} className={look} style={style}>{label}</p>;
+        })}
       </div>
+      {editable && (
+        <div className="border-t border-line bg-surface p-3">
+          <p className="mb-2 text-sm text-quiet">Mark the <strong className="text-ink">{CORNERS[at].toLowerCase()}</strong>, or pick another corner.</p>
+          <div className="grid grid-cols-5 gap-2 text-sm font-semibold">
+            {TOOLS.map(([name, Icon]) => <button key={name} type="button" aria-pressed={job.corners[at].damage === name} className="grid min-h-16 place-items-center content-center gap-1 rounded-(--control-radius) border border-edge hover:border-brand aria-pressed:border-brand aria-pressed:bg-brand/15" onClick={() => change({ damage: name })}><Icon aria-hidden className="size-5" />{name === "None" ? "Clear" : name}</button>)}
+            <label className="grid min-h-16 cursor-pointer place-items-center content-center gap-1 rounded-(--control-radius) border border-edge hover:border-brand has-focus-visible:outline-3">
+              <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label={`${job.corners[at].photo ? "Replace" : "Take"} ${CORNERS[at].toLowerCase()} photo`} onChange={addPhoto} /><Camera aria-hidden className="size-5" />Photo
+            </label>
+          </div>
+        </div>
+      )}
+      {job.corners.some((c) => c.photo) && <div className="grid grid-cols-2 gap-2 border-t border-line p-3">{job.corners.map((c, i) => c.photo && <div key={i} className="relative aspect-4/3 overflow-hidden rounded-(--control-radius)"><Photo corner={c} name={CORNERS[i]} /></div>)}</div>}
+      <p className="border-t border-brand bg-brand/10 px-4 py-2.5 text-center font-semibold text-brand">{marked === 1 ? "1 corner" : `${marked} corners`} marked{job.items.length > 0 && `. Estimate ${inr(bill(job.items).total)}`}</p>
     </section>
   );
 }
@@ -445,7 +437,7 @@ function ShareEstimate({ job, config, showToast }: JobProps) {
   );
 }
 
-const SERVICE_TONES = { Overdue: "bg-ink text-white", "Due soon": "bg-amber-100 text-amber-900", Later: "bg-slate-200 text-slate-800" };
+const SERVICE_TONES = { Overdue: "text-late", "Due soon": "text-warn", Later: "text-quiet" };
 
 function ServiceList({ jobs, garage }: { jobs: Job[]; garage: string }) {
   const today = todayInIndia();
@@ -462,7 +454,7 @@ function ServiceList({ jobs, garage }: { jobs: Job[]; garage: string }) {
             return (
               <li key={job.id} className="card flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
                 <div className="min-w-0 flex-1 basis-60">
-                  <h2 className="font-bold break-words"><a href={`#job/${job.id}`} className="-my-2.5 inline-block py-2.5 hover:underline">{job.car}</a> <span className={`pill ml-1 ${SERVICE_TONES[status]}`}>{status}</span></h2>
+                  <h2 className="font-bold break-words"><a href={`#job/${job.id}`} className="-my-2.5 inline-block py-2.5 hover:underline">{job.car}</a> <span className={`chip ml-1 ${SERVICE_TONES[status]}`}>{status}</span></h2>
                   <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-quiet"><Plate>{job.plate}</Plate>{job.customer}</p>
                   <p className="mt-1 text-sm">By {formatDate(serviceDue(job))} or {(job.km + SERVICE_KM).toLocaleString("en-IN")} km</p>
                 </div>

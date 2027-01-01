@@ -1,14 +1,29 @@
-/* Plum, with marigold kept for the reminders. */
+/* A diary for people who work at other people's homes: plum ink on cream, with blush cards. */
 [data-trade="visit-rooster"] {
   --body-font: var(--font-rubik);
-  --display-weight: 700;
-  --masthead: #35102a;
-  --ink: #2a1523;
-  --quiet: #655561;
-  --canvas: #f6f3f6;
-  --line: #e4dce2;
-  --edge: #93838e;
+  --display-weight: 600;
+  --ink: #33202b;
+  --quiet: #6b5460;
+  --canvas: #f9f4e6;
+  --line: #e8d9d3;
+  --edge: #a5868f;
   --late: #b3261e;
-  --radius: 0.625rem;
-  --control-radius: 0.5rem;
+  --good: #1f7a3e;
+  --blush: #f6e6ec;
+  --bar: #f9f4e6;
+  --radius: 0.875rem;
+  --control-radius: 0.625rem;
+
+  @media (width < 64rem) {
+    &:has([data-blush]) {
+      --canvas: #f6e6ec;
+      --bar: #f6e6ec;
+    }
+  }
+  .wordmark {
+    color: var(--brand-primary);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
 }

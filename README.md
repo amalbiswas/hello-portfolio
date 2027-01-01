@@ -36,4 +36,4 @@ The nine homes in `public/homes` are not real places. They were made with AI (FL
 
 ## Add a demo
 
-Create a folder in `src/demos/`, then add one entry to `src/demos/registry.ts`. A demo can use code from its own folder and `src/shared/` only. Its look goes in its own `theme.css`. Then give it an icon in `src/app/AppIcon.tsx`, add it to all three lists in `scripts/screenshots.mjs` (customer page, steps, main page picture) and take its pictures.
+Create a folder in `src/demos/`, then add one entry to `src/demos/registry.ts`. A demo can use code from its own folder and `src/shared/` only. Its look goes in its own `theme.css`. Then give it an icon in `src/app/AppIcon.tsx`, add its three screens to `STEPS` in `scripts/screenshots.mjs` and take its pictures.

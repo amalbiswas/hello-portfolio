@@ -1,8 +1,7 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { useEffect, useState } from "react";
-import { MainAction } from "@/shared/ui/AppShell";
 import { ANSWERS } from "./config";
 import type { Answer } from "./logic";
 import { AnswerPill, Notice, SampleLabel } from "./parts";
@@ -35,26 +34,26 @@ export function SharedShortlist({ token }: { token: string }) {
   );
 }
 
-/** One place at a time, then the answers together. */
-export function ShortlistPage({ customer, places, answers, answer }: Shared & { answer: (id: number, answer: Answer) => void | Promise<void> }) {
-  // Until they turn a page themselves, the first place without an answer is shown.
-  const [turned, setTurned] = useState<number | null>(null);
-  const [asking, setAsking] = useState(false);
-  const [state, setState] = useState<"ready" | "sending" | "failed">("ready");
-  const at = turned ?? places.findIndex((p) => !answers[p.id]);
-  const turn = (to: number | null) => { setTurned(to); setAsking(false); setState("ready"); };
+const cardId = (id: number) => `place-${id}`;
+const showCard = (id: number) => document.getElementById(cardId(id))?.scrollIntoView({ inline: "center", block: "nearest" });
 
-  if (at < 0)
+/** Cards to swipe through, then the answers together. */
+export function ShortlistPage({ customer, places, answers, answer }: Shared & { answer: (id: number, answer: Answer) => void | Promise<void> }) {
+  // The place being looked at again after everything was answered.
+  const [again, setAgain] = useState<number | null>(null);
+  useEffect(() => { if (again !== null) showCard(again); }, [again]);
+
+  if (again === null && places.every((p) => answers[p.id]))
     return (
       <div className="mx-auto max-w-lg">
         <h1 className="text-2xl leading-tight break-words lg:text-3xl">Thank you, {customer}</h1>
         <p className="mt-0.5 text-quiet">Your answers have been sent. Tap a place to change one.</p>
-        <ul className="mt-4 divide-y divide-line border-y border-line bg-surface max-lg:-mx-4 lg:overflow-hidden lg:rounded-(--radius) lg:border">
-          {places.map((p, i) => (
-            <li key={p.id}><button type="button" onClick={() => turn(i)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-brand/5">
+        <ul className="mt-4 grid gap-3">
+          {places.map((p) => (
+            <li key={p.id}><button type="button" onClick={() => setAgain(p.id)} className="card flex w-full items-center gap-3 overflow-hidden pr-4 text-left hover:border-ink">
               {/* eslint-disable-next-line @next/next/no-img-element -- the photo is already small */}
-              <img src={p.photo} alt="" className="h-14 w-20 shrink-0 rounded-md object-cover" />
-              <span className="min-w-0 flex-1"><strong className="block leading-tight font-bold break-words">{p.title}</strong><span className="text-sm text-quiet">{p.price}</span></span>
+              <img src={p.photo} alt="" className="h-20 w-26 shrink-0 object-cover" />
+              <span className="min-w-0 flex-1 py-2"><strong className="block leading-tight font-bold break-words">{p.title}</strong><span className="text-sm text-quiet">{p.price}</span></span>
               <AnswerPill answer={answers[p.id]} />
             </button></li>
           ))}
@@ -62,56 +61,67 @@ export function ShortlistPage({ customer, places, answers, answer }: Shared & { 
       </div>
     );
 
-  const place = places[at];
-  const said = answers[place.id];
-  async function say(choice: Answer) {
+  return (
+    <div className="mx-auto max-w-6xl">
+      <h1 className="text-2xl leading-tight break-words lg:text-3xl">{places.length === 1 ? "A place" : `${places.length} places`} chosen for {customer}</h1>
+      <p className="mt-0.5 text-quiet">{places.length > 1 ? "Swipe to see each one and say what you think." : "Say what you think of it."}</p>
+      <ul className="relative -mx-4 mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 lg:grid lg:grid-cols-3 lg:gap-6">
+        {places.map((place, i) => (
+          <PlaceCard key={place.id} place={place} said={answers[place.id]} only={places.length === 1} say={async (choice) => {
+            await answer(place.id, choice);
+            setAgain(null);
+            const next = [...places.slice(i + 1), ...places.slice(0, i)].find((p) => !answers[p.id]);
+            if (next) showCard(next.id);
+          }} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function PlaceCard({ place, said, only, say }: { place: Shared["places"][number]; said?: Answer; only: boolean; say: (answer: Answer) => Promise<void> }) {
+  const [asking, setAsking] = useState(false);
+  const [state, setState] = useState<"ready" | "sending" | "failed">("ready");
+  async function send(choice: Answer) {
     setState("sending");
     try {
-      await answer(place.id, choice);
-      turn(null);
+      await say(choice);
+      setState("ready");
+      setAsking(false);
     } catch {
       setState("failed");
     }
   }
-
   return (
-    <div className="mx-auto max-w-5xl">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="min-w-0 text-xl leading-tight break-words lg:text-2xl">{places.length === 1 ? "A place" : `${places.length} places`} chosen for {customer}</h1>
-        {places.length > 1 && (
-          <div className="-mr-2 flex shrink-0 items-center">
-            <button type="button" aria-label="Place before" disabled={at === 0} onClick={() => turn(at - 1)} className="grid size-11 place-items-center rounded-full hover:bg-ink/10 disabled:opacity-30"><ChevronLeft aria-hidden className="size-5" /></button>
-            <p className="text-sm font-semibold">{at + 1} of {places.length}</p>
-            <button type="button" aria-label="Next place" disabled={at === places.length - 1} onClick={() => turn(at + 1)} className="grid size-11 place-items-center rounded-full hover:bg-ink/10 disabled:opacity-30"><ChevronRight aria-hidden className="size-5" /></button>
-          </div>
-        )}
+    <li id={cardId(place.id)} className={`card flex shrink-0 snap-center flex-col overflow-hidden shadow-md lg:w-auto ${only ? "w-full" : "w-[88%] sm:w-96"}`}>
+      <div className="relative">
+        {/* eslint-disable-next-line @next/next/no-img-element -- the photo is already small */}
+        <img src={place.photo} alt={`Picture of ${place.title}`} className="aspect-3/2 w-full object-cover" />
+        <SampleLabel photo={place.photo} />
       </div>
-      <article aria-label={place.title} className="mt-2 lg:grid lg:grid-cols-[3fr_2fr] lg:gap-8">
-        <div className="relative max-lg:-mx-4">
-          {/* eslint-disable-next-line @next/next/no-img-element -- the photo is already small */}
-          <img src={place.photo} alt={`Picture of ${place.title}`} className="aspect-3/2 w-full object-cover lg:rounded-(--radius)" />
-          <SampleLabel photo={place.photo} />
-        </div>
-        <div className="mt-3 lg:mt-0">
-          <h2 className="title text-2xl leading-tight break-words">{place.title}</h2>
-          <p className="display text-xl">{place.price}</p>
-          <p className="mt-1">{place.area}. {place.details}</p>
-          <p className="mt-2 flex gap-2 text-quiet">{place.misses ? `Different from what you asked: ${place.misses}` : <><Check aria-hidden className="size-5 shrink-0 text-brand" />Fits everything you asked for</>}</p>
-          {said && <p className="mt-2 text-sm">You said: <AnswerPill answer={said} /></p>}
-          <p role="status" className={state === "failed" ? "mt-2 font-semibold text-late" : "sr-only"}>{state === "failed" ? "Not sent. Check your signal and tap again." : state === "sending" ? "Sending…" : ""}</p>
-          <MainAction>
-            <fieldset disabled={state === "sending"} className="grid grid-cols-2 gap-2">
-              <legend className={asking ? "pb-2 font-semibold" : "sr-only"}>{asking ? "Why not?" : `What do you think of ${place.title}?`}</legend>
-              {asking ? ANSWERS.slice(1).map((a) => <button key={a} type="button" onClick={() => say(a)} className="btn btn-outline min-h-12 px-2">{a}</button>) : (
-                <>
-                  <button type="button" onClick={() => setAsking(true)} className="btn btn-outline min-h-12 px-2 text-base"><ThumbsDown aria-hidden className="size-5" />Not for me</button>
-                  <button type="button" onClick={() => say("Liked")} className="btn btn-primary min-h-12 px-2 text-base"><ThumbsUp aria-hidden className="size-5" />I like it</button>
-                </>
-              )}
-            </fieldset>
-          </MainAction>
-        </div>
-      </article>
-    </div>
+      <div className="flex flex-1 flex-col p-4">
+        <h2 className="title text-xl leading-tight break-words">{place.title}</h2>
+        <p className="text-lg font-bold">{place.price}</p>
+        <p className="text-quiet">{place.area}. {place.details}</p>
+        <p className={`mt-3 rounded-(--control-radius) px-3 py-2 ${place.misses ? "bg-ink/5" : "bg-brand/10 font-semibold text-good"}`}>{place.misses ? `Different from what you asked: ${place.misses}` : "Fits everything you asked for"}</p>
+        {said && <p className="mt-2 text-sm">You said: <AnswerPill answer={said} /></p>}
+        <p role="status" className={state === "failed" ? "mt-2 font-semibold text-late" : "sr-only"}>{state === "failed" ? "Not sent. Check your signal and tap again." : state === "sending" ? "Sending…" : ""}</p>
+        <fieldset disabled={state === "sending"} className="mt-auto grid gap-2 pt-4">
+          <legend className="sr-only">What do you think of {place.title}?</legend>
+          {asking ? (
+            <>
+              <p className="font-semibold">Why not?</p>
+              <div className="grid grid-cols-2 gap-2">{ANSWERS.slice(1).map((a) => <button key={a} type="button" onClick={() => send(a)} className="btn btn-outline min-h-12 px-2">{a}</button>)}</div>
+              <button type="button" className="btn text-quiet" onClick={() => setAsking(false)}>Back</button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => send("Liked")} className="btn btn-primary min-h-13 text-base"><ThumbsUp aria-hidden className="size-5" />I&apos;m interested</button>
+              <button type="button" onClick={() => setAsking(true)} className="btn btn-outline min-h-13 text-base text-late"><ThumbsDown aria-hidden className="size-5" />Skip this one</button>
+            </>
+          )}
+        </fieldset>
+      </div>
+    </li>
   );
 }

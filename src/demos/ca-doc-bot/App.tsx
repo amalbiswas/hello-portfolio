@@ -40,7 +40,7 @@ export default function CaDocBot({ config = defaultConfig }: { config?: Brand })
 
   return (
     <AppShell
-      brand={config} trade="ca-doc-bot" fonts={mukta.variable}
+      name="FilingNudge" brand={config} trade="ca-doc-bot" fonts={mukta.variable}
       tabs={uploading || checking ? [] : TABS}
       other={uploading ? { label: "Firm", hash: "" } : { label: "Client", hash: chosen ? `#upload/${chosen.id}` : "#upload" }}
       onSample={() => {

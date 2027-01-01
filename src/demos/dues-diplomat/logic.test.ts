@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addDays } from "../../shared/format.ts";
 import { LANGUAGES, TONES } from "./config.ts";
-import { balance, dueOf, entry, habits, interest, legalRate, notCovered, outcome, sampleDesk, stateOf, todayList, type Bill, type Entry, type Firm } from "./logic.ts";
+import { ageing, balance, dueOf, entry, habits, interest, legalRate, notCovered, outcome, rowsOf, sampleDesk, stateOf, todayList, type Bill, type Entry, type Firm } from "./logic.ts";
 import { choices, readyMade, suggested, type Letter } from "./messages.ts";
 import { answerFor, dateOf, draftFrom } from "./replies.ts";
 
@@ -168,4 +168,11 @@ test("the AI's reading becomes a draft, and made-up amounts are dropped", () => 
 
 test("a new entry gets the next number", () => {
   assert.equal(entry({ log: [line(4, "2026-01-01", "sent")] }, "2026-01-02", "note").id, 5);
+});
+
+test("what is late is split by days without losing any, and bills not yet due are left out", () => {
+  const late = (id: number, days: number, amount: number) => bill({ id, amount, delivered: addDays("2026-06-30", -30 - days) });
+  const { total, split } = ageing(rowsOf({ firm, buyers: [], bills: [late(1, 0, 1), late(2, 1, 20), late(3, 15, 300), late(4, 16, 4000), late(5, 30, 50_000), late(6, 31, 600_000)] }, "2026-06-30"));
+  assert.equal(total, 654_320);
+  assert.deepEqual(split.map(([, sum]) => sum), [600_000, 54_000, 320]);
 });

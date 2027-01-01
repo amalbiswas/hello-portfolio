@@ -3,8 +3,8 @@ import type { Brand } from "../../shared/brand.ts";
 export const defaultConfig: Brand = {
   companyName: "Sample Engineering Works",
   logoMark: "SE",
-  primaryColor: "#5b4331",
-  accentColor: "#1f4e79",
+  primaryColor: "#14294b",
+  accentColor: "#8a6a12",
   gstin: "19AAAAA0000A1Z5",
   whatsappNumber: "",
 };

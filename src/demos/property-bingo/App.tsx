@@ -1,7 +1,7 @@
 "use client";
 
 import { Building2, CalendarClock, Heart, IndianRupee, ListChecks, Plus, RefreshCw, Users, type LucideIcon } from "lucide-react";
-import { Figtree } from "next/font/google";
+import { Figtree, Playfair_Display } from "next/font/google";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { formatDate, formatTime, inr, todayInIndia } from "@/shared/format";
 import { useHash } from "@/shared/localStore";
@@ -23,6 +23,7 @@ import "./theme.css";
 import { WhatsApp } from "./WhatsApp";
 
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", preload: false });
+const playfair = Playfair_Display({ subsets: ["latin"], weight: ["700"], variable: "--font-playfair", preload: false });
 
 type Config = typeof defaultConfig;
 
@@ -89,9 +90,10 @@ export default function PropertyBingo({ config = defaultConfig }: { config?: Con
 
   return (
     <AppShell
+      name="PropertyBingo"
       brand={config}
       trade="property-bingo"
-      fonts={figtree.variable}
+      fonts={`${figtree.variable} ${playfair.variable}`}
       tabs={forCustomers || seen ? [] : TABS}
       at={view === "property" ? "#properties" : ["customer", "customers"].includes(view) ? "" : undefined}
       other={forCustomers ? undefined : seen ? { label: "Broker", hash: `#customer/${seen.id}` } : active && { label: "Customer", hash: `#view/${(view === "customer" && customer ? customer : active).id}` }}

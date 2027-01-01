@@ -7,7 +7,7 @@ import { shrink } from "@/shared/photo";
 import { MainAction } from "@/shared/ui/AppShell";
 import { MAX_PHOTO, MAX_SIGNATURE } from "./config";
 import { deliveredAt, sampleSlip, type Load, type Proof } from "./logic";
-import { Notice, Route } from "./parts";
+import { Notice } from "./parts";
 import { PROOF, readTrip, sendProof, type SharedTrip } from "./shared";
 
 /** `fine` stays null until the driver says how the goods arrived. */
@@ -68,8 +68,6 @@ export function Delivery({ load, delivered, draftKey, send, children }: {
   const draft = saved?.[draftKey];
   const [state, setState] = useState<"ready" | "sending" | "failed">("ready");
   const [photoError, setPhotoError] = useState("");
-  /** The step the driver went to, or null to follow what is filled in. */
-  const [turned, setTurned] = useState<number | null>(null);
 
   const save = (value: Draft | undefined) => drafts.set({ ...saved, [draftKey]: value });
 
@@ -106,7 +104,6 @@ export function Delivery({ load, delivered, draftKey, send, children }: {
       const photo = await shrink(source, MAX_PHOTO);
       setPhotoError("");
       save({ ...(draft ?? { fine: null, received: String(load.packages), note: "", receiver: "", signature: "" }), photo });
-      setTurned(null);
     } catch {
       setPhotoError("That file couldn't be opened as a photo. Please take it again.");
     }
@@ -123,7 +120,7 @@ export function Delivery({ load, delivered, draftKey, send, children }: {
   if (delivered)
     return (
       <div className="mx-auto max-w-md">
-        <div role="status" className="rounded-(--radius) bg-emerald-800 p-6 text-white">
+        <div role="status" className="rounded-(--radius) bg-good p-6 text-white">
           <CircleCheck aria-hidden className="size-14" />
           <h1 className="mt-3 text-3xl leading-none">The office has it</h1>
           <p className="mt-3 text-lg">LR {load.lr} was received by {delivered.receiver} on {deliveredAt(delivered)}.</p>
@@ -133,98 +130,74 @@ export function Delivery({ load, delivered, draftKey, send, children }: {
     );
 
   const change = (part: Partial<Draft>) => draft && save({ ...draft, ...part });
-  // A saved draft opens again at the first thing left to do.
-  const step = !draft ? 0 : turned ?? (countLeft(draft, load) ? 1 : 2);
-  const reach = !draft ? 0 : countLeft(draft, load) ? 1 : 2;
-  const left = draft && (countLeft(draft, load) || (draft.receiver.trim() ? "" : "Enter the receiver's name"));
+  const left = !draft ? "Take the photo first" : countLeft(draft, load) || (draft.receiver.trim() ? "" : "Enter the receiver's name");
+  const camera = <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={takePhoto} />;
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="sr-only">Deliver LR {load.lr}</h1>
-      <ol className="grid grid-cols-3 gap-1.5">
-        {["Photo", "Count", "Sign"].map((name, i) => (
-          <li key={name}><button type="button" disabled={i > reach || state === "sending"} aria-current={i === step ? "step" : undefined} onClick={() => setTurned(i)} className={`min-h-11 w-full border-t-6 pt-1 text-left font-bold ${i <= step ? "border-brand" : "border-edge/50 text-quiet"}`}>{i + 1} {name}</button></li>
-        ))}
-      </ol>
+      <section aria-labelledby="deliver" className="overflow-hidden rounded-(--radius) border-2 border-brand bg-surface">
+        <div className="p-4">
+          <h1 id="deliver" className="text-2xl leading-tight">Delivery to {load.destination}</h1>
+          <p className="mt-1 text-lg font-semibold break-words">{load.customer}</p>
+          <p className="text-quiet">{load.packages} packages, {load.goods}. LR {load.lr}, {load.vehicle}</p>
+        </div>
 
-      {step === 0 && (
-        <>
-          <section aria-label="Deliver to" className="mt-2">
-            <p className="text-quiet">Deliver to</p>
-            <p className="text-2xl leading-tight font-extrabold break-words">{load.customer}</p>
-            <div className="mt-2"><Route load={load} done={false} /></div>
-            <p className="mt-1"><strong className="font-bold">{load.packages} packages</strong>, {load.goods}. LR {load.lr}, {load.vehicle}</p>
-          </section>
+        <div className="border-t border-line p-4">
+          <h2 className="text-lg font-bold">Photo of the signed slip</h2>
           {draft ? (
             <>
-              <div className="relative mt-4 overflow-hidden rounded-(--radius) bg-ink">
-                {/* eslint-disable-next-line @next/next/no-img-element -- the photo is already small and only on this phone */}
-                <img src={draft.photo} alt="Your photo of the slip" className="mx-auto max-h-80" />
-                <label className="btn btn-outline absolute right-2 bottom-2 cursor-pointer has-focus-visible:outline-3">
-                  <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={takePhoto} />
-                  <RotateCcw aria-hidden className="size-4" />Retake
-                </label>
-              </div>
-              <MainAction><button type="button" className="btn btn-primary min-h-13 w-full text-lg font-extrabold" onClick={() => setTurned(1)}>Next: count the goods</button></MainAction>
+              {/* eslint-disable-next-line @next/next/no-img-element -- the photo is already small and only on this phone */}
+              <img src={draft.photo} alt="Your photo of the slip" className="mt-2 max-h-72 w-full rounded-(--radius) bg-ink object-contain" />
+              <p className="mt-2 flex items-center gap-2"><CircleCheck aria-hidden className="size-5 shrink-0 text-good" /><span className="flex-1 font-semibold">Saved on this phone</span><label className="btn btn-outline cursor-pointer px-3 has-focus-visible:outline-3">{camera}<RotateCcw aria-hidden className="size-4" />Retake</label></p>
             </>
           ) : (
             <>
-              <label className="mt-4 grid min-h-56 cursor-pointer place-items-center rounded-(--radius) bg-brand p-4 text-center text-on-brand transition active:translate-y-px has-focus-visible:outline-3 has-focus-visible:outline-offset-3">
-                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={takePhoto} />
-                <span className="grid justify-items-center gap-2">
-                  <Camera aria-hidden className="size-20" strokeWidth={1.75} />
-                  <span className="text-3xl leading-tight font-extrabold">Photograph the signed slip</span>
-                  <span className="text-lg font-semibold">No slip? Photograph the goods.</span>
-                </span>
+              <label className="mt-2 grid min-h-44 cursor-pointer place-items-center rounded-(--radius) bg-brand p-4 text-center text-on-brand active:translate-y-px has-focus-visible:outline-3 has-focus-visible:outline-offset-3">
+                {camera}
+                <span className="grid justify-items-center gap-1"><Camera aria-hidden className="size-16" strokeWidth={1.75} /><span className="text-2xl leading-tight font-extrabold">Take the photo</span><span className="font-semibold">No slip? Photograph the goods.</span></span>
               </label>
-              <p className="mt-3">No signal? The photo stays on this phone until it can be sent.</p>
-              <button type="button" className="btn btn-outline mt-3 min-h-13 w-full text-base" onClick={() => keepPhoto(sampleSlip(load))}>Use a sample slip instead</button>
-              <p className="mt-3 text-sm text-quiet">This is a demo, so please don&apos;t photograph a real slip. The photo is kept online for up to 24 hours, and the office&apos;s device keeps its own copy.</p>
+              <button type="button" className="btn btn-outline mt-3 min-h-12 w-full text-base" onClick={() => keepPhoto(sampleSlip(load))}>Use a sample slip</button>
+              <p className="mt-3 text-sm text-quiet">No signal? The photo waits on this phone. This is a demo, so please don&apos;t photograph a real slip. It is kept online for up to 24 hours, and the office&apos;s device keeps its own copy.</p>
             </>
           )}
-        </>
-      )}
+          {photoError && <p role="alert" className="mt-3 font-semibold text-late">{photoError}</p>}
+        </div>
 
-      {draft && step === 1 && (
-        <section aria-labelledby="arrived" className="mt-3">
-          <h2 id="arrived" className="title text-2xl leading-tight">Did all {load.packages} packages arrive in good condition?</h2>
-          <div role="group" aria-labelledby="arrived" className="mt-4 grid gap-3">
-            {[true, false].map((fine) => (
-              <button
-                key={String(fine)} type="button" aria-pressed={draft.fine === fine} onClick={() => { change({ fine }); setTurned(fine ? 2 : 1); }}
-                className={`btn min-h-20 justify-start border-2 border-edge bg-surface px-5 text-xl leading-tight font-bold aria-pressed:text-white ${fine ? "aria-pressed:border-emerald-800 aria-pressed:bg-emerald-800" : "aria-pressed:border-late aria-pressed:bg-late"}`}
-              >
-                {fine ? <CircleCheck aria-hidden className="size-8" /> : <TriangleAlert aria-hidden className="size-8" />}{fine ? "Yes, all fine" : "Short or damaged"}
-              </button>
-            ))}
-          </div>
-          {draft.fine === false && (
-            <div className="mt-4 grid gap-3">
-              <label className="label text-base">Packages received, out of {load.packages}<input className="field min-h-13 text-xl" type="number" inputMode="numeric" min="0" max={load.packages} value={draft.received} onChange={(e) => change({ received: e.target.value })} /></label>
-              <label className="label text-base">What is wrong?<textarea className="field py-2" rows={2} maxLength={200} value={draft.note} onChange={(e) => change({ note: e.target.value })} placeholder="Two cartons are wet" /></label>
+        {draft && (
+          <fieldset disabled={state === "sending"}>
+            <div className="border-t border-line p-4">
+              <h2 id="arrived" className="text-lg leading-tight font-bold">Did all {load.packages} packages arrive in good condition?</h2>
+              <div role="group" aria-labelledby="arrived" className="mt-3 grid grid-cols-2 gap-2">
+                {[true, false].map((fine) => (
+                  <button key={String(fine)} type="button" aria-pressed={draft.fine === fine} onClick={() => change({ fine })} className={`btn min-h-14 border-2 border-edge px-2 text-base font-bold aria-pressed:text-white ${fine ? "aria-pressed:border-good aria-pressed:bg-good" : "aria-pressed:border-late aria-pressed:bg-late"}`}>
+                    {fine ? <CircleCheck aria-hidden className="size-6 shrink-0" /> : <TriangleAlert aria-hidden className="size-6 shrink-0" />}{fine ? "Yes, all fine" : "Short or damaged"}
+                  </button>
+                ))}
+              </div>
+              {draft.fine === false && (
+                <div className="mt-4 grid gap-3">
+                  <label className="label text-base">Packages received, out of {load.packages}<input className="field min-h-13 text-xl" type="number" inputMode="numeric" min="0" max={load.packages} value={draft.received} onChange={(e) => change({ received: e.target.value })} /></label>
+                  <label className="label text-base">What is wrong?<textarea className="field py-2" rows={2} maxLength={200} value={draft.note} onChange={(e) => change({ note: e.target.value })} placeholder="Two cartons are wet" /></label>
+                </div>
+              )}
             </div>
-          )}
-          {draft.fine !== null && <MainAction><button type="button" className="btn btn-primary min-h-13 w-full text-lg font-extrabold" disabled={!!countLeft(draft, load)} onClick={() => setTurned(2)}>{countLeft(draft, load) || "Next: name and signature"}</button></MainAction>}
-        </section>
-      )}
+            <div className="grid gap-4 border-t border-line p-4">
+              <label className="label text-base">Receiver&apos;s name (use a made-up one)<input className="field min-h-13 text-lg" maxLength={60} autoComplete="off" value={draft.receiver} onChange={(e) => change({ receiver: e.target.value })} /></label>
+              <SignaturePad path={draft.signature} onChange={(signature) => change({ signature })} />
+            </div>
+          </fieldset>
+        )}
+      </section>
 
-      {draft && step === 2 && (
-        <fieldset disabled={state === "sending"} className="mt-3 grid gap-4">
-          <legend className="title mb-3 text-2xl leading-tight font-extrabold">Who took the goods?</legend>
-          <label className="label text-base">Receiver&apos;s name (use a made-up one)<input className="field min-h-13 text-lg" maxLength={60} autoComplete="off" value={draft.receiver} onChange={(e) => change({ receiver: e.target.value })} /></label>
-          <SignaturePad path={draft.signature} onChange={(signature) => change({ signature })} />
-          {state === "failed" && (
-            <p role="alert" className="rounded-(--radius) border-2 border-late bg-surface p-3 font-semibold">
-              Not sent yet. It is saved on this phone, and will go when the signal comes back if this page stays open.
-            </p>
-          )}
-          <MainAction>
-            <button type="button" className="btn btn-primary min-h-13 w-full text-lg font-extrabold" disabled={!!left || state === "sending"} onClick={submit}>
-              {!left && <Send aria-hidden className="size-5" />}{state === "sending" ? "Sending…" : left || (state === "failed" ? "Send again" : "Send to office")}
-            </button>
-          </MainAction>
-        </fieldset>
+      {state === "failed" && (
+        <p role="alert" className="mt-3 rounded-(--radius) border-2 border-late bg-surface p-3 font-semibold">
+          Not sent yet. It is saved on this phone, and will go when the signal comes back if this page stays open.
+        </p>
       )}
-      {photoError && <p role="alert" className="mt-3 font-semibold text-late">{photoError}</p>}
+      <MainAction>
+        <button type="button" className="btn btn-primary min-h-13 w-full text-lg font-extrabold" disabled={!!left || state === "sending"} onClick={submit}>
+          {!left && <Send aria-hidden className="size-5" />}{state === "sending" ? "Sending…" : left || (state === "failed" ? "Send again" : "Send proof and finish")}
+        </button>
+      </MainAction>
     </div>
   );
 }

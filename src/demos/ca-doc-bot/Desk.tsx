@@ -104,9 +104,9 @@ function Checker({ bill, client, all, firm, showToast }: { bill: Bill; client: C
 
   return (
     <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <div className="card p-2 max-lg:tall:sticky max-lg:tall:top-14 max-lg:tall:z-10 max-lg:shadow-md lg:sticky lg:top-18">
+      <div className="rounded-(--radius) bg-[linear-gradient(90deg,#9a6b42,#8a5d37_30%,#a0724a_55%,#865a35)] p-3 lg:p-6 max-lg:tall:sticky max-lg:tall:top-14 max-lg:tall:z-10 max-lg:shadow-md lg:sticky lg:top-18">
         {/* The box can be scrolled with the keyboard when the photo is enlarged. */}
-        <div tabIndex={0} role="region" aria-label="Photo of the bill" className="max-h-[32dvh] overflow-auto rounded-(--control-radius) lg:max-h-[80dvh]">
+        <div tabIndex={0} role="region" aria-label="Photo of the bill" className="max-h-[32dvh] overflow-auto rounded-(--control-radius) shadow-lg lg:max-h-[74dvh]">
           <button type="button" aria-label={big ? "Make the photo smaller" : "Enlarge the photo"} className={`block ${big ? "w-[200%] cursor-zoom-out" : "w-full cursor-zoom-in"}`} onClick={() => setBig(!big)}>
             {/* eslint-disable-next-line @next/next/no-img-element -- the photo is kept in the browser, not on a server */}
             <img src={bill.photo} alt={`Bill from ${draft.fields.seller || client.name}`} className="w-full" />
@@ -114,12 +114,12 @@ function Checker({ bill, client, all, firm, showToast }: { bill: Bill; client: C
         </div>
       </div>
 
-      <form noValidate className="card p-4 sm:p-6" onSubmit={(e) => { e.preventDefault(); approve(); }}>
-        <h2 className="title text-xl">{unread ? "Type the details in" : toCheck ? `${toCheck} ${toCheck === 1 ? "thing" : "things"} to check` : "Compare with the photo"}</h2>
-        <p className="mt-0.5 text-sm text-quiet">{unread ? "This photo hasn't been read. Tap it to enlarge." : "AI filled this in and can miss a mistake. Compare every line, and tap one to change it. Tap the photo to enlarge."}</p>
+      <form noValidate className="card overflow-clip px-4 pb-4 sm:px-6" onSubmit={(e) => { e.preventDefault(); approve(); }}>
+        <h2 className="title -mx-4 border-b border-line bg-[#eef0ec] px-4 py-2.5 text-lg sm:-mx-6 sm:px-6">{unread ? "Type the details in" : toCheck ? `${toCheck} ${toCheck === 1 ? "thing" : "things"} to check` : "Compare with the photo"}</h2>
+        <p className="mt-3 text-sm text-quiet">{unread ? "This photo hasn't been read. Tap it to enlarge." : "AI filled this in and can miss a mistake. Compare every line, and tap one to change it. Tap the photo to enlarge."}</p>
         {general && (
-          <div className="mt-3 rounded-(--control-radius) border border-amber-300 bg-amber-50 p-3 text-sm">
-            <p className="flex gap-2 font-semibold"><CircleAlert aria-hidden className="size-5 shrink-0 text-amber-800" />{general.why}</p>
+          <div className="mt-3 rounded-(--control-radius) border border-warn/40 bg-warn/10 p-3 text-sm">
+            <p className="flex gap-2 font-semibold"><CircleAlert aria-hidden className="size-5 shrink-0 text-warn" />{general.why}</p>
             <button type="button" className="btn btn-outline mt-2" onClick={() => { edit({ isBill: true }); save({ isBill: true }); }}>It is a tax bill</button>
           </div>
         )}
@@ -133,13 +133,13 @@ function Checker({ bill, client, all, firm, showToast }: { bill: Bill; client: C
               <div key={field} className={wide ? "sm:col-span-2" : ""}>
                 <label className="label" htmlFor={id}>{LABELS[field]}</label>
                 <input
-                  id={id} className={`field ${marked && !doubt.minor ? "border-2 border-amber-600 bg-amber-50" : ""}`}
+                  id={id} className={`field ${marked && !doubt.minor ? "border-2 border-warn bg-warn/10" : ""}`}
                   type={field === "date" ? "date" : "text"} inputMode={MONEY.includes(field) ? "decimal" : undefined} autoComplete="off" maxLength={80}
                   value={field === "date" ? isoDate(draft.fields.date) : draft.fields[field]} aria-describedby={marked ? `${id}-why` : undefined}
                   onChange={(e) => write(field, field.endsWith("stin") ? e.target.value.toUpperCase() : e.target.value)} onBlur={() => save()}
                 />
                 {marked && (
-                  <div id={`${id}-why`} className={`mt-1 flex flex-wrap items-center gap-x-2 text-sm ${doubt.minor ? "text-quiet" : "font-semibold text-amber-900"}`}>
+                  <div id={`${id}-why`} className={`mt-1 flex flex-wrap items-center gap-x-2 text-sm ${doubt.minor ? "text-quiet" : "font-semibold text-warn"}`}>
                     {doubt.minor ? <Info aria-hidden className="size-4 shrink-0" /> : <CircleAlert aria-hidden className="size-4 shrink-0" />}
                     <span className="min-w-0 flex-1">{doubt.why}</span>
                     {draft.unsure.includes(field) && draft.fields[field] && (
@@ -157,22 +157,22 @@ function Checker({ bill, client, all, firm, showToast }: { bill: Bill; client: C
           })}
         </div>}
         {listed.length > 0 && (
-          <ul className="mt-4 divide-y divide-line border-y border-line">
+          <ul className="mt-3 grid grid-cols-6 border-t border-line">
             {listed.map((field) => {
               const value = draft.fields[field];
               const minor = doubts.find((d) => d.field === field);
               return (
-                <li key={field}>
+                <li key={field} className={`border-b border-line ${MONEY.includes(field) && field !== "total" ? "col-span-2" : field === "no" || field === "date" ? "col-span-3" : "col-span-6"}`}>
                   <button
-                    type="button" aria-label={`Change ${LABELS[field]}, ${value || "blank"}`} className="flex min-h-12 w-full items-center gap-3 py-1.5 text-left leading-tight hover:bg-canvas"
+                    type="button" aria-label={`Change ${LABELS[field]}, ${value || "blank"}`} className="flex min-h-14 w-full items-center gap-2 py-2 pr-2 text-left leading-tight hover:bg-canvas"
                     onClick={() => { setOpened([...opened, field]); requestAnimationFrame(() => document.getElementById(`${bill.id}-${field}`)?.focus()); }}
                   >
-                    <span className="w-28 shrink-0 text-sm text-quiet">{LABELS[field]}</span>
-                    <span className="min-w-0 flex-1 text-right font-semibold break-words">
+                    <span className={`min-w-0 flex-1 font-semibold break-words ${field === "total" ? "text-xl" : ""}`}>
+                      <span className="block text-sm font-normal text-quiet">{LABELS[field]}</span>
                       {!value ? <span className="font-normal text-quiet">Blank</span> : field === "date" && isoDate(value) ? formatDate(isoDate(value)) : MONEY.includes(field) && !Number.isNaN(money(value)) ? inr(money(value)) : value}
                       {minor && <span className="block text-sm font-normal text-quiet">{minor.why}</span>}
                     </span>
-                    <Pencil aria-hidden className="size-4 shrink-0 text-quiet" />
+                    <Pencil aria-hidden className="size-3.5 shrink-0 text-quiet" />
                   </button>
                 </li>
               );
@@ -193,7 +193,7 @@ function Checker({ bill, client, all, firm, showToast }: { bill: Bill; client: C
           {refused && <p role="alert" className="mb-2 font-semibold text-late">{refused}</p>}
           <div className="flex gap-2">
             {ask && <a className="btn btn-whatsapp min-h-12 flex-1" target="_blank" rel="noreferrer" href={whatsappLink(ask)} onClick={() => showToast("WhatsApp message ready")}><MessageCircle aria-hidden className="size-4" />Ask client</a>}
-            <button type="submit" className="btn btn-primary min-h-12 flex-1"><Check aria-hidden className="size-4" />Approve</button>
+            <button type="submit" className="btn btn-pass min-h-12 flex-1 text-base"><Check aria-hidden className="size-4" />Approve</button>
           </div>
         </MainAction>
       </form>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addMonths } from "../../shared/format.ts";
-import { book, daysLeft, dues, feeReminder, freeTrainers, sampleGym, settle, slotProblem, standing, unsettle } from "./logic.ts";
+import { book, daysLeft, dues, feeReminder, freeTrainers, planDays, sampleGym, settle, slotProblem, standing, unsettle } from "./logic.ts";
 
 const today = "2026-12-31";
 const now = "09:30";
@@ -65,4 +65,11 @@ test("a trainer takes one member at a time, in their own hours", () => {
 
 test("the fee reminder says what is owed and since when", () => {
   assert.match(feeReminder(gym, member(1), "Sample Gym", today), /₹1,200 is due for your monthly membership\. It ran out on 22\/12\/2026\./);
+});
+
+test("the pass counts the days of the current plan, never below none or above all", () => {
+  const monthly = { ...gym.members[0], plan: "Monthly" as const };
+  assert.deepEqual(planDays({ ...monthly, paidUntil: "2027-01-10" }, today), { all: 31, used: 31 - daysLeft({ ...monthly, paidUntil: "2027-01-10" }, today) });
+  assert.deepEqual(planDays({ ...monthly, paidUntil: "2026-11-30" }, today), { all: 31, used: 31 });
+  assert.equal(planDays({ ...monthly, paidUntil: "2027-06-30" }, today).used, 0);
 });

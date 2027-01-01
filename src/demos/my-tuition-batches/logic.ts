@@ -4,7 +4,7 @@ import { RULES } from "./config.ts";
 
 export type Batch = { id: number; name: string; days: number[]; time: string; fee: number };
 export type Student = { id: number; name: string; phone: string; batchId: number; fee: number; paidUntil: string; spokenOn: string };
-export type Session = { batchId: number; date: string; present: number[]; absent: number[] };
+export type Session = { batchId: number; date: string; present: number[]; absent: number[]; /** Of those present, who came late. */ late?: number[] };
 export type Test = { id: number; batchId: number; name: string; date: string; max: number; marks: { studentId: number; score: number }[] };
 export type Payment = { id: number; studentId: number; date: string; amount: number };
 export type School = { batches: Batch[]; students: Student[]; sessions: Session[]; tests: Test[]; payments: Payment[] };
@@ -86,6 +86,9 @@ export function needsAttention(school: School, today: string): { student: Studen
     .toSorted((a, b) => b.reasons.length - a.reasons.length || byName(a.student, b.student));
 }
 
+/** The seven days, Monday first, of the week a day falls in. */
+export const weekOf = (day: string) => Array.from({ length: 7 }, (_, i) => addDays(day, i - ((weekday(day) + 6) % 7)));
+
 /** The class to mark: one that has started and isn't saved yet, or else the next to start. */
 export function classToMark(school: School, date: string, now: string): Batch | undefined {
   const classes = school.batches.filter((b) => b.days.includes(weekday(date))).toSorted((a, b) => a.time.localeCompare(b.time));
@@ -94,7 +97,7 @@ export function classToMark(school: School, date: string, now: string): Batch | 
 }
 
 /** Marks the whole batch. Someone who has since moved to another batch keeps their record. */
-export function saveAttendance(school: School, batchId: number, date: string, absent: number[]): School {
+export function saveAttendance(school: School, batchId: number, date: string, absent: number[], late: number[] = []): School {
   const ids = inBatch(school, batchId).map((s) => s.id);
   const old = school.sessions.find((s) => s.batchId === batchId && s.date === date);
   const moved = (list: number[] = []) => list.filter((id) => !ids.includes(id));
@@ -102,7 +105,7 @@ export function saveAttendance(school: School, batchId: number, date: string, ab
     ...school,
     sessions: [
       ...school.sessions.filter((s) => s !== old),
-      { batchId, date, present: [...moved(old?.present), ...ids.filter((id) => !absent.includes(id))], absent: [...moved(old?.absent), ...ids.filter((id) => absent.includes(id))] },
+      { batchId, date, present: [...moved(old?.present), ...ids.filter((id) => !absent.includes(id))], absent: [...moved(old?.absent), ...ids.filter((id) => absent.includes(id))], ...(late.length || old?.late ? { late: [...moved(old?.late), ...late] } : {}) },
     ],
   };
 }
@@ -133,7 +136,7 @@ export function removeStudent(school: School, id: number): School {
   return {
     ...school,
     students: school.students.filter((s) => s.id !== id),
-    sessions: school.sessions.map((s) => ({ ...s, present: others(s.present), absent: others(s.absent) })),
+    sessions: school.sessions.map((s) => ({ ...s, present: others(s.present), absent: others(s.absent), ...(s.late && { late: others(s.late) }) })),
     tests: school.tests.map((t) => ({ ...t, marks: t.marks.filter((m) => m.studentId !== id) })),
     payments: school.payments.filter((p) => p.studentId !== id),
   };

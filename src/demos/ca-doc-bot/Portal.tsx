@@ -1,11 +1,11 @@
-import { Camera, CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { CalendarClock, Camera, CircleAlert, CircleCheck, FileText, LoaderCircle, Upload } from "lucide-react";
 import { useState } from "react";
 import type { Brand } from "@/shared/brand";
-import { todayInIndia } from "@/shared/format";
+import { formatDate, todayInIndia } from "@/shared/format";
 import { shrink, tilted } from "@/shared/photo";
 import { doubtsOf, fromReadings, newBill, type Bill } from "./bills";
 import { BILLS, FILINGS, MAX_BILLS, MAX_PHOTO } from "./config";
-import { fileSize, missingDocs, periodLabel, type Client, type Upload } from "./logic";
+import { dueDate, fileSize, missingDocs, periodLabel, type Client, type Upload as Sent } from "./logic";
 import { drawBill, SAMPLES } from "./samples";
 import { billsOf, changeBill, changeClient } from "./store";
 
@@ -21,9 +21,7 @@ function advice(bill: Bill, client: Client, clients: Client[]): string[] {
 export function Portal({ client, clients, firm, showToast }: { client: Client; clients: Client[]; firm: Brand; showToast: (text: string) => void }) {
   const docs = FILINGS[client.filing];
   const missing = missingDocs(client);
-  const [picked, setPicked] = useState(missing[0] ?? docs[0]);
   const [reading, setReading] = useState<string[]>([]);
-  const forBills = picked === BILLS;
 
   async function read(id: string, photo: string) {
     setReading((ids) => [...ids, id]);
@@ -43,7 +41,7 @@ export function Portal({ client, clients, firm, showToast }: { client: Client; c
     const room = MAX_BILLS - clients.flatMap((c) => c.uploads.filter((u) => u.bill && u.bill.id !== instead)).length;
     if (doc === BILLS && files.filter((f) => f.url).length > room) return showToast(`This demo keeps up to ${MAX_BILLS} bill photos. Remove some first.`);
 
-    const uploads: Upload[] = [];
+    const uploads: Sent[] = [];
     for (const { name, size, url } of files) {
       const upload = { doc, file: name, size, at: new Date().toISOString() };
       if (doc !== BILLS || !url) uploads.push(upload);
@@ -58,8 +56,6 @@ export function Portal({ client, clients, firm, showToast }: { client: Client; c
     if (uploads.length === 0) return;
     changeClient(client.id, (c) => ({ ...c, uploads: [...c.uploads.filter((u) => !instead || u.bill?.id !== instead), ...uploads] }));
     showToast(`${doc} received`);
-    // Purchase bills come many at a time, so the page stays there.
-    if (doc !== BILLS) setPicked(missingDocs({ ...client, uploads: [...client.uploads, ...uploads] })[0] ?? doc);
     for (const { bill } of uploads) if (bill) await read(bill.id, bill.photo);
   }
 
@@ -71,84 +67,79 @@ export function Portal({ client, clients, firm, showToast }: { client: Client; c
   }
 
   return (
-    <div className="card mx-auto max-w-xl p-5 sm:p-8">
-      <h1 className="text-2xl leading-tight">
-        Hi {client.name}, please upload your {periodLabel(client.period)} {client.filing === "ITR" ? "tax papers" : "GST bills"}.
-      </h1>
-      <p className="mt-1 text-quiet">
-        {missing.length ? `Still needed: ${missing.join(", ")}.` : "We have everything we need. Thank you."}
+    <div className="mx-auto max-w-5xl">
+      <h1 className="text-2xl leading-tight lg:text-3xl">{client.name}, your {periodLabel(client.period)} {client.filing === "ITR" ? "tax papers" : "GST papers"}</h1>
+      <p role="status" className="note mt-3 flex items-center gap-3 p-3 leading-snug font-semibold">
+        {missing.length ? <><CalendarClock aria-hidden className="size-6 shrink-0" />{missing.length} of {docs.length} still needed. {client.filing} is due on {formatDate(dueDate(client.filing, client.period))}.</> : <><CircleCheck aria-hidden className="size-6 shrink-0 text-good" />Everything is in. Thank you.</>}
       </p>
 
-      <div role="group" aria-label="What are you uploading?" className="mt-4 flex flex-wrap gap-2">
-        {docs.map((doc) => (
-          <button
-            key={doc} type="button" aria-pressed={picked === doc} onClick={() => setPicked(doc)}
-            className="btn rounded-full border-edge bg-surface px-3 aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand"
-          >
-            {!missing.includes(doc) && <CircleCheck aria-label="Received" className="size-4" />}{doc}
-          </button>
-        ))}
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+        {docs.map((doc) => {
+          const files = client.uploads.filter((u) => u.doc === doc);
+          const forBills = doc === BILLS;
+          return (
+            <section key={doc} aria-label={doc} className="card p-4">
+              <div className="flex items-start gap-3">
+                <FileText aria-hidden className={`size-9 shrink-0 ${files.length ? "text-good" : "text-late"}`} />
+                <div><h2 className="title text-lg leading-tight">{doc}</h2><p className={`font-semibold ${files.length ? "text-good" : "text-late"}`}>{files.length ? `${files.length} sent` : "Still needed"}</p></div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <label className={`btn cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${files.length && !forBills ? "btn-outline" : "btn-primary"}`}>
+                  {forBills ? <Camera aria-hidden className="size-4" /> : <Upload aria-hidden className="size-4" />}{forBills ? "Scan paper bills" : files.length ? "Send another" : "Choose a file"}<span className="sr-only"> for {doc}</span>
+                  <input
+                    type="file" accept="image/*,application/pdf" multiple className="sr-only"
+                    onChange={(e) => {
+                      void addFiles(e.target.files, doc);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {!forBills && files.length === 0 && <button type="button" className="btn btn-outline" onClick={() => void add([{ name: `sample-${doc.toLowerCase().replace(/ /g, "-")}.pdf`, size: 212_000 }], doc)}>Use a sample</button>}
+              </div>
+              {forBills && (
+                <>
+                  <p className="mt-3 text-sm font-semibold">Or send a sample</p>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {SAMPLES.map(({ label, sample }) => (
+                      <button
+                        key={label} type="button" className="btn btn-outline px-2"
+                        onClick={() => void add([{ name: `${label.toLowerCase().replace(/[^a-z]+/g, "-")}.jpg`, size: 96_000, url: drawBill(sample, client).photo }], BILLS)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {files.length > 0 && <ul aria-label={`Files sent for ${doc}`} aria-live="polite" className="mt-3 space-y-2">{files.map(file)}</ul>}
+            </section>
+          );
+        })}
       </div>
+      <p className="mt-4 max-w-prose bg-canvas text-sm text-quiet">{docs.includes(BILLS) && "Cloudflare's AI reads each bill photo to check that it's clear, so please don't send a real bill. PDFs aren't read. "}This demo keeps files in your browser only.</p>
+    </div>
+  );
 
-      <label className="mt-4 grid min-h-40 cursor-pointer place-content-center justify-items-center gap-2 rounded-(--radius) border-2 border-dashed border-brand bg-brand/5 p-4 text-center font-bold text-brand hover:bg-brand/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
-        <Camera aria-hidden className="size-8" />
-        Take a photo or choose a PDF
-        <span className="text-sm font-medium text-quiet">{forBills ? "One photo for each bill" : `For ${picked}`}</span>
-        <input
-          type="file" accept="image/*,application/pdf" multiple className="sr-only"
-          onChange={(e) => {
-            void addFiles(e.target.files, picked);
-            e.target.value = "";
-          }}
-        />
-      </label>
-
-      {forBills ? (
-        <>
-          <p className="mt-4 text-sm font-semibold">Or send a sample</p>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {SAMPLES.map(({ label, sample }) => (
-              <button
-                key={label} type="button" className="btn btn-outline px-2"
-                onClick={() => void add([{ name: `${label.toLowerCase().replace(/[^a-z]+/g, "-")}.jpg`, size: 96_000, url: drawBill(sample, client).photo }], BILLS)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-3 text-sm text-quiet">Cloudflare&apos;s AI reads each photo to check that it&apos;s clear, so please don&apos;t send a real bill. This demo keeps the photos in your browser only. PDFs aren&apos;t read.</p>
-        </>
-      ) : (
-        <>
-          <button type="button" className="btn btn-outline mt-3 w-full" onClick={() => void add([{ name: `sample-${picked.toLowerCase().replace(/ /g, "-")}.pdf`, size: 212_000 }], picked)}>
-            Use a sample file instead
-          </button>
-          <p className="mt-2 text-sm text-quiet">In this demo, these files never leave your device. Only the name, size and time are noted.</p>
-        </>
-      )}
-
-      {client.uploads.length > 0 && (
-        <ul aria-label="Uploaded files" aria-live="polite" className="mt-5 space-y-2">
-          {client.uploads.map((upload, i) => {
-            const { bill } = upload;
-            const busy = !!bill && reading.includes(bill.id);
-            const asks = bill && !busy ? advice(bill, client, clients) : [];
-            return (
-              <li key={bill?.id ?? i} className={`rounded-(--control-radius) border py-1 pl-3 ${asks.length ? "border-amber-300 bg-amber-50" : "border-emerald-200 bg-emerald-50"}`}>
+  function file(upload: Sent, i: number) {
+    const { bill } = upload;
+    const busy = !!bill && reading.includes(bill.id);
+    const asks = bill && !busy ? advice(bill, client, clients) : [];
+    return (
+      <li key={bill?.id ?? i} className={`rounded-(--control-radius) border py-1 pl-3 ${asks.length ? "border-warn/40 bg-warn/10" : "border-good/30 bg-good/5"}`}>
                 <div className="flex items-center gap-3">
                   {busy ? <LoaderCircle aria-hidden className="size-5 shrink-0 animate-spin text-quiet" />
-                    : asks.length ? <CircleAlert aria-hidden className="size-5 shrink-0 text-amber-800" />
-                    : <CircleCheck aria-hidden className="size-5 shrink-0 text-emerald-700" />}
+                    : asks.length ? <CircleAlert aria-hidden className="size-5 shrink-0 text-warn" />
+                    : <CircleCheck aria-hidden className="size-5 shrink-0 text-good" />}
                   <span className="min-w-0 flex-1 py-1.5 text-sm">
                     <strong className="block truncate font-semibold">{upload.file}</strong>
                     <span className="text-quiet">
-                      {upload.doc}, {fileSize(upload.size)}, {new Date(upload.at).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "short", timeStyle: "short" })}
+                      {fileSize(upload.size)}, {new Date(upload.at).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "short", timeStyle: "short" })}
                     </span>
                   </span>
-                  {bill?.state === "approved" ? <span className="px-3 text-sm font-semibold text-emerald-800">Approved</span> : (
+                  {bill?.state === "approved" ? <span className="px-3 text-sm font-semibold text-good">Approved</span> : (
                     <button
                       type="button" aria-label={`Remove ${upload.file}`} className="btn px-3 text-late hover:bg-late/10"
-                      onClick={() => changeClient(client.id, (c) => ({ ...c, uploads: c.uploads.filter((u, n) => (bill ? u.bill?.id !== bill.id : n !== i)) }))}
+                      onClick={() => changeClient(client.id, (c) => ({ ...c, uploads: c.uploads.filter((u) => (bill ? u.bill?.id !== bill.id : u !== upload)) }))}
                     >
                       Remove
                     </button>
@@ -171,11 +162,7 @@ export function Portal({ client, clients, firm, showToast }: { client: Client; c
                     </label>
                   </div>
                 )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
+      </li>
+    );
+  }
 }

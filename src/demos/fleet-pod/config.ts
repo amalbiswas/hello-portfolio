@@ -3,8 +3,8 @@ import type { Brand } from "../../shared/brand.ts";
 export const defaultConfig: Brand = {
   companyName: "Sample Roadlines",
   logoMark: "SR",
-  primaryColor: "#ea580c",
-  accentColor: "#18181b",
+  primaryColor: "#c2410c",
+  accentColor: "#33475b",
   gstin: "19AAAAA0000A1Z5",
   whatsappNumber: "",
 };

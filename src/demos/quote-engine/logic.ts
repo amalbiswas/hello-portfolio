@@ -1,5 +1,5 @@
 import { addDays, formatDate, inr } from "../../shared/format.ts";
-import { PRESETS } from "./config.ts";
+import { PRESETS, SAMPLE_ENQUIRY } from "./config.ts";
 
 /** Quantity and rate stay as typed, so half-typed numbers survive. `check` says what a person must confirm on an item the AI read. */
 export type Item = { id: number; description: string; hsn: string; qty: string; unit: string; rate: string; check?: string };
@@ -17,6 +17,16 @@ export type Quote = {
   delivery: string;
 };
 
+export const STATUSES = ["Draft", "Sent", "Approved", "Change asked"] as const;
+/** A quotation on the desk. `message` is the enquiry it came from. */
+export type Job = Quote & { status: (typeof STATUSES)[number]; message: string };
+export type Enquiry = { id: number; from: string; about: string; message: string };
+export type Desk = { enquiries: Enquiry[]; quotes: Job[] };
+
+export function nextNumber(quotes: Quote[]): string {
+  return `QT-${String(Math.max(100, ...quotes.map((q) => Number(q.number.slice(3)))) + 1).padStart(4, "0")}`;
+}
+
 export function blankQuote(today: string): Quote {
   return {
     number: "QT-0108", date: today, client: "", company: "", phone: "", gstin: "",
@@ -29,6 +39,25 @@ export function sampleQuote(today: string): Quote {
     ...blankQuote(today),
     number: "QT-0107", client: "R. Sharma", company: "Sample Engineering Works", gstin: "19BBBBB1111B1Z6",
     items: [{ id: 1, ...PRESETS[0] }], delivery: "7 working days",
+  };
+}
+
+/** Made-up buyers and enquiries, newest first. */
+export function sampleDesk(today: string): Desk {
+  const old = (number: string, ago: number, company: string, status: Job["status"], ...parts: [preset: number, qty: string][]): Job => ({
+    ...blankQuote(today), number, date: addDays(today, -ago), company, status, message: "", delivery: "10 working days",
+    items: parts.map(([preset, qty], i) => ({ id: i + 1, ...PRESETS[preset], qty })),
+  });
+  return {
+    enquiries: [
+      { id: 1, from: "Demo Fabricators", about: "Flanges, brackets and bolts", message: SAMPLE_ENQUIRY },
+      { id: 2, from: "Example Auto Parts", about: "Machined shafts", message: "Hello, please quote 60 nos EN8 machined shaft and 2 laser cutting jobs in 6 mm MS. Delivery in two weeks.\nArun, Example Auto Parts" },
+    ],
+    quotes: [
+      { ...sampleQuote(today), status: "Sent", message: "" },
+      old("QT-0106", 2, "Demo Pumps & Valves", "Approved", [2, "500"], [3, "80"]),
+      old("QT-0105", 4, "Example Agro Machines", "Sent", [1, "3"]),
+    ],
   };
 }
 

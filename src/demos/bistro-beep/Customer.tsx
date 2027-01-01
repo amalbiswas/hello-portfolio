@@ -32,9 +32,9 @@ function Table({ name, table, menu, orders, view, asked, send, cancel, ask }: {
   const run = async (work: () => Promise<unknown>) => { setBusy(true); try { await work(); } finally { setBusy(false); } };
 
   return (
-    <div className="mx-auto max-w-xl">
-      <p className="text-quiet">{name}, table {table}</p>
-      <h1 className="text-2xl leading-tight lg:text-3xl">{orders.length ? "Your order" : "What would you like?"}</h1>
+    <div className="mx-auto max-w-4xl">
+      <div className="-mx-4 -mt-4 border-b border-line bg-[#f6eedf] px-4 py-5 text-center lg:mx-0 lg:mt-0 lg:rounded-(--radius) lg:border"><h1 className="text-3xl">{name}</h1><p className="text-lg text-quiet">Table {table}</p></div>
+      {orders.length > 0 && <h2 className="title mt-5 text-xl">Your order</h2>}
       {orders.length > 0 && (
         <ul className="mt-3 grid gap-3">
           {orders.map((order) => {

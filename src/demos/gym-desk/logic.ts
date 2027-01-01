@@ -25,6 +25,12 @@ export function daysLeft(member: Member, today: string): number {
   return Math.round((Date.parse(member.paidUntil) - Date.parse(today)) / 86_400_000);
 }
 
+/** How many days the member's current plan lasts in all, and how many have gone. */
+export function planDays(member: Member, today: string) {
+  const all = Math.round((Date.parse(member.paidUntil) - Date.parse(addMonths(member.paidUntil, -PLANS[member.plan].months))) / 86_400_000);
+  return { all, used: Math.min(all, Math.max(0, all - daysLeft(member, today))) };
+}
+
 export function dues(gym: Gym, member: Member, today: string) {
   const membership = standing(member, today) === "Paid" ? 0 : PLANS[member.plan].fee;
   const sessions = gym.bookings.filter((b) => b.memberId === member.id && b.fee > 0 && !b.paid);
