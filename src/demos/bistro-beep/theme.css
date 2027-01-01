@@ -1,0 +1,13 @@
+/* A cafe: chilli red on white. Table colours always come with words. */
+[data-trade="bistro-beep"] {
+  --body-font: var(--font-hanken);
+  --ink: #241512;
+  --quiet: #6b5751;
+  --canvas: #ffffff;
+  --line: #e6dcd9;
+  --edge: #94807a;
+  --late: #9a1c10;
+  --radius: 0.75rem;
+  --control-radius: 0.5rem;
+  --display-weight: 700;
+}

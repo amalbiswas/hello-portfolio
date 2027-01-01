@@ -1,0 +1,13 @@
+/* A housing complex: soft indigo on white. Slot and flat colours always come with words. */
+[data-trade="lobby-hello"] {
+  --body-font: var(--font-redhat);
+  --ink: #1f1b33;
+  --quiet: #5d5775;
+  --canvas: #ffffff;
+  --line: #e3e0ee;
+  --edge: #8a84a6;
+  --late: #9a1c10;
+  --radius: 0.875rem;
+  --control-radius: 0.5rem;
+  --display-weight: 700;
+}

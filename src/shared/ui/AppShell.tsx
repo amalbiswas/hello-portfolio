@@ -17,7 +17,7 @@ export type Tab = {
 };
 
 /** One slim bar on top, with the app's places at the bottom of a phone and in the bar on a laptop. */
-export function AppShell({ brand, trade, fonts, tabs = [], at, other, extra, onSample, children }: {
+export function AppShell({ brand, trade, fonts, tabs = [], at, other, viewAs, extra, onSample, children }: {
   brand: Brand;
   /** The demo's slug. It also picks the look in the demo's theme.css. */
   trade: string;
@@ -28,6 +28,8 @@ export function AppShell({ brand, trade, fonts, tabs = [], at, other, extra, onS
   at?: string;
   /** The other person's screen, such as the patient's. */
   other?: { label: string; hash: string };
+  /** For more than two sides: everyone whose screens can be looked at. */
+  viewAs?: { hash: string; options: { label: string; hash: string }[] };
   /** One more choice in the menu. */
   extra?: { label: string; act: () => void };
   /** Left out on a page that a customer opens from a link. */
@@ -62,6 +64,11 @@ export function AppShell({ brand, trade, fonts, tabs = [], at, other, extra, onS
             </nav>
           )}
           {other && <a href={other.hash || "#"} className="btn btn-outline px-3" aria-label={`${other.label}'s screen`}><ArrowLeftRight aria-hidden className="size-4 max-[23.5rem]:hidden" />{other.label}</a>}
+          {viewAs && (
+            <select aria-label="View as" className="field mt-0 w-auto shrink-0 font-semibold" value={viewAs.hash} onChange={(e) => { window.location.hash = e.target.value; }}>
+              {viewAs.options.map((o) => <option key={o.hash} value={o.hash}>{o.label}</option>)}
+            </select>
+          )}
           <button type="button" aria-label="Menu" aria-haspopup="dialog" className="-mx-2 grid size-11 shrink-0 place-items-center rounded-(--control-radius) hover:bg-ink/10" onClick={() => setMenu(true)}>
             <EllipsisVertical aria-hidden className="size-5" />
           </button>

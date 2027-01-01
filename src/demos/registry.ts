@@ -22,6 +22,8 @@ export type Demo = {
   customerSees: string;
   /** What the AI does with what you give it. Left out when the app has none. */
   ai?: string;
+  /** The app never opens WhatsApp. */
+  noWhatsApp?: true;
   /** What a shared link keeps online. */
   saved?: string;
   /** What a real setup would still need. */
@@ -352,6 +354,67 @@ export const demos: Demo[] = [
     customerSees: "The claim file you can print",
     ai: "The reply you paste goes to Cloudflare's AI to be read. It can misunderstand, so you confirm what it read.",
     real: "Your own bills, brought in from your accounting software. Your CA should also check the legal dates and the interest.",
+  },
+  {
+    slug: "bistro-beep",
+    title: "BistroBeep",
+    sector: "Cafes and restaurants",
+    audience: "Cafes and small restaurants",
+    pain: "Take orders by table, show them to the kitchen in turn, and have the bill ready.",
+    jobs: ["Answer customers", "Get paid"],
+    needs: ["Missed orders", "Billing mistakes"],
+    keywords: "cafe restaurant dhaba food menu table order waiter kitchen kot qr scan bill gst service charge hotel canteen bakery tea",
+    features: [
+      { title: "Order by scanning the table", text: "Each table has its own QR code. Customers see the menu, their order and their bill, and nothing else." },
+      { title: "Nothing is cooked until you accept", text: "A scanned order waits for your staff, so a prank never reaches the kitchen. A waiter can take the order too." },
+      { title: "The kitchen sees what came first", text: "Large letters, oldest order on top, and one button when the food is ready." },
+      { title: "A bill that adds itself up", text: "GST is a setting. The service charge stays off unless the customer agrees to it." },
+    ],
+    steps: [
+      { title: "An order comes in from a table", text: "The customer scans the table's code, or a waiter takes the order. You accept it." },
+      { title: "The kitchen cooks in turn", text: "The oldest order is on top, with any note from the customer." },
+      { title: "Take the payment", text: "Show the UPI code or take cash. Mark it as paid, and the table is free." },
+    ],
+    change: [
+      { now: "Orders are shouted or written on slips", then: "Each order has its table, its time and its notes" },
+      { now: "The kitchen guesses what came first", then: "The oldest order is always on top" },
+      { now: "The bill is added up by hand", then: "It is ready, with GST if you charge it" },
+    ],
+    customerSees: "The menu your customer opens",
+    noWhatsApp: true,
+    saved: "If you turn on ordering by phone, the menu and orders are kept online for about 24 hours. No name or phone number is asked for.",
+    real: "Sign-in for your staff, a kitchen screen on its own device, and a printer if you need one. Your CA should confirm the GST setting. The app can't check your bank, so staff confirm each payment.",
+  },
+  {
+    slug: "lobby-hello",
+    title: "LobbyHello",
+    sector: "Housing societies",
+    audience: "Housing associations and complexes",
+    pain: "Book the hall or court without clashes, and keep notices, flats and approvals in one place.",
+    jobs: ["Take bookings", "Answer customers"],
+    needs: ["Double bookings", "Lost notices"],
+    keywords: "housing society apartment complex flat tower block resident association rwa hall badminton table tennis terrace lounge booking notice event calendar security guard gate visitor community",
+    features: [
+      { title: "One slot, one family", text: "If two people press at the same moment, only one gets the slot. The other is asked to pick another time." },
+      { title: "Payments checked before approval", text: "A paid slot is held while management checks the money. If it hasn't come, the slot is free again." },
+      { title: "Every flat in view", text: "Towers are drawn with a window for each flat: approved, waiting or empty." },
+      { title: "Names stay private", text: "The calendar says the hall is booked, never by whom. Neighbours are listed only if they choose to be." },
+      { title: "Security finds the flat", text: "The guard types a flat number or a name and gets the people to call." },
+    ],
+    steps: [
+      { title: "A resident picks a free time", text: "Booked and held times are marked. They pay by UPI if there is a charge." },
+      { title: "Management approves", text: "Payments, new residents and family members wait in one list." },
+      { title: "It shows on the calendar", text: "Everyone sees bookings, events and notices together." },
+    ],
+    change: [
+      { now: "Two families are promised the same evening", then: "A slot can be booked only once" },
+      { now: "Notices get lost in the group chat", then: "They stay on top of the calendar" },
+      { now: "New residents are written in a register", then: "Management approves each name and flat" },
+    ],
+    customerSees: "The booking page a resident opens",
+    noWhatsApp: true,
+    saved: "If you share the residents' link, the calendar, notices and requests are kept online for about 24 hours, with the name and flat each person types. Only management's screen shows those.",
+    real: "Sign-in for each person, so that everyone sees only their own screens, and real phone numbers kept safely. The app can't check your bank, so management confirms each payment.",
   },
 ];
 

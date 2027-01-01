@@ -26,8 +26,8 @@ export function Catalogue() {
     <>
       <section className="bg-[#e3edf3]">
         <div className={`${WIDE} pt-7 pb-6 lg:pt-12 lg:pb-9`}>
-          <h1 className="max-w-3xl text-3xl leading-[1.12] font-bold tracking-tight text-balance sm:text-4xl lg:text-5xl">Find an app for your business, and try it now.</h1>
-          <p className="mt-3 text-lg text-quiet">{demos.length} working demos for Indian small businesses. No sign-up.</p>
+          <h1 className="max-w-3xl text-3xl leading-[1.12] font-bold tracking-tight text-balance sm:text-4xl lg:text-5xl">Find an app for your business or community, and try it now.</h1>
+          <p className="mt-3 text-lg text-quiet">{demos.length} working demos for Indian small businesses and housing societies. No sign-up.</p>
           <label className="relative mt-5 block max-w-2xl">
             <span className="sr-only">Search apps by business or problem</span>
             <Search aria-hidden className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-quiet" />
