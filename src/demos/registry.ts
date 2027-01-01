@@ -385,6 +385,37 @@ export const demos: Demo[] = [
     saved: "If you turn on ordering by phone, the menu and orders are kept online for about 24 hours. No name or phone number is asked for.",
     real: "Sign-in for your staff, a kitchen screen on its own device, and a printer if you need one. Your CA should confirm the GST setting. The app can't check your bank, so staff confirm each payment.",
   },
+  {
+    slug: "lobby-hello",
+    title: "LobbyHello",
+    sector: "Housing societies",
+    audience: "Housing associations and complexes",
+    pain: "Book the hall or court without clashes, and keep notices, flats and approvals in one place.",
+    jobs: ["Take bookings", "Answer customers"],
+    needs: ["Double bookings", "Lost notices"],
+    keywords: "housing society apartment complex flat tower block resident association rwa hall badminton table tennis terrace lounge booking notice event calendar security guard gate visitor community",
+    features: [
+      { title: "One slot, one family", text: "If two people press at the same moment, only one gets the slot. The other is asked to pick another time." },
+      { title: "Payments checked before approval", text: "A paid slot is held while management checks the money. If it hasn't come, the slot is free again." },
+      { title: "Every flat in view", text: "Towers are drawn with a window for each flat: approved, waiting or empty." },
+      { title: "Names stay private", text: "The calendar says the hall is booked, never by whom. Neighbours are listed only if they choose to be." },
+      { title: "Security finds the flat", text: "The guard types a flat number or a name and gets the people to call." },
+    ],
+    steps: [
+      { title: "A resident picks a free time", text: "Booked and held times are marked. They pay by UPI if there is a charge." },
+      { title: "Management approves", text: "Payments, new residents and family members wait in one list." },
+      { title: "It shows on the calendar", text: "Everyone sees bookings, events and notices together." },
+    ],
+    change: [
+      { now: "Two families are promised the same evening", then: "A slot can be booked only once" },
+      { now: "Notices get lost in the group chat", then: "They stay on top of the calendar" },
+      { now: "New residents are written in a register", then: "Management approves each name and flat" },
+    ],
+    customerSees: "The booking page a resident opens",
+    noWhatsApp: true,
+    saved: "If you share the residents' link, the calendar, notices and requests are kept online for about 24 hours, with the name and flat each person types. Only management's screen shows those.",
+    real: "Sign-in for each person, so that everyone sees only their own screens, and real phone numbers kept safely. The app can't check your bank, so management confirms each payment.",
+  },
 ];
 
 /** Set NEXT_PUBLIC_STANDALONE_DEMO to a demo's slug to show only that demo. */

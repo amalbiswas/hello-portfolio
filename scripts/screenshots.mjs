@@ -25,6 +25,7 @@ const CUSTOMER = {
   "property-bingo": ["#view/1"],
   "dues-diplomat": ["#claim/1"],
   "bistro-beep": ["#customer/1", "Add", "Add"],
+  "lobby-hello": ["#resident", "7:00 PM"],
 };
 // The three steps on each app's page: the address, the buttons to press, then words to bring to the top.
 const STEPS = {
@@ -40,9 +41,10 @@ const STEPS = {
   "property-bingo": [["", ["New", "Use a sample"]], ["", ["Compare 3"], "Comparing 3"], ["#customer/2", [], "Site visits"]],
   "dues-diplomat": [[""], ["#today/1", [], "What was said"], ["#today/1", [], "Next message to"]],
   "bistro-beep": [["#table/4"], ["#kitchen"], ["#table/2", [], "Bill"]],
+  "lobby-hello": [["#resident", [], "Community hall, "], [""], ["#calendar", [], "January"]],
 };
 // How far down the phone screen each app's main object starts, for its picture on the main page.
-const TILE = { "quote-engine": 232, "order-desk": 145, "ca-doc-bot": 280, "clinic-desk": 118, "gym-desk": 200, "garage-desk": 119, "fleet-pod": 66, "visit-rooster": 228, "my-tuition-batches": 125, "property-bingo": 271, "dues-diplomat": 66, "bistro-beep": 176 };
+const TILE = { "quote-engine": 232, "order-desk": 145, "ca-doc-bot": 280, "clinic-desk": 118, "gym-desk": 200, "garage-desk": 119, "fleet-pod": 66, "visit-rooster": 228, "my-tuition-batches": 125, "property-bingo": 271, "dues-diplomat": 66, "bistro-beep": 176, "lobby-hello": 139 };
 /** Under the app's own bar, and above its bottom menu. */
 const STEP_CROP = { left: 0, top: 57 * 2, width: 390 * 2, height: 440 * 2 };
 // `npm run screenshots visit-rooster` retakes one app only.

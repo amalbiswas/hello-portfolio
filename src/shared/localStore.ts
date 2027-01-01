@@ -43,6 +43,8 @@ export function createLocalStore<T>(key: string, parse: (raw: string | null) => 
   return {
     /** Null until the browser takes over from the prerendered page. */
     use: (): T | null => useSyncExternalStore(subscribe, read, () => null),
+    /** The latest data, for work that starts outside a screen. */
+    now: read,
     set,
     /** Changes the latest data, even after waiting for an answer from the internet. */
     update: (change: (value: T) => T) => set(change(read())),
@@ -61,7 +63,7 @@ export function put<T extends { id: number }>(store: { update: (change: (list: T
   return () => { if (before) put(store, before); };
 }
 
-type Shape = "string" | "number" | "boolean" | ((value: unknown) => boolean) | [Shape] | { [key: string]: Shape };
+export type Shape = "string" | "number" | "boolean" | ((value: unknown) => boolean) | [Shape] | { [key: string]: Shape };
 
 /** Checks saved data against a shape: a type name, a test, a one-item list or an object of shapes. */
 export function matches(value: unknown, shape: Shape): boolean {

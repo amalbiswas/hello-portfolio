@@ -149,7 +149,7 @@ export default async function AppPage({ params }: PageProps<"/apps/[slug]">) {
           </div>
         </section>
 
-        <TalkSection title={`Would ${app.title} fit your business?`} app={app.title}>
+        <TalkSection title={`Would ${app.title} fit your ${app.sector === "Housing societies" ? "society" : "business"}?`} app={app.title}>
           <p>Tell us how you do this job today. We can go through the demo together and note what should change for you.</p>
         </TalkSection>
       </main>
