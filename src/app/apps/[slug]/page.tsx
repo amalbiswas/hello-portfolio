@@ -66,7 +66,7 @@ export default async function AppPage({ params }: PageProps<"/apps/[slug]">) {
               <nav aria-label="Breadcrumb">
                 <ol className="flex items-center gap-1.5 text-sm">
                   <li><Link href="/#apps" className="flex min-h-11 items-center underline underline-offset-4 hover:decoration-2">Apps</Link></li>
-                  <li className="flex items-center gap-1.5"><ChevronRight aria-hidden className="size-4" />{app.sector}</li>
+                  <li className="flex items-center gap-1.5"><ChevronRight aria-hidden className="size-4" />{app.industries[0]}</li>
                 </ol>
               </nav>
               <h1 className="mt-2 text-4xl leading-tight font-bold tracking-tight lg:text-5xl">{app.title}</h1>
@@ -149,7 +149,7 @@ export default async function AppPage({ params }: PageProps<"/apps/[slug]">) {
           </div>
         </section>
 
-        <TalkSection title={`Would ${app.title} fit your ${app.sector === "Housing societies" ? "society" : "business"}?`} app={app.title}>
+        <TalkSection title={`Would ${app.title} fit your ${app.industries[0] === "Housing societies" ? "society" : "business"}?`} app={app.title}>
           <p>Tell us how you do this job today. We can go through the demo together and note what should change for you.</p>
         </TalkSection>
       </main>

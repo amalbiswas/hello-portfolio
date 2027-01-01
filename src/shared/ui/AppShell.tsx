@@ -52,7 +52,7 @@ export function AppShell({ brand, trade, fonts, tabs = [], at, other, viewAs, ex
           <span className="grid size-10 shrink-0 place-items-center rounded-(--control-radius) bg-brand font-extrabold text-on-brand">{brand.logoMark}</span>
           <div className="min-w-0 flex-1 leading-tight">
             <p className="display truncate">{brand.companyName}</p>
-            <p className="text-sm text-quiet">Sample data</p>
+            <p className="truncate text-sm text-quiet">Sample data</p>
           </div>
           {tabs.length > 0 && (
             <nav aria-label="Places" className="flex gap-1 self-stretch max-lg:hidden">

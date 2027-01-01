@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, CalendarDays, CalendarPlus, House, Inbox, Phone as PhoneIcon, Search, Settings } from "lucide-react";
+import { Building2, CalendarDays, CalendarPlus, DoorOpen, House, Inbox, Phone as PhoneIcon, Search, Settings } from "lucide-react";
 import { Red_Hat_Text } from "next/font/google";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useHash } from "@/shared/localStore";
@@ -8,6 +8,7 @@ import { AppShell, type Tab } from "@/shared/ui/AppShell";
 import { useToast } from "@/shared/ui/kit";
 import { defaultConfig } from "./config";
 import { Gate, Help } from "./Gate";
+import { ManagementHome, ResidentHome } from "./Homes";
 import { boardOf, receive, shareOpen, takenIn, unshare, type Complex } from "./logic";
 import { Approvals, Flats, ManagementCalendar, Setup, ShareLink } from "./Management";
 import { Calendar } from "./parts";
@@ -18,13 +19,13 @@ import "./theme.css";
 
 const redhat = Red_Hat_Text({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-redhat", preload: false });
 
-const CALENDAR = { label: "Calendar", icon: CalendarDays }, HELP = { label: "Help", icon: PhoneIcon };
+const HOME = { label: "Home", icon: House }, CALENDAR = { label: "Calendar", icon: CalendarDays }, HELP = { label: "Help", icon: PhoneIcon };
 const MANAGEMENT: Tab[] = [
-  { hash: "", label: "Approvals", icon: Inbox }, { hash: "#calendar", ...CALENDAR }, { hash: "#flats", label: "Flats", icon: Building2 }, { hash: "#setup", label: "Set up", icon: Settings },
+  { hash: "", ...HOME }, { hash: "#approvals", label: "Approvals", icon: Inbox }, { hash: "#calendar", ...CALENDAR }, { hash: "#flats", label: "Flats", icon: Building2 }, { hash: "#setup", label: "Set up", icon: Settings },
 ];
 const TABS: Record<string, Tab[]> = {
-  resident: [{ hash: "#resident", label: "Book", icon: CalendarPlus }, { hash: "#resident/calendar", ...CALENDAR }, { hash: "#resident/flat", label: "My flat", icon: House }, { hash: "#resident/help", ...HELP }],
-  family: [{ hash: "#family", label: "Book", icon: CalendarPlus }, { hash: "#family/calendar", ...CALENDAR }, { hash: "#family/help", ...HELP }],
+  resident: [{ hash: "#resident", ...HOME }, { hash: "#resident/book", label: "Book", icon: CalendarPlus }, { hash: "#resident/calendar", ...CALENDAR }, { hash: "#resident/flat", label: "My flat", icon: DoorOpen }, { hash: "#resident/help", ...HELP }],
+  family: [{ hash: "#family", ...HOME }, { hash: "#family/book", label: "Book", icon: CalendarPlus }, { hash: "#family/calendar", ...CALENDAR }, { hash: "#family/help", ...HELP }],
   security: [{ hash: "#security", label: "Gate", icon: Search }, { hash: "#security/calendar", ...CALENDAR }, { hash: "#security/help", ...HELP }],
 };
 const ROLES = [{ label: "Management", hash: "" }, { label: "Resident", hash: "#resident" }, { label: "Family", hash: "#family" }, { label: "Security", hash: "#security" }];
@@ -92,12 +93,14 @@ export default function LobbyHello({ config = defaultConfig }: { config?: typeof
   else if (role && id === "help") screen = <Help c={c} me={me} showToast={showToast} />;
   else if (role === "security") screen = <Gate c={c} showToast={showToast} />;
   else if (role === "resident" && id === "flat" && me) screen = <MyFlat c={c} me={me} showToast={showToast} />;
-  else if (role && me) screen = <HereBook key={role} c={c} me={me} config={config} showToast={showToast} />;
+  else if (role && id === "book" && me) screen = <HereBook key={role} c={c} me={me} config={config} showToast={showToast} />;
+  else if ((role === "resident" || role === "family") && me) screen = <ResidentHome c={c} me={me} role={role} />;
   else if (view === "calendar") screen = <ManagementCalendar c={c} config={config} showToast={showToast} />;
   else if (view === "flats") screen = <Flats c={c} showToast={showToast} />;
   else if (view === "setup") screen = <Setup c={c} showToast={showToast} />;
   else if (view === "link") screen = <ShareLink c={c} config={config} showToast={showToast} />;
-  else screen = <Approvals c={c} showToast={showToast} />;
+  else if (view === "approvals") screen = <Approvals c={c} showToast={showToast} />;
+  else screen = <ManagementHome c={c} />;
 
   return (
     <AppShell

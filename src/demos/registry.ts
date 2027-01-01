@@ -1,16 +1,21 @@
-export const JOBS = ["Get paid", "Take bookings", "Handle papers", "Answer customers"] as const;
-type Job = (typeof JOBS)[number];
+/** The buttons on the main page. An app can serve several. */
+export const INDUSTRIES = [
+  "Clinics and dentists", "Gyms and fitness", "Restaurants and cafes", "CA and taxation", "Salons and beauty", "Home services", "Coaching and tuition",
+  "Real estate", "Housing societies", "Manufacturing", "Wholesale and trading", "Garages", "Transport",
+] as const;
+export type Industry = (typeof INDUSTRIES)[number];
+type Job = "Get paid" | "Take bookings" | "Handle papers" | "Answer customers";
 
 export type Demo = {
   slug: string;
   title: string;
-  /** The category it is filed under. */
-  sector: string;
+  /** Its own industry first. */
+  industries: Industry[];
   audience: string;
   pain: string;
-  /** The buttons it appears under on the main page. */
+  /** Found by the search box, and used to pick related apps. */
   jobs: Job[];
-  /** Business problems it solves, found by the search box. */
+  /** Business problems it solves, suggested by the search box. */
   needs: string[];
   /** Other words an owner might search for. */
   keywords: string;
@@ -34,7 +39,7 @@ export const demos: Demo[] = [
   {
     slug: "quote-engine",
     title: "QuotePounce",
-    sector: "Manufacturing",
+    industries: ["Manufacturing"],
     audience: "Workshops and fabricators",
     pain: "Turn a raw enquiry into a branded GST quotation in about two minutes.",
     jobs: ["Handle papers", "Answer customers"],
@@ -64,7 +69,7 @@ export const demos: Demo[] = [
   {
     slug: "order-desk",
     title: "DispatchShout",
-    sector: "Manufacturing",
+    industries: ["Manufacturing", "Wholesale and trading"],
     audience: "Factories and wholesalers",
     pain: "Know where every order stands, and stop trucks leaving without their papers.",
     jobs: ["Handle papers", "Answer customers"],
@@ -92,7 +97,7 @@ export const demos: Demo[] = [
   {
     slug: "ca-doc-bot",
     title: "FilingNudge",
-    sector: "CA and tax",
+    industries: ["CA and taxation"],
     audience: "CA firms and tax consultants",
     pain: "See which clients still owe GST papers, and get their purchase bills read and checked.",
     jobs: ["Handle papers"],
@@ -124,7 +129,7 @@ export const demos: Demo[] = [
   {
     slug: "clinic-desk",
     title: "ClinicFullHouse",
-    sector: "Clinics and salons",
+    industries: ["Clinics and dentists", "Salons and beauty"],
     audience: "Clinics, dentists and salons",
     pain: "Run the day's queue, cut no-shows and collect advances by UPI.",
     jobs: ["Take bookings", "Get paid"],
@@ -152,7 +157,7 @@ export const demos: Demo[] = [
   {
     slug: "gym-desk",
     title: "MemberEncore",
-    sector: "Gyms and fitness",
+    industries: ["Gyms and fitness"],
     audience: "Gyms and fitness studios",
     pain: "Collect fees on time, and let members book their own slots and trainers.",
     jobs: ["Get paid", "Take bookings"],
@@ -180,7 +185,7 @@ export const demos: Demo[] = [
   {
     slug: "garage-desk",
     title: "RepairNudge",
-    sector: "Garages",
+    industries: ["Garages"],
     audience: "Car garages and service centres",
     pain: "Get repairs approved item by item on the customer's own phone, before work starts.",
     jobs: ["Answer customers", "Get paid"],
@@ -209,7 +214,7 @@ export const demos: Demo[] = [
   {
     slug: "fleet-pod",
     title: "ProofHonk",
-    sector: "Transporters",
+    industries: ["Transport"],
     audience: "Transporters and fleet owners",
     pain: "Get the signed slip from the driver's phone, and bill the freight the same day.",
     jobs: ["Handle papers", "Get paid"],
@@ -238,7 +243,7 @@ export const demos: Demo[] = [
   {
     slug: "visit-rooster",
     title: "VisitRooster",
-    sector: "Home services",
+    industries: ["Home services", "Salons and beauty"],
     audience: "Technicians, electricians, plumbers and makeup artists",
     pain: "Choose your trade, plan each day's visits, and get a wake-up call before work or money is forgotten.",
     jobs: ["Take bookings", "Get paid"],
@@ -267,7 +272,7 @@ export const demos: Demo[] = [
   {
     slug: "my-tuition-batches",
     title: "MyTuitionBatches",
-    sector: "Coaching and tuition",
+    industries: ["Coaching and tuition"],
     audience: "Coaching centres and home tutors",
     pain: "Mark a whole batch in seconds, and see which students need you before they leave.",
     jobs: ["Get paid"],
@@ -295,7 +300,7 @@ export const demos: Demo[] = [
   {
     slug: "property-bingo",
     title: "PropertyBingo",
-    sector: "Real estate",
+    industries: ["Real estate"],
     audience: "Small property brokers and agents",
     pain: "Paste a customer's message, and see which of your properties suit them and why.",
     jobs: ["Answer customers"],
@@ -327,12 +332,12 @@ export const demos: Demo[] = [
   {
     slug: "dues-diplomat",
     title: "DuesDiplomat",
-    sector: "Payments",
+    industries: ["Manufacturing", "Wholesale and trading"],
     audience: "Small manufacturers and service firms",
     pain: "See which late payment to follow up first, and what to say, without spoiling the relationship.",
     jobs: ["Get paid"],
     needs: ["Late payments", "Chasing people every month"],
-    keywords: "payment collection overdue bill invoice reminder credit outstanding receivable debtor msmed 45 days samadhaan interest udyam promise follow up supplier AI",
+    keywords: "customers pay late payment collection overdue bill invoice reminder credit outstanding receivable debtor msmed 45 days samadhaan interest udyam promise follow up supplier AI",
     features: [
       { title: "The most urgent bill first", text: "Broken promises come first, then the longest wait. Every bill says why it is on today's list." },
       { title: "Reads the buyer's reply", text: "Paste a WhatsApp reply in English, Hindi or Bengali. AI picks out a promise, a problem or a claim that it is paid. You check it before it is saved." },
@@ -358,7 +363,7 @@ export const demos: Demo[] = [
   {
     slug: "bistro-beep",
     title: "BistroBeep",
-    sector: "Cafes and restaurants",
+    industries: ["Restaurants and cafes"],
     audience: "Cafes and small restaurants",
     pain: "Take orders by table, show them to the kitchen in turn, and have the bill ready.",
     jobs: ["Answer customers", "Get paid"],
@@ -388,7 +393,7 @@ export const demos: Demo[] = [
   {
     slug: "lobby-hello",
     title: "LobbyHello",
-    sector: "Housing societies",
+    industries: ["Housing societies"],
     audience: "Housing associations and complexes",
     pain: "Book the hall or court without clashes, and keep notices, flats and approvals in one place.",
     jobs: ["Take bookings", "Answer customers"],

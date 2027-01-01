@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { addDays, inr, todayInIndia } from "@/shared/format";
 import { upiLink } from "@/shared/upi";
 import { MainAction } from "@/shared/ui/AppShell";
+import { Art, type Drawing } from "@/shared/ui/Art";
 import { DayStrip, Modal } from "@/shared/ui/kit";
 import { QrCode } from "@/shared/ui/UpiModal";
 import { DAYS_AHEAD, MAX_TEXT, type defaultConfig } from "./config";
@@ -20,6 +21,9 @@ const SAYS = {
   Refused: { text: "Management didn't get the payment, so the slot is free again.", Icon: CircleAlert },
 };
 const SLOT_SAYS = { Free: "Free", Held: "Held, payment check", Booked: "Booked", Over: "Over" };
+
+/** Management names its own places, so the drawing goes by words in the name. */
+const pictureOf = (name: string): Drawing => /tennis board|table|game|carrom/i.test(name) ? "table" : /court|badminton|tennis|sport|gym/i.test(name) ? "court" : /terrace|roof|garden|lawn/i.test(name) ? "terrace" : /lounge|guest|club/i.test(name) ? "sofa" : "hall";
 
 /** The booking screen. `book`, `pay` and `cancel` return false when it didn't work. */
 function Book({ board, taken, mine, payee, waiting, book, pay, cancel }: {
@@ -46,21 +50,26 @@ function Book({ board, taken, mine, payee, waiting, book, pay, cancel }: {
     <div className="mx-auto grid max-w-6xl gap-x-12 lg:grid-cols-[1fr_22rem]">
       <div className="min-w-0">
         <Title text="Book a place" sub="Pick a place, a day and a free time." />
-        <div role="group" aria-label="Place" className="mt-3 flex flex-wrap gap-2">
-          {board.facilities.map((f) => <button key={f.id} type="button" aria-pressed={f.id === facility.id} className="btn btn-outline px-3 aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand" onClick={() => { setFacility(f.id); setSlot(null); }}>{f.name}</button>)}
+        <div role="group" aria-label="Place" className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 py-1 lg:mx-0 lg:flex-wrap lg:px-0">
+          {board.facilities.map((f) => (
+            <button key={f.id} type="button" aria-pressed={f.id === facility.id} className="card flex w-36 shrink-0 flex-col p-2 text-left leading-tight hover:border-ink aria-pressed:border-brand aria-pressed:ring-2 aria-pressed:ring-brand" onClick={() => { setFacility(f.id); setSlot(null); }}>
+              <span className="w-full rounded-[calc(var(--radius)-5px)] bg-[color-mix(in_srgb,var(--brand-primary)_9%,white)] py-2"><Art name={pictureOf(f.name)} className="mx-auto h-16" /></span>
+              <strong className="mt-2 px-1 font-semibold break-words">{f.name}</strong><span className="px-1 pb-1 text-sm text-quiet">{f.price ? inr(f.price) : "Free"}</span>
+            </button>
+          ))}
         </div>
         <DayStrip today={today} value={day} onChange={(d) => { setDay(d); setSlot(null); }} />
         <label className="mt-2 flex items-center gap-3 text-sm font-semibold">Another date<input type="date" className="field mt-0 w-auto" min={today} max={addDays(today, DAYS_AHEAD)} value={day} onChange={(e) => { const d = e.target.value; if (d >= today && d <= addDays(today, DAYS_AHEAD)) { setDay(d); setSlot(null); } }} /></label>
         <h2 className="title mt-4 text-lg">{facility.name}, {longDay(day)}</h2>
         <p className="text-quiet">{facility.price ? `${inr(facility.price)} for each slot` : "Free of charge"}</p>
-        <div role="group" aria-label="Time" className="mt-2 grid gap-2">
+        <div role="group" aria-label="Time" className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-3">
           {facility.slots.map((times, n) => {
             const state = slotState(facility, taken, at(n));
             const event = taken.find((t) => same(t, at(n)))?.title;
             return (
               <button key={n} type="button" disabled={state !== "Free"} aria-pressed={slot === n && free} onClick={() => setSlot(n)}
-                className={`flex min-h-12 items-center justify-between gap-3 rounded-(--control-radius) border px-3 text-left font-semibold aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand ${{ Free: "border-edge hover:border-ink", Held: "border-[#dcb65a] bg-[#fdf0cf] text-[#614300]", Booked: "border-line bg-[#ecebf1] text-quiet", Over: "border-line text-quiet" }[state]}`}>
-                <span className="whitespace-nowrap">{slotText(times)}</span><span className="min-w-0 truncate text-sm font-normal">{event || SLOT_SAYS[state]}</span>
+                className={`flex min-h-16 min-w-0 flex-col justify-center rounded-(--control-radius) border px-3 py-2 text-left leading-snug font-semibold aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand ${{ Free: "border-edge hover:border-ink", Held: "border-[#dcb65a] bg-[#fdf0cf] text-[#614300]", Booked: "border-line bg-[#ecebf1] text-quiet", Over: "border-line text-quiet" }[state]}`}>
+                <span>{slotText(times)}</span><span className="max-w-full truncate text-sm font-normal">{event || (slot === n && free ? "Your choice" : SLOT_SAYS[state])}</span>
               </button>
             );
           })}

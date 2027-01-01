@@ -19,7 +19,7 @@ const dayName = (iso: string, today: string) => (iso === today ? "Today" : iso =
 export function Reception({ visits, clinic, tab, save, remind, add, pay, showToast }: {
   visits: Visit[];
   clinic: string;
-  /** "", "#times" or "#reminders" */
+  /** "#queue", "#times" or "#reminders" */
   tab: string;
   save: Save;
   remind: (visit: Visit) => void;

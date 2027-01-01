@@ -2,7 +2,7 @@
 
 import { MessageCircle, Phone, Search } from "lucide-react";
 import { useState } from "react";
-import { findFlats, type Complex, type Person } from "./logic";
+import { findFlats, towerName, type Complex, type Person } from "./logic";
 import { Title } from "./parts";
 import type { Toast } from "./store";
 
@@ -25,10 +25,10 @@ export function Gate({ c, showToast }: { c: Complex; showToast: Toast }) {
         {found.map((flat) => {
           const people = c.people.filter((p) => p.flat === flat && p.state === "Approved");
           return (
-            <li key={flat} className="card p-4">
-              <h2 className="title text-xl">Flat {flat}</h2>
-              {people.length === 0 ? <p className="text-quiet">Nobody is registered here. Please ask management.</p> : (
-                <ul className="divide-y divide-line">{people.map((p) => (
+            <li key={flat} className="card overflow-hidden">
+              <h2 className="title bg-brand px-4 py-3 text-3xl leading-tight text-on-brand">{c.towers.filter((t) => t.code === flat.split("-")[0]).map(towerName)}, flat {flat.split("-")[1]}</h2>
+              {people.length === 0 ? <p className="p-4 text-quiet">Nobody is registered here. Please ask management.</p> : (
+                <ul className="divide-y divide-line px-4">{people.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
                     <span><strong className="font-semibold">{p.name}</strong><span className="block text-quiet">{p.role}</span></span>
                     <span className="grid grid-cols-2 gap-2 max-sm:w-full">

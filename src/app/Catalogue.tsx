@@ -1,26 +1,55 @@
 "use client";
 
-import { Search } from "lucide-react";
-import { useState } from "react";
-import { demos, JOBS, type Demo } from "@/demos/registry";
+import { Building2, Calculator, CarFront, CircleHelp, Dumbbell, Factory, GraduationCap, House, LayoutGrid, Scissors, Search, Stethoscope, Store, Truck, UtensilsCrossed, Wrench, type LucideIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, type KeyboardEvent } from "react";
+import { demos, INDUSTRIES, type Industry } from "@/demos/registry";
+import { AppIcon } from "./AppIcon";
 import { AppTile, TILE, TILES } from "./AppTile";
 import { AskButton } from "./AskButton";
+import { findApps, suggest, type Suggestion } from "./search";
 import { WIDE } from "./Site";
 
-const ALL = "All";
-const under = (job: string) => (job === ALL ? demos : demos.filter((d) => d.jobs.some((j) => j === job)));
-
-/** Every word typed must appear somewhere in the app's own text. */
-function matches(text: string, query: string): boolean {
-  return query.toLowerCase().split(/\s+/).every((word) => text.toLowerCase().includes(word));
-}
-const words = (d: Demo) => [d.title, d.sector, d.audience, d.pain, d.keywords, ...d.jobs, ...d.needs, ...d.features.flatMap((f) => [f.title, f.text])].join(" ");
+const ICONS: Record<Industry, LucideIcon> = {
+  "Clinics and dentists": Stethoscope, "Gyms and fitness": Dumbbell, "Restaurants and cafes": UtensilsCrossed, "CA and taxation": Calculator, "Salons and beauty": Scissors,
+  "Home services": Wrench, "Coaching and tuition": GraduationCap, "Real estate": House, "Housing societies": Building2, Manufacturing: Factory,
+  "Wholesale and trading": Store, Garages: CarFront, Transport: Truck,
+};
 
 export function Catalogue() {
+  const router = useRouter();
   const [query, setQuery] = useState("");
-  const [job, setJob] = useState<string>(ALL);
+  const [industry, setIndustry] = useState<Industry | null>(null);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
   const wanted = query.trim();
-  const shown = under(job).filter((d) => matches(words(d), wanted));
+  const shown = industry ? demos.filter((d) => d.industries.includes(industry)) : findApps(wanted);
+  const options = suggest(query);
+  const listed = open && options.length > 0;
+
+  const close = () => { setOpen(false); setActive(-1); };
+  const showApps = () => { close(); document.getElementById("apps")?.scrollIntoView(); };
+  function choose(s: Suggestion) {
+    if (s.kind === "App") return router.push(`/apps/${s.slug}`);
+    setIndustry(s.kind === "Industry" ? s.industry : null);
+    setQuery(s.kind === "Industry" ? "" : s.text);
+    showApps();
+  }
+  function onKey(event: KeyboardEvent) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const by = event.key === "ArrowDown" ? 1 : -1;
+      setActive(!listed ? 0 : (active + by + options.length + (active < 0 && by < 0 ? 1 : 0)) % options.length);
+      setOpen(true);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      if (listed && options[active]) choose(options[active]); else showApps();
+    } else if (event.key === "Escape" && listed) {
+      // The first press closes the list and keeps the words.
+      event.preventDefault();
+      close();
+    }
+  }
 
   return (
     <>
@@ -28,30 +57,51 @@ export function Catalogue() {
         <div className={`${WIDE} pt-7 pb-6 lg:pt-12 lg:pb-9`}>
           <h1 className="max-w-3xl text-3xl leading-[1.12] font-bold tracking-tight text-balance sm:text-4xl lg:text-5xl">Find an app for your business or community, and try it now.</h1>
           <p className="mt-3 text-lg text-quiet">{demos.length} working demos for Indian small businesses and housing societies. No sign-up.</p>
-          <label className="relative mt-5 block max-w-2xl">
-            <span className="sr-only">Search apps by business or problem</span>
+          <div className="relative mt-5 max-w-2xl" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}>
             <Search aria-hidden className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-quiet" />
-            {/* A search looks through every app, whichever job was chosen. */}
+            {/* A search looks through every app, whichever industry was chosen. */}
             <input
-              type="search" value={query} onChange={(e) => { setQuery(e.target.value); setJob(ALL); }} placeholder="Your business or problem"
-              className="block h-13 w-full rounded-lg border border-edge bg-white pr-4 pl-12 text-lg text-ink placeholder:text-quiet"
+              type="search" role="combobox" aria-label="Search by problem or business" aria-expanded={listed} aria-controls="suggestions" aria-autocomplete="list" autoComplete="off"
+              aria-activedescendant={listed && active >= 0 ? `suggestion-${active}` : undefined}
+              value={query} placeholder="What takes up your time?" onKeyDown={onKey} onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
+              onChange={(e) => { setQuery(e.target.value); setIndustry(null); setOpen(true); setActive(-1); }}
+              className="block h-14 w-full rounded-lg border border-edge bg-white pr-4 pl-12 text-lg text-ink placeholder:text-quiet"
             />
-          </label>
+            <ul id="suggestions" role="listbox" aria-label="Suggestions" hidden={!listed} className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-edge bg-white py-1 shadow-xl">
+              {options.map((s, i) => {
+                const Icon = s.kind === "Industry" ? ICONS[s.industry] : CircleHelp;
+                return (
+                  <li
+                    key={s.text} id={`suggestion-${i}`} role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(s)}
+                    className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2 leading-tight hover:bg-[#e3edf3] aria-selected:bg-[#e3edf3]"
+                  >
+                    {s.kind === "App" ? <AppIcon slug={s.slug} className="-mx-1 size-7 rounded-md" /> : <Icon aria-hidden className="size-5 shrink-0 text-quiet" />}
+                    <span className="min-w-0 flex-1">{s.text}</span>
+                    {s.kind !== "Problem" && <span className="shrink-0 text-sm text-quiet">{s.kind}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </div>
       </section>
 
-      <section id="apps" aria-label="Apps" className={`${WIDE} pt-5 pb-12 lg:pt-7 lg:pb-16`}>
-        <div role="group" aria-label="Show apps that help you" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1">
-          {[ALL, ...JOBS].map((name) => (
-            <button
-              key={name} type="button" aria-pressed={job === name} onClick={() => { setJob(name); setQuery(""); }}
-              className="btn shrink-0 border-edge bg-white hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
-            >
-              {name} <span className="font-normal">{under(name).length}</span>
-            </button>
-          ))}
+      <section id="apps" aria-labelledby="apps-title" className={`${WIDE} pt-6 pb-12 lg:pt-9 lg:pb-16`}>
+        <h2 id="apps-title" className="text-2xl font-bold tracking-tight">Choose your industry</h2>
+        <div role="group" aria-labelledby="apps-title" className="-mx-4 mt-3 grid auto-cols-[6.75rem] grid-flow-col grid-rows-2 gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:grid-flow-row lg:grid-cols-7 lg:gap-3 lg:px-0">
+          {[null, ...INDUSTRIES].map((name) => {
+            const Icon = name ? ICONS[name] : LayoutGrid;
+            return (
+              <button
+                key={name ?? "All"} type="button" aria-pressed={industry === name && !wanted} onClick={() => { setIndustry(name); setQuery(""); }}
+                className="group flex min-h-22 flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-1.5 py-2 text-center text-sm leading-tight font-semibold hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+              >
+                <Icon aria-hidden className="size-6 shrink-0 text-[#1d5f86] group-aria-pressed:text-white" />{name ?? "All industries"}
+              </button>
+            );
+          })}
         </div>
-        <p role="status" className={wanted ? "mt-4 text-quiet" : "sr-only"}>{shown.length} {shown.length === 1 ? "app" : "apps"}{wanted && ` for "${wanted}"`}</p>
+        <p role="status" className={wanted || industry ? "mt-5 text-quiet" : "sr-only"}>{shown.length} {shown.length === 1 ? "app" : "apps"} for {wanted ? `“${wanted}”` : industry ?? "all industries"}</p>
         <ul className={`mt-4 ${TILES}`}>
           {shown.map((app) => <AppTile key={app.slug} app={app} />)}
           <li className={`flex flex-col justify-center gap-2 p-5 md:p-7 ${TILE}`}>
