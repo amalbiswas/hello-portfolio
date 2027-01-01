@@ -22,6 +22,8 @@ export type Demo = {
   customerSees: string;
   /** What the AI does with what you give it. Left out when the app has none. */
   ai?: string;
+  /** The app never opens WhatsApp. */
+  noWhatsApp?: true;
   /** What a shared link keeps online. */
   saved?: string;
   /** What a real setup would still need. */
@@ -352,6 +354,36 @@ export const demos: Demo[] = [
     customerSees: "The claim file you can print",
     ai: "The reply you paste goes to Cloudflare's AI to be read. It can misunderstand, so you confirm what it read.",
     real: "Your own bills, brought in from your accounting software. Your CA should also check the legal dates and the interest.",
+  },
+  {
+    slug: "bistro-beep",
+    title: "BistroBeep",
+    sector: "Cafes and restaurants",
+    audience: "Cafes and small restaurants",
+    pain: "Take orders by table, show them to the kitchen in turn, and have the bill ready.",
+    jobs: ["Answer customers", "Get paid"],
+    needs: ["Missed orders", "Billing mistakes"],
+    keywords: "cafe restaurant dhaba food menu table order waiter kitchen kot qr scan bill gst service charge hotel canteen bakery tea",
+    features: [
+      { title: "Order by scanning the table", text: "Each table has its own QR code. Customers see the menu, their order and their bill, and nothing else." },
+      { title: "Nothing is cooked until you accept", text: "A scanned order waits for your staff, so a prank never reaches the kitchen. A waiter can take the order too." },
+      { title: "The kitchen sees what came first", text: "Large letters, oldest order on top, and one button when the food is ready." },
+      { title: "A bill that adds itself up", text: "GST is a setting. The service charge stays off unless the customer agrees to it." },
+    ],
+    steps: [
+      { title: "An order comes in from a table", text: "The customer scans the table's code, or a waiter takes the order. You accept it." },
+      { title: "The kitchen cooks in turn", text: "The oldest order is on top, with any note from the customer." },
+      { title: "Take the payment", text: "Show the UPI code or take cash. Mark it as paid, and the table is free." },
+    ],
+    change: [
+      { now: "Orders are shouted or written on slips", then: "Each order has its table, its time and its notes" },
+      { now: "The kitchen guesses what came first", then: "The oldest order is always on top" },
+      { now: "The bill is added up by hand", then: "It is ready, with GST if you charge it" },
+    ],
+    customerSees: "The menu your customer opens",
+    noWhatsApp: true,
+    saved: "If you turn on ordering by phone, the menu and orders are kept online for about 24 hours. No name or phone number is asked for.",
+    real: "Sign-in for your staff, a kitchen screen on its own device, and a printer if you need one. Your CA should confirm the GST setting. The app can't check your bank, so staff confirm each payment.",
   },
 ];
 

@@ -11,6 +11,7 @@ const apps: Record<string, ComponentType> = {
   "gym-desk": dynamic(() => import("./gym-desk/App")),
   "garage-desk": dynamic(() => import("./garage-desk/App")),
   "fleet-pod": dynamic(() => import("./fleet-pod/App")),
+  "bistro-beep": dynamic(() => import("./bistro-beep/App")),
   "visit-rooster": dynamic(() => import("./visit-rooster/App")),
   "my-tuition-batches": dynamic(() => import("./my-tuition-batches/App")),
   "property-bingo": dynamic(() => import("./property-bingo/App")),

@@ -52,7 +52,7 @@ export default async function AppPage({ params }: PageProps<"/apps/[slug]">) {
   const related = [...demos.slice(at + 1), ...demos.slice(0, at)].filter((d) => d.jobs.some((job) => app.jobs.includes(job))).slice(0, 3);
   const limits = [
     ["Sample data", `Everything in the demo is made up, and your changes stay in your browser. ${app.saved ?? ""} Please don't enter real customer details.`],
-    ["AI and WhatsApp", `${app.ai ?? "This app doesn't use AI."} WhatsApp opens with the message ready, and nothing goes out until you press send.`],
+    ["AI and WhatsApp", `${app.ai ?? "This app doesn't use AI."} ${app.noWhatsApp ? "It doesn't send WhatsApp messages." : "WhatsApp opens with the message ready, and nothing goes out until you press send."}`],
     ["For daily use", `A real setup would still need: ${app.real[0].toLowerCase()}${app.real.slice(1)}`],
   ];
 

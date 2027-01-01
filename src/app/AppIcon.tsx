@@ -1,4 +1,4 @@
-import { AlarmClock, CalendarCheck2, Dumbbell, FileCheck2, GraduationCap, Handshake, House, PackageCheck, ReceiptIndianRupee, Truck, Wrench, type LucideIcon } from "lucide-react";
+import { AlarmClock, CalendarCheck2, Dumbbell, FileCheck2, GraduationCap, Handshake, House, PackageCheck, ReceiptIndianRupee, Truck, UtensilsCrossed, Wrench, type LucideIcon } from "lucide-react";
 
 /** Each app's icon, with its own colour on the main page and its own page. */
 const LOOKS: Record<string, { Icon: LucideIcon; tone: string }> = {
@@ -12,6 +12,7 @@ const LOOKS: Record<string, { Icon: LucideIcon; tone: string }> = {
   "visit-rooster": { Icon: AlarmClock, tone: "bg-[#7a1f4b] text-white" },
   "my-tuition-batches": { Icon: GraduationCap, tone: "bg-[#075985] text-white" },
   "property-bingo": { Icon: House, tone: "bg-[#2c6e2f] text-white" },
+  "bistro-beep": { Icon: UtensilsCrossed, tone: "bg-[#b42318] text-white" },
   "dues-diplomat": { Icon: Handshake, tone: "bg-[#5b4331] text-white" },
 };
 
